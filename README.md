@@ -119,15 +119,31 @@ Open http://localhost:5173. The UI calls the API at `VITE_API_BASE` (default
 
 ### Docker Compose
 
+Needs Docker Desktop (or Docker Engine with Compose v2). From a clean clone:
+
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
 
-- API: http://localhost:8000/docs  
-- n8n: http://localhost:5678 (import the workflow JSON from `/import` or the repo `n8n/` folder)
+| Service | What it is | Address |
+|---|---|---|
+| `web` | React control room, built and served by nginx | http://localhost:8080 |
+| `api` | FastAPI + LangGraph | http://localhost:8000/docs |
+| `postgres` | Business data **and** LangGraph checkpoints | inside the network only |
+| `init` | One-shot: creates tables, seeds the synthetic plant, builds the SOP index | exits when done |
+| `n8n` | Workflows (import the JSON from `/import` or the repo `n8n/` folder) | http://localhost:5678 |
+| `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
+| `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu` (used from Phase 5) | http://localhost:8001 |
 
-The React UI is not in Compose yet (Phase 4 adds it); run it with `npm run dev` as above.
+`docker compose down` keeps the data; `docker compose down -v` deletes it. Passwords and
+the API key have development defaults; set your own in `.env` (see `.env.example`).
+
+Development with live code sync (API restarts on edits under `app/`; Vite dev server on
+http://localhost:5173 hot-reloads `web/src/`):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
+```
 
 `DEMO_MODE=true` runs deterministic analysis (`analysis_provider: demo_rules`) without paid LLM keys. The real graph, SQL, RAG, routing, checkpointing, and approval flow still execute.
 

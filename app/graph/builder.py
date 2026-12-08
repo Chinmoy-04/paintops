@@ -1,4 +1,4 @@
-"""Compile the PaintOps LangGraph StateGraph with an async SQLite checkpointer."""
+"""Compile the PaintOps LangGraph StateGraph with an async checkpointer (Postgres or SQLite)."""
 
 from __future__ import annotations
 
@@ -96,20 +96,56 @@ def build_graph(checkpointer: Any | None = None):
     return graph.compile()
 
 
+def postgres_conninfo(database_url: str) -> str | None:
+    """The libpq connection string for a Postgres DATABASE_URL, or None for SQLite.
+
+    SQLAlchemy URLs name the driver (`postgresql+psycopg://`); psycopg wants plain
+    `postgresql://`.
+    """
+    scheme, sep, rest = database_url.partition("://")
+    if sep and scheme.split("+", 1)[0] in ("postgresql", "postgres"):
+        return f"postgresql://{rest}"
+    return None
+
+
+@asynccontextmanager
+async def _open_checkpointer() -> AsyncIterator[Any]:
+    """Postgres saver when DATABASE_URL is Postgres (same database), else SQLite file."""
+    settings = get_settings()
+    conninfo = postgres_conninfo(settings.database_url)
+    if conninfo:
+        from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+        from psycopg.rows import dict_row
+        from psycopg_pool import AsyncConnectionPool
+
+        # A pool, not one connection: several runs write checkpoints at the same time.
+        # These connection settings are the ones the saver requires.
+        async with AsyncConnectionPool(
+            conninfo,
+            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+            open=False,
+        ) as pool:
+            checkpointer = AsyncPostgresSaver(pool)
+            await checkpointer.setup()  # creates/migrates the checkpoint tables
+            yield checkpointer
+        return
+    path = Path(settings.checkpoint_db_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    async with AsyncSqliteSaver.from_conn_string(str(path)) as checkpointer:
+        yield checkpointer
+
+
 @asynccontextmanager
 async def open_graph() -> AsyncIterator[Any]:
     """Open the async checkpointer, compile the graph, and close both on exit.
 
-    AsyncSqliteSaver holds an aiosqlite connection that belongs to the running event
-    loop, so it is opened inside the FastAPI lifespan (or a script's asyncio.run),
-    never at import time.
+    The checkpointer's connections belong to the running event loop, so it is opened
+    inside the FastAPI lifespan (or a script's asyncio.run), never at import time.
     """
     global _compiled
-    path = Path(get_settings().checkpoint_db_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    async with AsyncSqliteSaver.from_conn_string(str(path)) as checkpointer:
+    async with _open_checkpointer() as checkpointer:
         _compiled = build_graph(checkpointer=checkpointer)
-        logger.info("Compiled PaintOps graph with AsyncSqliteSaver checkpointer")
+        logger.info("Compiled PaintOps graph with %s checkpointer", type(checkpointer).__name__)
         try:
             yield _compiled
         finally:

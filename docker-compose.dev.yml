@@ -1,0 +1,39 @@
+# Development override. Start with:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
+# `watch` copies your edits into the running containers:
+#   api  edits under app/ or scripts/ are synced, then the API container restarts;
+#        a pyproject.toml change rebuilds the image.
+#   web  the Vite dev server (http://localhost:5173) hot-reloads synced edits in src/;
+#        a package.json or lock file change rebuilds the image.
+# The nginx web UI on 8080 is replaced by the dev server here.
+
+services:
+  api:
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./app
+          target: /app/app
+        - action: sync+restart
+          path: ./scripts
+          target: /app/scripts
+        - action: rebuild
+          path: ./pyproject.toml
+
+  web:
+    build:
+      target: dev
+    ports: !override
+      - "5173:5173"
+    develop:
+      watch:
+        - action: sync
+          path: ./web/src
+          target: /web/src
+        - action: sync
+          path: ./web/public
+          target: /web/public
+        - action: rebuild
+          path: ./web/package.json
+        - action: rebuild
+          path: ./web/package-lock.json
