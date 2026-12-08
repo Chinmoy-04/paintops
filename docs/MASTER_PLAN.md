@@ -91,6 +91,7 @@ Branch `v2/02-streaming-api`.
 ### Phase 3 — React control-room UI  *(lab L3; lesson 03)*
 Branch `v2/03-web-ui`. `web/`: Vite, React, TypeScript, Tailwind, shadcn/ui, `@xyflow/react`, TanStack Query, Motion. Load the design skills first (`impeccable`, `design-taste-frontend`, `ui-ux-pro-max`, `shadcn`, `magic-ui`/`kokonutui`, `dataviz`, and any newer ones installed).
 Screens: Control room, Investigation (live graph with animated nodes and edge particles, node panel, replay scrubber, findings, approve/revise/reject), Review inbox, Tickets, Workflows. Streamlit removed.
+*Agreed in the Phase 3 chat (2026-12-08):* the Control room has two views, Shift (for the shift quality engineer) and Demo (scenario launcher); `PRODUCT.md` and `DESIGN.md` record the product and the visual system at the repo root.
 
 ### Phase 4 — Docker stack  *(lab L4; lesson 04)*
 Branch `v2/04-docker`. Multi-stage API and web images, Compose with `postgres`, `init`, `api`, `web`, `n8n`, `mailpit`, `vllm` (gpu profile), dev override with `docker compose watch`, Postgres for data and checkpoints, basic CI (pytest + web build + compose build).

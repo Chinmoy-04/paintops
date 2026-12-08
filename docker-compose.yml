@@ -24,20 +24,6 @@ services:
       timeout: 5s
       retries: 10
 
-  ui:
-    build: .
-    container_name: paintops-ui
-    ports:
-      - "8501:8501"
-    environment:
-      PAINTOPS_API_BASE: http://api:8000
-      DEMO_MODE: "true"
-    depends_on:
-      api:
-        condition: service_healthy
-    command: >
-      streamlit run ui/dashboard.py --server.port 8501 --server.address 0.0.0.0
-
   n8n:
     image: n8nio/n8n:latest
     container_name: paintops-n8n

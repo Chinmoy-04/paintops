@@ -13,7 +13,7 @@ FRAMES = [
     "1. Submit synthetic\ninspection event",
     "2. LangGraph investigates\nSQL history + SOP RAG",
     "3. Deterministic route:\naction_required",
-    "4. Human reviews draft\nin Streamlit inbox",
+    "4. Human reviews draft\nin the review inbox",
     "5. Approve resume →\nexactly one SQL ticket",
 ]
 

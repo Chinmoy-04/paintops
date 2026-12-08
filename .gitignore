@@ -41,3 +41,8 @@ Thumbs.db
 # Streamlit / misc
 .streamlit/secrets.toml
 *.log
+
+# Node (web/ and labs)
+node_modules/
+web/dist/
+docs/learn/labs/*/dist/

@@ -1,0 +1,170 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowLeftIcon, OctagonXIcon } from "lucide-react"
+import { useMemo, useState } from "react"
+import { DecisionPanel } from "@/components/investigation/DecisionPanel"
+import { FindingsPanel } from "@/components/investigation/FindingsPanel"
+import { NodePanel } from "@/components/investigation/NodePanel"
+import { Scrubber } from "@/components/investigation/Scrubber"
+import { FlowGraph } from "@/components/graph/FlowGraph"
+import { ErrorNote, PageHeader } from "@/components/page"
+import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { api } from "@/lib/api"
+import { words } from "@/lib/format"
+import { deriveRun } from "@/lib/graph"
+import { useInvestigationStream, type StreamState } from "@/lib/sse"
+import { cn } from "@/lib/utils"
+
+type Panel = "node" | "findings" | "review"
+
+export function Investigation({ id }: { id: string }) {
+  const qc = useQueryClient()
+  const graph = useQuery({ queryKey: ["graph"], queryFn: api.graph, staleTime: Infinity })
+  const detail = useQuery({ queryKey: ["investigation", id], queryFn: () => api.investigation(id) })
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["investigation", id] })
+    for (const key of ["stats", "investigations", "tickets", "booths"]) qc.invalidateQueries({ queryKey: [key] })
+  }
+  const stream = useInvestigationStream(id, refresh)
+
+  // null = follow the live end of the run; a number = replaying up to that step.
+  const [cursor, setCursor] = useState<number | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  // null = automatic: the review tab while a draft waits for a human, else the node tab.
+  const [chosenPanel, setPanel] = useState<Panel | null>(null)
+  const upto = cursor ?? stream.steps.length
+  const run = useMemo(
+    () => (graph.data ? deriveRun(graph.data, stream.steps, upto) : undefined),
+    [graph.data, stream.steps, upto],
+  )
+
+  const status = detail.data?.status
+  const panel: Panel = chosenPanel ?? (status === "awaiting_approval" ? "review" : "node")
+
+  if (detail.isError) {
+    return (
+      <div className="p-8">
+        <ErrorNote error={detail.error} />
+      </div>
+    )
+  }
+  const d = detail.data
+  const title = d?.event ? `${words(d.event.defect_type)} at ${d.event.booth_id}` : "Investigation"
+
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <PageHeader
+        title={title.charAt(0).toUpperCase() + title.slice(1)}
+        meta={
+          d ? (
+            <>
+              <a href="#/review" className="flex items-center gap-1 hover:text-foreground">
+                <ArrowLeftIcon className="size-3.5" aria-hidden />
+                Inbox
+              </a>
+              <StatusBadge status={d.status} />
+              <SeverityBadge severity={d.severity} />
+              {d.event && (
+                <span className="tabular">
+                  {d.event.event_id}, body {d.event.body_id}, model confidence {d.event.model_confidence.toFixed(2)}, recurrence {d.recurrence_count ?? "-"}
+                </span>
+              )}
+              <SyntheticStamp />
+            </>
+          ) : (
+            <Skeleton className="h-5 w-80" />
+          )
+        }
+        actions={<StreamIndicator state={stream.state} />}
+      />
+
+      <div className="grid flex-1 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="flex min-h-[560px] min-w-0 flex-col border-border xl:border-r">
+          {run?.failed && (
+            <Alert variant="destructive" className="m-4 mb-0 w-auto">
+              <OctagonXIcon />
+              <AlertTitle>The run failed</AlertTitle>
+              <AlertDescription>{run.failed}</AlertDescription>
+            </Alert>
+          )}
+          {graph.isError ? (
+            <div className="p-6">
+              <ErrorNote error={graph.error} />
+            </div>
+          ) : graph.data && run ? (
+            <FlowGraph
+              shape={graph.data}
+              run={run}
+              selected={selected}
+              onSelect={(nodeId) => {
+                setSelected(nodeId)
+                if (nodeId) setPanel("node")
+              }}
+              className="min-h-[520px] flex-1"
+            />
+          ) : (
+            <Skeleton className="m-6 flex-1" />
+          )}
+          <Scrubber steps={stream.steps} cursor={cursor} onCursor={setCursor} live={stream.state === "live"} />
+        </div>
+
+        <aside className="flex min-w-0 flex-col border-t border-border xl:border-t-0">
+          <Tabs value={panel} onValueChange={(v) => setPanel(v as Panel)} className="flex-1 gap-0">
+            <div className="border-b border-border px-4 py-3">
+              <TabsList>
+                <TabsTrigger value="node">Node</TabsTrigger>
+                <TabsTrigger value="findings">
+                  Findings{d?.findings.length ? <span className="tabular text-muted-foreground">{d.findings.length}</span> : null}
+                </TabsTrigger>
+                <TabsTrigger value="review" className={cn(status === "awaiting_approval" && "text-st-wait")}>
+                  Review
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="node" className="p-4">
+              {run && <NodePanel run={run} selected={selected} steps={stream.steps} upto={upto} />}
+            </TabsContent>
+            <TabsContent value="findings" className="p-4">
+              {d ? <FindingsPanel detail={d} /> : <Skeleton className="h-60" />}
+            </TabsContent>
+            <TabsContent value="review" className="p-4">
+              {d ? (
+                <DecisionPanel
+                  detail={d}
+                  onDecided={async () => {
+                    // The decision endpoint waits for the short resumed run, so its
+                    // steps are already stored: fetch them, then refresh the detail.
+                    await stream.catchUp()
+                    setCursor(null)
+                    setPanel("review")
+                    refresh()
+                  }}
+                />
+              ) : (
+                <Skeleton className="h-60" />
+              )}
+            </TabsContent>
+          </Tabs>
+        </aside>
+      </div>
+    </div>
+  )
+}
+
+function StreamIndicator({ state }: { state: StreamState }) {
+  const text = { connecting: "Connecting", live: "Live", idle: "Run idle", error: "Stream lost" }[state]
+  return (
+    <span
+      className={cn(
+        "flex items-center gap-1.5 text-xs",
+        state === "live" ? "text-st-run" : state === "error" ? "text-st-fail" : "text-muted-foreground",
+      )}
+      aria-live="polite"
+    >
+      <span className={cn("size-1.5 rounded-full bg-current", state === "live" && "motion-safe:animate-pulse")} aria-hidden />
+      {text}
+    </span>
+  )
+}

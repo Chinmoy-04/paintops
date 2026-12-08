@@ -1,0 +1,7 @@
+[
+  { "name": "Mercury", "moons": 0, "day_hours": 4222.6 },
+  { "name": "Venus", "moons": 0, "day_hours": 2802.0 },
+  { "name": "Earth", "moons": 1, "day_hours": 24.0 },
+  { "name": "Mars", "moons": 2, "day_hours": 24.7 },
+  { "name": "Jupiter", "moons": 95, "day_hours": 9.9 }
+]
