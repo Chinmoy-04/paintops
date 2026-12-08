@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { PlayIcon, RadioIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { useEffect, useState } from "react"
+import { lazy, Suspense, useEffect, useState } from "react"
 import { ErrorNote, PageHeader, Section } from "@/components/page"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,16 @@ import { navigate } from "@/lib/router"
 import { usePlantFeed } from "@/lib/sse"
 import type { Booth, FeedItem } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { hasWebGL } from "@/lib/webgl"
+
+// The 3D floor is its own chunk: three.js is only downloaded when someone picks 3D.
+const PlantFloor3D = lazy(() => import("@/components/plant3d/PlantFloor3D"))
+const WEBGL = hasWebGL()
+const FLOOR_KEY = "paintops.floorView"
+type Dim = "2d" | "3d"
+// 2D is the default; a remembered 3D choice applies on wide screens with WebGL only.
+const initialDim = (): Dim =>
+  WEBGL && window.matchMedia("(min-width: 768px)").matches && localStorage.getItem(FLOOR_KEY) === "3d" ? "3d" : "2d"
 
 type View = "shift" | "demo"
 
@@ -73,7 +83,7 @@ function ShiftView({ feed, connected }: { feed: FeedItem[]; connected: boolean }
       <StatStrip />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-w-0 flex-col gap-8">
-          <BoothFloor selected={booth} onSelect={setBooth} />
+          <BoothFloor selected={booth} onSelect={setBooth} feed={feed} />
           <RecentInvestigations booth={booth} onClear={() => setBooth(null)} />
         </div>
         <LiveFeed items={feed} connected={connected} />
@@ -120,14 +130,52 @@ function StatStrip() {
   )
 }
 
-function BoothFloor({ selected, onSelect }: { selected: string | null; onSelect: (id: string | null) => void }) {
+function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onSelect: (id: string | null) => void; feed: FeedItem[] }) {
   const booths = useQuery({ queryKey: ["booths"], queryFn: api.booths, refetchInterval: 15_000 })
+  const list = useQuery({ queryKey: ["investigations"], queryFn: () => api.investigations(), refetchInterval: 10_000 })
+  const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 10_000 })
+  const [dim, setDimState] = useState<Dim>(initialDim)
+  const setDim = (v: Dim) => {
+    localStorage.setItem(FLOOR_KEY, v)
+    setDimState(v)
+  }
   if (booths.isError) return <ErrorNote error={booths.error} />
   const lines = new Map<string, Booth[]>()
   for (const b of booths.data ?? []) lines.set(b.production_line, [...(lines.get(b.production_line) ?? []), b])
   return (
-    <Section title="Booth floor" aside="Latest telemetry per booth. Select a booth to filter investigations.">
-      {booths.isPending ? (
+    <Section
+      title="Booth floor"
+      aside={
+        <span className="flex items-center gap-3">
+          <span className="hidden sm:inline">Latest telemetry per booth. Select a booth to filter investigations.</span>
+          {WEBGL && (
+            <ToggleGroup
+              value={[dim]}
+              onValueChange={(v: string[]) => v[0] && setDim(v[0] as Dim)}
+              variant="outline"
+              size="sm"
+              aria-label="Booth floor view"
+            >
+              <ToggleGroupItem value="2d">2D</ToggleGroupItem>
+              <ToggleGroupItem value="3d">3D</ToggleGroupItem>
+            </ToggleGroup>
+          )}
+        </span>
+      }
+    >
+      {dim === "3d" && booths.data ? (
+        <Suspense fallback={<Skeleton className="h-[460px]" />}>
+          <PlantFloor3D
+            booths={booths.data}
+            investigations={list.data ?? []}
+            activeRuns={stats.data?.active_runs ?? 0}
+            feed={feed}
+            selected={selected}
+            onSelect={onSelect}
+            className="h-[460px]"
+          />
+        </Suspense>
+      ) : booths.isPending ? (
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (
             <Skeleton key={i} className="h-[118px]" />
