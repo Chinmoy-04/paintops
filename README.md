@@ -133,7 +133,7 @@ docker compose up --build
 | `init` | One-shot: creates tables, seeds the synthetic plant, builds the SOP index | exits when done |
 | `n8n` | Workflows (import the JSON from `/import` or the repo `n8n/` folder) | http://localhost:5678 |
 | `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
-| `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu` (used from Phase 5) | http://localhost:8001 |
+| `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false` | http://localhost:8001 |
 
 `docker compose down` keeps the data; `docker compose down -v` deletes it. Passwords and
 the API key have development defaults; set your own in `.env` (see `.env.example`).
@@ -146,6 +146,8 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 ```
 
 `DEMO_MODE=true` runs deterministic analysis (`analysis_provider: demo_rules`) without paid LLM keys. The real graph, SQL, RAG, routing, checkpointing, and approval flow still execute.
+
+`DEMO_MODE=false` runs the specialists on a real model through any OpenAI-compatible server at `LLM_BASE_URL`: `docker compose --profile gpu up -d vllm` (Qwen2.5-3B-Instruct AWQ on an NVIDIA GPU), then `DEMO_MODE=false docker compose --profile gpu up -d api`. Without a GPU, point `LLM_BASE_URL` at Ollama's `/v1` and set `LLM_MODEL`. The model picks the tool calls and writes each finding as JSON, which is validated with one repair attempt; severity and routing stay deterministic.
 
 ### Example requests
 

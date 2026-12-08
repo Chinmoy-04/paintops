@@ -10,13 +10,16 @@
 name: paintops
 
 x-api-env: &api-env
-  DEMO_MODE: "true"
+  # DEMO_MODE=false docker compose --profile gpu up   runs the agents on the vllm service.
+  DEMO_MODE: ${DEMO_MODE:-true}
   # One Postgres database holds the business tables and LangGraph's checkpoints.
   DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-paintops}:${POSTGRES_PASSWORD:-paintops}@postgres:5432/${POSTGRES_DB:-paintops}
   PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
   # The browser origins of the web UI: nginx (8080) and the dev server (5173).
   CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080","http://localhost:5173","http://127.0.0.1:5173"]'
   LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  LLM_BASE_URL: ${LLM_BASE_URL:-http://vllm:8000/v1}
+  LLM_MODEL: ${LLM_MODEL:-${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 
 services:
@@ -105,14 +108,18 @@ services:
     restart: unless-stopped
 
   # OpenAI-compatible model server on the GPU. Not started unless you pass
-  # --profile gpu. Phase 5 picks the model and connects the agents to it.
+  # --profile gpu. The agents reach it at http://vllm:8000/v1 (LLM_BASE_URL) when
+  # DEMO_MODE=false. The 8 GB laptop GPU also drives the display, so vLLM takes 70%.
   vllm:
     profiles: ["gpu"]
     image: vllm/vllm-openai:latest
     command:
-      - --model=${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct}
+      - --model=${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}
       - --max-model-len=${VLLM_MAX_MODEL_LEN:-8192}
-      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.85}
+      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.70}
+      # Lets the model return tool calls in OpenAI format (Qwen2.5 uses the hermes style).
+      - --enable-auto-tool-choice
+      - --tool-call-parser=hermes
     ports:
       - "8001:8000"
     volumes:
