@@ -14,8 +14,8 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | — | Plan handoff setup | ✅ merged | [#3](https://github.com/Chinmoy-04/paintops/pull/3) |
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
-| 4 | Docker stack | ⏭ next | — |
-| 4A | 3D plant view (added 2026-12-08) | not started | — |
+| 4 | Docker stack | ✅ PR open | branch `v2/04-docker` |
+| 4A | 3D plant view (added 2026-12-08) | ⏭ next | — |
 | 5–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
@@ -177,6 +177,63 @@ Decisions (within the plan, no new libraries):
 - `/history` is not used by the UI (replay uses the stored steps), so it was not trimmed.
 - The UI reads the API's naive timestamps as UTC (the models store UTC without a zone).
 
+## Phase 4 — Docker stack ✅
+
+PR: branch `v2/04-docker` · lab `learn/labs/04-docker-basics/` · lesson
+`learn/04-docker-stack.md` (both local only)
+
+Built:
+- Lab L4: a Python counter + Redis in a 2-service Compose file (layers and cache, a
+  named volume surviving `down`, service-name DNS on a private network). No PaintOps code.
+- `Dockerfile` (API), two stages: `builder` installs CPU-only PyTorch, then the
+  dependencies read from `pyproject.toml`, into `/opt/venv`; `runtime` is a clean
+  `python:3.12-slim` with the venv, `app/`, `scripts/`, `data/sops`, running as user
+  `paintops`, with a `/health` `HEALTHCHECK`. 2.8 GB (torch + chromadb).
+- `web/Dockerfile`: `deps` (`npm ci`), `dev` (Vite dev server), `build`
+  (`VITE_API_BASE` / `VITE_PAINTOPS_KEY` as build args), `runtime` (`nginx:1.29-alpine`
+  + `dist/`, 94 MB). `web/.dockerignore` added.
+- `docker-compose.yml` (project name `paintops`): `postgres` (17-alpine, healthcheck, no
+  published port), `init` (one-shot: `seed_db.py` + `build_sop_index.py`), `api` (:8000,
+  starts after `init` exits 0), `web` (:8080), `n8n` (:5678), `mailpit` (:8025, SMTP
+  `mailpit:1025`), `vllm` (`--profile gpu`, :8001, NVIDIA device reservation, model from
+  `VLLM_MODEL`, default `Qwen/Qwen2.5-3B-Instruct`). Volumes `pgdata`, `index` (Chroma
+  index + Hugging Face cache, shared by `init` and `api`), `n8n`, `hf-cache`.
+- `docker-compose.dev.yml` for `docker compose watch`: API `sync+restart` on `app/` and
+  `scripts/`, `rebuild` on `pyproject.toml`; web switches to the `dev` stage on :5173,
+  `sync` on `src/` and `public/`, `rebuild` on `package.json` / lock file.
+- Postgres for data **and** checkpoints: `app/graph/builder.py::_open_checkpointer`
+  uses `AsyncPostgresSaver` on an `AsyncConnectionPool` (and `setup()`) when
+  `DATABASE_URL` is Postgres, otherwise the old `AsyncSqliteSaver` file.
+  `postgres_conninfo()` maps the SQLAlchemy URL to a libpq one. New dependencies:
+  `langgraph-checkpoint-postgres`, `psycopg[binary]`.
+- Tests can run on Postgres: `PAINTOPS_TEST_DATABASE_URL` makes `tests/conftest.py` use
+  it, dropping business tables and emptying checkpoint tables before each test.
+- `.github/workflows/ci.yml`: pytest on SQLite and on Postgres (service container),
+  web `npm ci` + lint + build, `docker compose config` + `docker compose build`.
+- `scripts/seed_db.py` hides the database password in its output. README and
+  `.env.example` describe the Compose stack.
+
+Tests: 56 passing on SQLite locally (51 + 5 for `postgres_conninfo`); the 51 earlier
+tests also pass against Postgres, run in a Linux container on the stack network. Checked
+live: cold build (about 3 min) and `up` with every service healthy; scenario → review →
+approve → ticket over the API with 36 checkpoints in Postgres; the UI on :8080 ran
+`line02_fisheye` live with no console errors; data survives `down`/`up`, re-seeding adds
+0 rows; `watch` synced an API edit (live in 4 s) and a web edit (served by Vite); a
+clean `git clone` with empty volumes came up healthy and ran `booth07_dust`; n8n and
+Mailpit answer.
+
+Decisions (within the plan, no new services):
+- Docker Desktop 4.102 was installed on `D:\Docker\DockerDesktop` (WSL 2 data in
+  `D:\Docker\wsl`) at your request. A leftover socket from an earlier install blocked
+  its start; its folder was moved to `%LOCALAPPDATA%\docker-secrets-engine.old-20261115`.
+- The browser calls the API directly on :8000 (no nginx proxy); CORS allows :8080 and
+  :5173.
+- Business data and checkpoints share one Postgres database. n8n keeps its own SQLite in
+  its volume (the plan does not move it).
+- PyTorch in the API image is the CPU build; the GPU is for vLLM only.
+- `vllm` is defined and its config validated, but its image was not pulled or run here:
+  GPU passthrough and the model choice are Phase 5.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -185,12 +242,16 @@ Decisions (within the plan, no new libraries):
 | The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401 | Phase 6 (hardened ingestion) |
 | Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
 | `/history` returns full state at every checkpoint (about 48 KB for one run); the Phase 3 UI does not use it | Trim if a later phase reads it |
-| The web UI is not in Compose; run it with `npm run dev` | Phase 4 |
-| No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL` | Phase 4 (Postgres, created fresh) |
+| ~~The web UI is not in Compose~~ | done in Phase 4 |
+| No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL`. Compose now starts on a fresh Postgres; still no migrations tool, so a schema change needs `docker compose down -v` | Later phase that changes the schema |
 | `VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only | Phase 6 (ingestion hardening) |
 | `DEMO_MODE=false` raises an error until vLLM is added | Phase 5 |
 | `notify` only queues after approve/reject; "approval needed" notifications are not sent | Phase 6 |
 | `evaluation/evaluate.py` still scores the old demo rules, not the graph | Phase 7 |
+| `/health` stays 200 while Postgres is down (it does not check the database) | Phase 8 (observability) |
+| The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
+| The `vllm` service has not been run yet (GPU passthrough, model choice) | Phase 5 |
+| Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 
 ## Decisions and deviations
 
@@ -218,26 +279,26 @@ Decisions (within the plan, no new libraries):
   or a likely paid service). **Open question for 4A:** whether a 3D agent graph is kept;
   you decide after seeing the preview built at the start of that phase. Other UI changes
   are not decided yet.
+- Phase 4: no deviations.
 - No other deviations so far.
 
-## Next phase: start here — Phase 4, Docker stack
+## Next phase: start here — Phase 4A, 3D plant view
 
-- **Before starting:** check that `main` contains Phase 3 (the `v2/03-web-ui` PR), then
-  confirm the Phase 4 scope in one short message.
-- **Branch:** `v2/04-docker` from an up-to-date `main`.
-- **Lab first:** L4 (see the labs table in `MASTER_PLAN.md`). It may not use PaintOps code.
-  `docs/learn/` is git-ignored: write the lab and lesson there, but they are not committed.
-- **Then the phase scope** (see `MASTER_PLAN.md`, Phase 4): multi-stage API and web
-  images; Compose with `postgres`, `init`, `api`, `web`, `n8n`, `mailpit`, `vllm` (gpu
-  profile); dev override with `docker compose watch`; Postgres for data and checkpoints;
-  basic CI (pytest + web build + compose build).
-- **What the web image needs:** `web/` builds with `npm ci && npm run build` into
-  `web/dist/` (static files). `VITE_API_BASE` and `VITE_PAINTOPS_KEY` are read at
-  **build** time (Vite inlines `import.meta.env.VITE_*`), so pass them as build args, or
-  serve the UI and API from one origin. The API's `CORS_ORIGINS` must include the web
-  container's origin.
-- **Things that will move:** the SQLite checkpointer (`AsyncSqliteSaver`, opened in
-  `app/graph/builder.py::open_graph`) becomes the Postgres saver; `docker-compose.yml`
-  currently has `api` and `n8n` only (the Streamlit `ui` service was removed in Phase 3).
-- **Known gap to take on:** the UI is not in Compose yet.
-- **After Phase 4:** Phase 4A (3D plant view) comes next, then Phase 5.
+- **Before starting:** check that `main` contains Phase 4 (the `v2/04-docker` PR), then
+  confirm the Phase 4A scope in one short message.
+- **Branch:** `v2/04a-3d` from an up-to-date `main`.
+- **Lab first:** L4A (see the labs table in `MASTER_PLAN.md`): an R3F scene, then one
+  `teardown` example page. It may not use PaintOps code. `docs/learn/` is git-ignored.
+- **Then the phase scope:** see `MASTER_PLAN.md`, Phase 4A. The open question there (keep
+  a 3D agent graph or not) is decided by you after the preview built at the start.
+- **Risks to check first** (from the plan): `teardown` tooling on Windows (Playwright's
+  Chromium, `ffmpeg`); 3D performance on the integrated GPU.
+- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; its CLI is
+  `D:\Docker\DockerDesktop\resources\bin\docker.exe` (not on Git Bash's PATH; add
+  `/d/Docker/DockerDesktop/resources/bin`). `docker compose up --build` gives the UI on
+  :8080; `docker compose -f docker-compose.yml -f docker-compose.dev.yml watch` gives the
+  Vite dev server on :5173 with live sync, the easiest loop for UI work. Or run
+  `npm run dev` in `web/` against the API container on :8000.
+- **New web dependencies** (R3F etc.) change `package.json`: the `web` image rebuilds,
+  and CI's `npm ci` needs the lock file committed.
+- **After Phase 4A:** Phase 5 (vLLM and real tool-calling agents).
