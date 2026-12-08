@@ -15,9 +15,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
 | 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
-| 4A | 3D plant view (added 2026-12-08) | ✅ PR open | branch `v2/04a-3d` |
-| 5 | vLLM and real tool-calling agents | ⏭ next | — |
-| 6–7 | See `MASTER_PLAN.md` | not started | — |
+| 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
+| 5 | vLLM and real tool-calling agents | ✅ PR open | branch `v2/05-vllm` |
+| 6 | n8n workflows | ⏭ next | — |
+| 7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
 
@@ -237,7 +238,7 @@ Decisions (within the plan, no new services):
 
 ## Phase 4A — 3D plant view ✅
 
-PR: branch `v2/04a-3d` · lab `learn/labs/04a-3d-basics/` · lesson
+PR: [#12](https://github.com/Chinmoy-04/paintops/pull/12) · branch `v2/04a-3d` · lab `learn/labs/04a-3d-basics/` · lesson
 `learn/04a-3d-plant-view.md` (both local only) · film `learn/media/04a-booth-tour.mp4`
 (local only)
 
@@ -304,6 +305,39 @@ Decisions (within the plan, no new libraries):
 - No post-processing in the close-up (integrated GPU); quality tiers lower the pixel ratio
   and then turn shadows off when frames run slow.
 
+## Phase 5 — vLLM and real tool-calling agents ✅
+
+PR: branch `v2/05-vllm` · lab `learn/labs/05-llm-basics/` · lesson
+`learn/05-vllm-real-agents.md` (both local only)
+
+Built:
+- Lab L5: chat completions, a hand-written tool-calling loop, and structured output
+  (validate + one repair, then vLLM's schema-guided decoding) against the local server.
+  No PaintOps code.
+- GPU passthrough verified first: `nvidia/cuda:12.8.1-base` runs `nvidia-smi` and sees the
+  RTX 5060 Laptop GPU (driver 616.64) through Docker Desktop.
+- `vllm` service: `vllm/vllm-openai:latest` (v0.35.0 when pulled) serving
+  `Qwen/Qwen2.5-3B-Instruct-AWQ`, `--gpu-memory-utilization=0.70`,
+  `--enable-auto-tool-choice --tool-call-parser=hermes`. About 5.7 GB of GPU memory in use.
+- `get_chat_model` returns `ChatOpenAI(base_url=LLM_BASE_URL, model=LLM_MODEL)` when
+  `DEMO_MODE=false` (timeout 60 s, client retries off: the agent's `RetryPolicy` retries).
+  New setting `LLM_BASE_URL` (default `http://localhost:8001/v1`; Compose sets
+  `http://vllm:8000/v1`); `LLM_MODEL` now defaults to the vLLM model id. New dependency
+  `langchain-openai`.
+- Compose: `DEMO_MODE` is overridable (`DEMO_MODE=false docker compose --profile gpu up`);
+  `LLM_MODEL` follows `VLLM_MODEL`.
+- With a real model, each specialist's `report` asks the model for its finding as JSON
+  (`draft_finding`), validates it against `FindingDraft` (hypothesis, confidence 0–1,
+  1–8 evidence lines), repairs once with the validation error, and otherwise records a
+  `failed` Finding. Code still adds `Not checked: <tool>` lines, tool calls, SOP references
+  and the provider. Demo mode is unchanged.
+- Real run, 3 scenarios through the Docker stack: all 9 findings valid on the first try,
+  tools called with sensible arguments, investigations reached `awaiting_approval`.
+
+Tests: 62 passing (6 new in `tests/test_llm_provider.py`: the provider switch, a valid
+model finding, one repair, honest failure after the repair, JSON inside prose, and the
+dropped unanswered tool call).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -315,12 +349,16 @@ Decisions (within the plan, no new libraries):
 | ~~The web UI is not in Compose~~ | done in Phase 4 |
 | No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL`. Compose now starts on a fresh Postgres; still no migrations tool, so a schema change needs `docker compose down -v` | Later phase that changes the schema |
 | `VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only | Phase 6 (ingestion hardening) |
-| `DEMO_MODE=false` raises an error until vLLM is added | Phase 5 |
+| ~~`DEMO_MODE=false` raises an error until vLLM is added~~ | done in Phase 5 |
 | `notify` only queues after approve/reject; "approval needed" notifications are not sent | Phase 6 |
 | `evaluation/evaluate.py` still scores the old demo rules, not the graph | Phase 7 |
 | `/health` stays 200 while Postgres is down (it does not check the database) | Phase 8 (observability) |
 | The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
-| The `vllm` service has not been run yet (GPU passthrough, model choice) | Phase 5 |
+| ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
+| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth | Phase 7/8 (evaluation), Phase 10 (self-critique), Phase 12 (fine-tuning) |
+| The real model sometimes calls no tools; the finding then says `Not checked: …` but still gives a hypothesis | Phase 10 (dynamic planning / self-critique) |
+| `evaluation/` has no run against the real model; demo mode stays the default in Compose and CI | Phase 7 |
+| The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is | Remove when a later phase touches it |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
 | `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Phase 14 (CI could build it) |
@@ -354,23 +392,29 @@ Decisions (within the plan, no new libraries):
   are not decided yet.
 - Phase 4: no deviations.
 - 2026-12-08, Phase 4A: **3D agent graph dropped** after the preview (your decision).
+- Phase 5: no deviations. Detail chosen in the phase: with a real model, the model writes
+  `hypothesis`, `confidence` and `evidence` (validated as `FindingDraft`, one repair), and a
+  finding still invalid after the repair becomes a `failed` Finding rather than falling
+  back to the demo rules. `vllm` takes 70% of GPU memory (the laptop GPU also drives the
+  display).
 - No other deviations so far.
 
-## Next phase: start here — Phase 5, vLLM and real tool-calling agents
+## Next phase: start here — Phase 6, n8n workflows
 
-- **Before starting:** check that `main` contains Phase 4A (the `v2/04a-3d` PR) and that
-  its CI passed, then confirm the Phase 5 scope in one short message.
-- **Branch:** `v2/05-vllm` from an up-to-date `main`.
-- **Lab first:** L5 (see the labs table in `MASTER_PLAN.md`): chat completions against a
-  local server, tool calling by hand, structured output. No PaintOps code.
-- **Then the phase scope:** `MASTER_PLAN.md`, Phase 5. First step there: verify GPU
-  passthrough to the `vllm` service (`--profile gpu`); the fallback is Ollama's `/v1` with
-  no code change. The GPU is an RTX 5060 Laptop GPU (seen by Playwright in 4A).
+- **Before starting:** check that `main` contains Phase 5 (the `v2/05-vllm` PR) and that
+  its CI passed, then confirm the Phase 6 scope in one short message.
+- **Branch:** `v2/06-n8n` from an up-to-date `main`.
+- **Lab first:** L6 (see the labs table in `MASTER_PLAN.md`): a first workflow with a
+  trigger, an HTTP request, IF, expressions and credentials. No PaintOps code.
+- **Then the phase scope:** `MASTER_PLAN.md`, Phase 6. Known gaps it closes: the imported
+  ingestion workflow sends no `X-PaintOps-Key` (401), `VITE_PAINTOPS_KEY` is a dev key in
+  the bundle, and "approval needed" notifications are not sent.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; add
-  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. `docker compose up -d api`
-  plus `npm --prefix web run dev` is the quickest UI loop. The built-in browser pane must
-  be visible for WebGL pages to draw (a hidden pane pauses animation frames).
-- **3D views:** the floor and the close-up need no change for Phase 5. If Phase 5 changes
-  `/api/booths` or `/api/investigations`, check `PlantFloor3D.tsx` and
-  `web/sims/booth/live.js`, and rebuild `booth.html` (`web/sims/README.md`).
-- **After Phase 5:** Phase 6 (n8n workflows).
+  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. Demo mode is the default and
+  needs no GPU. For the real model: `docker compose --profile gpu up -d vllm`, wait for
+  `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api`.
+  The image and model are cached (Docker image + `hf-cache` volume), so restarts take
+  about a minute.
+- **GPU memory:** vLLM holds about 5.7 GB while running; stop it
+  (`docker compose stop vllm`) before GPU-heavy work.
+- **After Phase 6:** Phase 7 (v2 milestone: evaluation, docs, demo).
