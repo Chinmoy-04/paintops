@@ -69,8 +69,8 @@ Rules:
 
 - State changes only: a running node pulses (`.run-pulse`), the active lane marches
   (`.lane-active`) and carries particles, new feed rows slide in (200 ms ease-out), stat
-  numbers tick when they change (Magic UI `NumberTicker`, starting from the current value
-  so nothing counts up on load).
+  numbers tick when they change (Magic UI `NumberTicker`; its start value stays fixed,
+  because it writes the number into the DOM itself).
 - `prefers-reduced-motion: reduce` turns off the pulse, the lane march, and the particles.
 
 ## Components
