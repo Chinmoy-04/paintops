@@ -12,9 +12,11 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 0 | Foundations and bug fixes | ✅ merged | [#1](https://github.com/Chinmoy-04/paintops/pull/1) |
 | 1 | Multi-agent LangGraph | ✅ merged | [#2](https://github.com/Chinmoy-04/paintops/pull/2) |
 | — | Plan handoff setup | ✅ merged | [#3](https://github.com/Chinmoy-04/paintops/pull/3) |
-| 2 | Async runs, streaming, inspection API | 🔍 PR open | branch `v2/02-streaming-api` |
+| 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ⏭ next | — |
-| 4–15 | See `MASTER_PLAN.md` | not started | — |
+| 4–7 | See `MASTER_PLAN.md` | not started | — |
+| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
+| 8–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -65,9 +67,9 @@ Built:
 
 Tests: 40 passing (29 existing + 11 new). Evaluation scores unchanged.
 
-## Phase 2 — Async runs, streaming, inspection API 🔍
+## Phase 2 — Async runs, streaming, inspection API ✅
 
-PR: from branch `v2/02-streaming-api` · labs
+PR: [#4](https://github.com/Chinmoy-04/paintops/pull/4) · branch `v2/02-streaming-api` · labs
 [`L1`](learn/labs/01-langgraph-basics/README.md),
 [`L2`](learn/labs/02-async-streaming/README.md) · lesson
 [`learn/02-async-streaming-api.md`](learn/02-async-streaming-api.md)
@@ -140,6 +142,12 @@ Decisions (within the plan's scope, no new libraries):
   0–7 keep their agreed scope; phases 8–15 and the basics labs are added.
 - Phase 2: no deviations. Leftover uncommitted Phase 2 edits from an earlier chat were
   discarded at your request, and the phase was built from a clean `main`.
+- 2026-12-08: **Phase 7A added** (equipment specialist as a Microsoft Agent Framework
+  service over A2A; PaintOps still runs `assess()`), after Phase 7 because it needs
+  Postgres and Compose (4), a real model (5) and the graph evaluation (7). Numbered 7A so
+  Phases 8–15 keep their numbers. Deploying it to AWS Bedrock AgentCore was **not** added:
+  it is pay-per-use and the plan says nothing paid. The free Phase 14 host can run the A2A
+  agent as a second container instead.
 - No other deviations so far.
 
 ## Next phase: start here — Phase 3, React control-room UI

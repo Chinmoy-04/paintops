@@ -32,6 +32,7 @@ repo as `docs/MASTER_PLAN.md` in the handoff setup (see "One chat per phase").
 | Pace | One new chat per phase; I stop before every phase and never run two phases in one chat |
 | Deployment | Must be deployable **for free**; free-tier cloud accounts allowed, nothing paid |
 | Attribution | No Claude co-author or "Generated with" lines anywhere (global rule) |
+| Cross-framework agent (added 2026-12-08) | Phase 7A: the equipment specialist runs as a Microsoft Agent Framework service called over A2A; PaintOps keeps judging. AWS Bedrock AgentCore was considered and **not** added (pay-per-use, conflicts with "nothing paid") |
 
 Everything stays **synthetic**; a human approves every ticket; routing stays deterministic Python.
 
@@ -40,7 +41,7 @@ Everything stays **synthetic**; a human approves every ticket; routing stays det
 | Level | Phases | What you can do afterwards |
 |---|---|---|
 | 1. Foundations | 0–3 | Build and stream a multi-agent LangGraph app and show it live in a UI |
-| 2. Running it properly | 4–7 | Containerise a multi-service stack, serve a local LLM, automate with n8n |
+| 2. Running it properly | 4–7A | Containerise a multi-service stack, serve a local LLM, automate with n8n, make agents from two frameworks work together over A2A |
 | 3. Seeing inside it | 8 | Trace, measure, and evaluate agents |
 | 4. Smarter agents | 9–10 | Advanced retrieval, long-term memory, self-critique, dynamic planning |
 | 5. Your own models | 11–12 | Train a vision model and fine-tune an LLM on your GPU |
@@ -62,6 +63,7 @@ phase it prepares, and you do the lab **before** reading that phase's code.
 | L4 Docker basics | 4 | First Dockerfile, layers and cache, a 2-service Compose file, volumes, networks |
 | L5 Talking to an LLM | 5 | Chat completions against a local server, tool calling by hand, structured output |
 | L6 n8n basics | 6 | First workflow: trigger, HTTP request, IF, expressions, credentials |
+| L7A A2A basics | 7A | An agent card, a tiny A2A server and client, sending a message and reading the task result |
 | L8 Observability basics | 8 | A trace vs a metric vs a log; instrument a 10-line script |
 | L9 RAG basics | 9 | Embeddings, chunking, cosine similarity, a vector search in 30 lines |
 | L10 Agent memory basics | 10 | Short-term (checkpoint) vs long-term (store) memory in a toy chatbot |
@@ -105,6 +107,43 @@ Branch `v2/07-polish`. Evaluation over the real graph (~40 cases, demo and LLM m
 ---
 
 ## New phases
+
+### Phase 7A — Equipment specialist on Microsoft Agent Framework, over A2A  *(lab L7A; lesson 07a)*
+Branch `v2/07a-a2a-equipment`. Added 2026-12-08. PaintOps stays a LangGraph app; one
+specialist runs as a separate service built with another framework, and the two talk over
+the A2A protocol.
+- **Why `equipment`:** self-contained (two tools, `get_maintenance_history` and
+  `get_booth_defect_mix`, no SOP retrieval). `process` stays local because every ticket
+  cites the SOPs it retrieves.
+- **The remote agent investigates, PaintOps judges.** The remote agent gets the event,
+  picks its tools and returns its tool log (name, args, result). PaintOps validates the log
+  against `ToolCallRecord` and runs the existing `equipment.assess()` on it to build the
+  `Finding`. Hypothesis, confidence and severity never come from the remote agent.
+- **`agents/equipment_maf/`** (new service): a Microsoft Agent Framework agent with the same
+  system prompt and the same two tools, exposed over A2A with `agent-framework-a2a`'s
+  executor on an `a2a-sdk` (1.x) server, serving `/.well-known/agent-card.json`. Versions
+  pinned exactly; imports taken from the docs of the installed version.
+- **Data access:** two read-only endpoints in `app/api/plant.py` (maintenance history,
+  defect mix) behind `X-PaintOps-Key`. The remote tools call them; the remote agent never
+  touches the database, and its tool results can only come from PaintOps.
+- **Demo mode:** with `DEMO_MODE=true` the service skips the model and calls the two tools
+  in the order `equipment.demo_script()` uses, so results match local mode and CI needs no
+  LLM. With a real model it uses the Phase 5 server through an OpenAI-compatible client.
+- **`app/graph/specialists/remote.py`** (new): an async node that sends the event to the A2A
+  server, waits for the task (hard timeout ~30 s), parses and validates the tool log, runs
+  `assess()`, and re-emits `tool_call` / `tool_result` stream events from the log (they
+  arrive after the call returns, not live; the UI handles both).
+- **Switch:** `EQUIPMENT_MODE=local|a2a` and `EQUIPMENT_A2A_URL` in `app/config.py`; in `a2a`
+  mode `builder.py` registers the remote node as `equipment_agent`. The existing
+  `make_specialist_node` failure handling stays: timeout, connection error or invalid
+  payload becomes an honest `failed` finding.
+- **Compose:** an `equipment-agent` service; the API gets `EQUIPMENT_MODE=a2a`.
+- **Tests:** the graph tests run in both modes; new cases: remote agent down → `failed`
+  finding and the investigation still completes; garbage reply → `failed`; a skipped tool
+  → `assess()` reports "Not checked", never "nothing found". The evaluation suite gives the
+  same scores in both modes in demo mode.
+- Done when: one env var swaps the specialist between local and A2A with identical demo
+  results, and the live view shows the remote specialist's tool steps.
 
 ### Phase 8 — Observability and continuous evaluation  *(lab L8; lesson 08)*
 Branch `v3/08-observability`.
@@ -227,6 +266,9 @@ a 3D scene, Slack/Telegram/Discord, any paid service.
 ## Known risks, checked at the start of the phase concerned
 
 - Phase 5: RTX 50-series GPU passthrough to the vLLM container.
+- Phase 7A: `agent-framework-a2a` is beta-only (checked 2026-12-08: `1.0.0b…` releases,
+  roughly weekly); pin one exact version. Check whether Microsoft Agent Framework's
+  OpenAI-compatible client works against vLLM; `a2a-sdk` 1.x differs from 0.x tutorials.
 - Phases 11–12: 8 GB VRAM is shared; training and serving run one at a time; model size may drop.
 - Phase 12: LoRA adapter serving on a quantised base in vLLM.
 - Phase 14: free-tier terms and capacity at the time.
@@ -235,4 +277,4 @@ a 3D scene, Slack/Telegram/Discord, any paid service.
 
 - `pytest` and the evaluation suite green after every phase; CI green on every PR.
 - From Phase 4: clean clone + `docker compose up --build` gives a working stack.
-- Each new phase has an end-to-end check in the browser: trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).
+- Each new phase has an end-to-end check in the browser: the equipment specialist's tool steps shown in A2A mode (7A), trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).
