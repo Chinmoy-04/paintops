@@ -52,8 +52,10 @@ Everything stays **synthetic**; a human approves every ticket; routing stays det
 
 Each lab lives in `docs/learn/labs/NN-<topic>/`: a short README and tiny runnable files that
 have **nothing to do with PaintOps**, so the idea is seen alone before the project uses it.
-Each takes 30–60 minutes and ends with 2–3 exercises. A lab ships in the same PR as the
-phase it prepares, and you do the lab **before** reading that phase's code.
+Each takes 30–60 minutes and ends with 2–3 exercises. A lab is written in the same phase
+as the one it prepares, and you do the lab **before** reading that phase's code.
+*Changed 2026-12-08:* `docs/learn/` (labs and lessons) is git-ignored: it stays on your
+disk and is never pushed to GitHub.
 
 | Lab | Before phase | From zero |
 |---|---|---|
@@ -244,7 +246,7 @@ Then I stop. Each phase, in its own chat, goes like this:
 1. Branch from `main`; build exactly the phase scope.
 2. The basics lab for that phase is written and verified first.
 3. Tests green; I run the result myself (pytest, browser from Phase 3, Docker from Phase 4).
-4. Lesson note `docs/learn/NN-<topic>.md`: concept → where it lives in the repo → things to break → exercises. Every claim in a lesson is checked by actually doing it.
+4. Lesson note `docs/learn/NN-<topic>.md`: concept → where it lives in the repo → things to break → exercises. Every claim in a lesson is checked by actually doing it. Labs and lessons stay local (git-ignored), so the PR does not contain them.
 5. Push and open a PR through the signed-in browser pane. **No attribution lines** in commits or PRs.
 6. Update `docs/PROGRESS.md` in the phase's final commit.
 7. **Stop.** Summarise and end the chat's work. You merge the PR, then open a new chat for the next phase.

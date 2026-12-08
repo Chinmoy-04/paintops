@@ -1,8 +1,8 @@
 # PaintOps web UI
 
 The React control room for PaintOps (Phase 3). It talks to the FastAPI backend over REST
-and Server-Sent Events. The walkthrough is in
-[`docs/learn/03-react-control-room.md`](../docs/learn/03-react-control-room.md).
+and Server-Sent Events. The walkthrough is the local lesson
+`docs/learn/03-react-control-room.md` (labs and lessons are not on GitHub).
 
 ```bash
 npm install
