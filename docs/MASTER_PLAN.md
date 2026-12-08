@@ -33,6 +33,7 @@ repo as `docs/MASTER_PLAN.md` in the handoff setup (see "One chat per phase").
 | Deployment | Must be deployable **for free**; free-tier cloud accounts allowed, nothing paid |
 | Attribution | No Claude co-author or "Generated with" lines anywhere (global rule) |
 | Cross-framework agent (added 2026-12-08) | Phase 7A: the equipment specialist runs as a Microsoft Agent Framework service called over A2A; PaintOps keeps judging. AWS Bedrock AgentCore was considered and **not** added (pay-per-use, conflicts with "nothing paid") |
+| 3D (added 2026-12-08) | Phase 4A: a React Three Fiber 3D plant floor and a `teardown` booth simulator. A 3D agent graph is previewed in 4A and kept only if you approve it there. Gaussian splats (`spark-gaussian-splats`) are **not** added: there is no capture of a booth, and making one would need a scan or a likely paid service |
 
 Everything stays **synthetic**; a human approves every ticket; routing stays deterministic Python.
 
@@ -41,7 +42,7 @@ Everything stays **synthetic**; a human approves every ticket; routing stays det
 | Level | Phases | What you can do afterwards |
 |---|---|---|
 | 1. Foundations | 0–3 | Build and stream a multi-agent LangGraph app and show it live in a UI |
-| 2. Running it properly | 4–7A | Containerise a multi-service stack, serve a local LLM, automate with n8n, make agents from two frameworks work together over A2A |
+| 2. Running it properly | 4–7A | Containerise a multi-service stack, show the plant in 3D, serve a local LLM, automate with n8n, make agents from two frameworks work together over A2A |
 | 3. Seeing inside it | 8 | Trace, measure, and evaluate agents |
 | 4. Smarter agents | 9–10 | Advanced retrieval, long-term memory, self-critique, dynamic planning |
 | 5. Your own models | 11–12 | Train a vision model and fine-tune an LLM on your GPU |
@@ -63,6 +64,7 @@ disk and is never pushed to GitHub.
 | L2 Async + streaming | 2 | `async/await`, an SSE endpoint in FastAPI, reading it with `curl` |
 | L3 React + data fetching | 3 | A component, state, fetching an API, one React Flow node |
 | L4 Docker basics | 4 | First Dockerfile, layers and cache, a 2-service Compose file, volumes, networks |
+| L4A 3D basics | 4A | A React Three Fiber scene: camera, mesh, lights, `useFrame` animation, clicking a mesh, orbit controls; then build one `teardown` example page and read how its math (`kin.js`) and geometry (`engine.js`) are split |
 | L5 Talking to an LLM | 5 | Chat completions against a local server, tool calling by hand, structured output |
 | L6 n8n basics | 6 | First workflow: trigger, HTTP request, IF, expressions, credentials |
 | L7A A2A basics | 7A | An agent card, a tiny A2A server and client, sending a message and reading the task result |
@@ -110,6 +112,33 @@ Branch `v2/07-polish`. Evaluation over the real graph (~40 cases, demo and LLM m
 ---
 
 ## New phases
+
+### Phase 4A — 3D plant view  *(lab L4A; lesson 04a)*
+Branch `v2/04a-3d`. Added 2026-12-08. Runs right after Phase 4 (the UI is in Compose by
+then). Numbered 4A so later phases keep their numbers. Web only, no backend changes.
+- **Load skills first:** `teardown` (booth simulator), `ui-ux-pro-max` (its Three.js
+  guidance), `impeccable` and `design-taste-frontend` (fit the 3D views to `DESIGN.md`).
+- **Libraries:** `three`, `@react-three/fiber`, `@react-three/drei` (versions pinned).
+- **Teardown toolkit:** cloned from its MIT repo pinned to one reviewed commit; its code is
+  read before `npm install` or running anything (it is downloaded code). Builds need Node
+  and Playwright's Chromium; the film needs `ffmpeg` and Python. All checked first.
+- **3D agent graph preview (first step):** a throwaway preview of `/api/graph` in 3D. You
+  decide in that chat: kept (a 2D/3D toggle on the Investigation page) or dropped.
+- **3D plant floor** (React Three Fiber) in the Control room Shift view, as a toggle beside
+  the 2D booth floor: 3 lines × 3 booths from `/api/booths`, coloured by latest status,
+  pulsing on `/api/events/stream` events, orbit/zoom camera. Clicking a booth shows its
+  telemetry and recent investigations and an "Open close-up" link.
+- **Booth close-up** (`teardown`): a machine folder `web/sims/booth/` (math, geometry,
+  stage, console, live page, film script) built to `web/public/sims/booth.html`. One input,
+  line speed, drives the conveyor, the car body, the spray reciprocator and the gauges;
+  gauges read that booth's telemetry from the API (booth id in the URL); the latest
+  event's defect is marked on the body; the page tours itself when idle. Page under 1 MB.
+- **Film:** one recorded booth tour (video + score), kept for the Phase 15 demo; large
+  media is not committed.
+- Lazy-loaded 3D chunk; reduced motion respected; the 2D view stays the default on mobile
+  and when WebGL is missing.
+- Done when: the 3D floor reacts to a live scenario, and a booth click opens the close-up
+  with gauges matching that booth's telemetry.
 
 ### Phase 7A — Equipment specialist on Microsoft Agent Framework, over A2A  *(lab L7A; lesson 07a)*
 Branch `v2/07a-a2a-equipment`. Added 2026-12-08. PaintOps stays a LangGraph app; one
@@ -210,7 +239,7 @@ Branch `v3/14-cicd-deploy`.
 ### Phase 15 — Capstone
 Branch `v3/15-capstone`.
 - Full end-to-end "shift" scenario: simulator runs, images classified, agents investigate with memory and critique, reviewer acts, notifications sent, everything visible in traces and dashboards.
-- Final README, architecture diagrams, `docs/learn/00-index.md` (the whole learning path), a 3-minute demo script and recorded demo, portfolio write-up. Tag `v3.0`.
+- Final README, architecture diagrams, `docs/learn/00-index.md` (the whole learning path), a 3-minute demo script and recorded demo (reusing the Phase 4A booth tour film, with 3D shots made with `hyperframes`), portfolio write-up. Tag `v3.0`.
 
 ---
 
@@ -264,10 +293,13 @@ Then I stop. Each phase, in its own chat, goes like this:
 ## Still out of scope
 
 Real PLC/MES/ERP connections, user login and roles, a second plant, live MQTT streaming,
-a 3D scene, Slack/Telegram/Discord, any paid service.
+Gaussian-splat scenes, Slack/Telegram/Discord, any paid service. (*Changed 2026-12-08:* "a
+3D scene" removed from this list; see Phase 4A.)
 
 ## Known risks, checked at the start of the phase concerned
 
+- Phase 4A: `teardown` tooling on Windows (Playwright's Chromium, `ffmpeg`); 3D performance
+  on an integrated GPU (use teardown's quality tiers).
 - Phase 5: RTX 50-series GPU passthrough to the vLLM container.
 - Phase 7A: `agent-framework-a2a` is beta-only (checked 2026-12-08: `1.0.0b…` releases,
   roughly weekly); pin one exact version. Check whether Microsoft Agent Framework's
@@ -280,4 +312,4 @@ a 3D scene, Slack/Telegram/Discord, any paid service.
 
 - `pytest` and the evaluation suite green after every phase; CI green on every PR.
 - From Phase 4: clean clone + `docker compose up --build` gives a working stack.
-- Each new phase has an end-to-end check in the browser: the equipment specialist's tool steps shown in A2A mode (7A), trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).
+- Each new phase has an end-to-end check in the browser: the 3D floor reacting to a live scenario and a booth close-up whose gauges match its telemetry (4A), the equipment specialist's tool steps shown in A2A mode (7A), trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).
