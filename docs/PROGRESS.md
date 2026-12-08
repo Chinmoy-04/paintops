@@ -13,7 +13,7 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 1 | Multi-agent LangGraph | ✅ merged | [#2](https://github.com/Chinmoy-04/paintops/pull/2) |
 | — | Plan handoff setup | ✅ merged | [#3](https://github.com/Chinmoy-04/paintops/pull/3) |
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
-| 3 | React control-room UI | 🔍 in review | PR from `v2/03-web-ui` |
+| 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
 | 4 | Docker stack | ⏭ next | — |
 | 5–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
@@ -125,9 +125,9 @@ Decisions (within the plan's scope, no new libraries):
 - A stream closes with `end` when the investigation is idle (including waiting for
   review); clients reconnect after a decision.
 
-## Phase 3 — React control-room UI 🔍
+## Phase 3 — React control-room UI ✅
 
-Branch `v2/03-web-ui` · lab [`L3`](learn/labs/03-react-basics/README.md) · lesson
+PR: [#7](https://github.com/Chinmoy-04/paintops/pull/7) · branch `v2/03-web-ui` · lab [`L3`](learn/labs/03-react-basics/README.md) · lesson
 [`learn/03-react-control-room.md`](learn/03-react-control-room.md) · design records
 [`PRODUCT.md`](../PRODUCT.md), [`DESIGN.md`](../DESIGN.md)
 
@@ -204,6 +204,10 @@ Decisions (within the plan, no new libraries):
   agent as a second container instead.
 - 2026-12-08, Phase 3: PRODUCT.md and DESIGN.md added; the Control room split into
   Shift and Demo views (details in the Phase 3 entry).
+- 2026-12-08, after Phase 3: **`docs/learn/` is no longer on GitHub.** Labs and lessons
+  are still written every phase but stay on disk (git-ignored). Old commits still contain
+  the files up to Phase 3 (history was not rewritten). Links to `learn/` in this file work
+  locally only.
 - No other deviations so far.
 
 ## Next phase: start here — Phase 4, Docker stack
@@ -212,6 +216,7 @@ Decisions (within the plan, no new libraries):
   confirm the Phase 4 scope in one short message.
 - **Branch:** `v2/04-docker` from an up-to-date `main`.
 - **Lab first:** L4 (see the labs table in `MASTER_PLAN.md`). It may not use PaintOps code.
+  `docs/learn/` is git-ignored: write the lab and lesson there, but they are not committed.
 - **Then the phase scope** (see `MASTER_PLAN.md`, Phase 4): multi-stage API and web
   images; Compose with `postgres`, `init`, `api`, `web`, `n8n`, `mailpit`, `vllm` (gpu
   profile); dev override with `docker compose watch`; Postgres for data and checkpoints;

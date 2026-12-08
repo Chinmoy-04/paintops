@@ -18,6 +18,7 @@ PaintOps is a learning project built phase by phase. These rules apply in every 
   `docs/MASTER_PLAN.md` and `docs/PROGRESS.md`.
 - Each phase: branch from `main` with the branch name in the plan, write and verify the
   basics lab first, then the phase scope, then the lesson note in `docs/learn/`.
+- `docs/learn/` is git-ignored: labs and lessons stay on disk and are never committed.
 
 ## Tests
 
