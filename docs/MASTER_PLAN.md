@@ -33,7 +33,7 @@ repo as `docs/MASTER_PLAN.md` in the handoff setup (see "One chat per phase").
 | Deployment | Must be deployable **for free**; free-tier cloud accounts allowed, nothing paid |
 | Attribution | No Claude co-author or "Generated with" lines anywhere (global rule) |
 | Cross-framework agent (added 2026-12-08) | Phase 7A: the equipment specialist runs as a Microsoft Agent Framework service called over A2A; PaintOps keeps judging. AWS Bedrock AgentCore was considered and **not** added (pay-per-use, conflicts with "nothing paid") |
-| 3D (added 2026-12-08) | Phase 4A: a React Three Fiber 3D plant floor and a `teardown` booth simulator. A 3D agent graph is previewed in 4A and kept only if you approve it there. Gaussian splats (`spark-gaussian-splats`) are **not** added: there is no capture of a booth, and making one would need a scan or a likely paid service |
+| 3D (added 2026-12-08) | Phase 4A: a React Three Fiber 3D plant floor and a `teardown` booth simulator. A 3D agent graph was previewed in 4A and **dropped** (your decision, 2026-12-08). Gaussian splats (`spark-gaussian-splats`) are **not** added: there is no capture of a booth, and making one would need a scan or a likely paid service |
 
 Everything stays **synthetic**; a human approves every ticket; routing stays deterministic Python.
 
@@ -124,6 +124,7 @@ then). Numbered 4A so later phases keep their numbers. Web only, no backend chan
   and Playwright's Chromium; the film needs `ffmpeg` and Python. All checked first.
 - **3D agent graph preview (first step):** a throwaway preview of `/api/graph` in 3D. You
   decide in that chat: kept (a 2D/3D toggle on the Investigation page) or dropped.
+  *Decided 2026-12-08: dropped.* The Investigation page keeps only the 2D graph.
 - **3D plant floor** (React Three Fiber) in the Control room Shift view, as a toggle beside
   the 2D booth floor: 3 lines × 3 booths from `/api/booths`, coloured by latest status,
   pulsing on `/api/events/stream` events, orbit/zoom camera. Clicking a booth shows its

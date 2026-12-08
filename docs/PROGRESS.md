@@ -14,9 +14,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | — | Plan handoff setup | ✅ merged | [#3](https://github.com/Chinmoy-04/paintops/pull/3) |
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
-| 4 | Docker stack | ✅ PR open | branch `v2/04-docker` |
-| 4A | 3D plant view (added 2026-12-08) | ⏭ next | — |
-| 5–7 | See `MASTER_PLAN.md` | not started | — |
+| 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
+| 4A | 3D plant view (added 2026-12-08) | ✅ PR open | branch `v2/04a-3d` |
+| 5 | vLLM and real tool-calling agents | ⏭ next | — |
+| 6–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
 
@@ -179,7 +180,7 @@ Decisions (within the plan, no new libraries):
 
 ## Phase 4 — Docker stack ✅
 
-PR: branch `v2/04-docker` · lab `learn/labs/04-docker-basics/` · lesson
+PR: [#11](https://github.com/Chinmoy-04/paintops/pull/11) · branch `v2/04-docker` · lab `learn/labs/04-docker-basics/` · lesson
 `learn/04-docker-stack.md` (both local only)
 
 Built:
@@ -234,6 +235,75 @@ Decisions (within the plan, no new services):
 - `vllm` is defined and its config validated, but its image was not pulled or run here:
   GPU passthrough and the model choice are Phase 5.
 
+## Phase 4A — 3D plant view ✅
+
+PR: branch `v2/04a-3d` · lab `learn/labs/04a-3d-basics/` · lesson
+`learn/04a-3d-plant-view.md` (both local only) · film `learn/media/04a-booth-tour.mp4`
+(local only)
+
+Built:
+- Lab L4A: an R3F scene (meshes, lights and shadows, `useFrame`, click and hover on a
+  mesh, orbit controls) and a walkthrough of the `teardown` V8 example (`kin.js` vs
+  `engine.js`). No PaintOps code.
+- `teardown` toolkit cloned to `docs/learn/tools/teardown` (git-ignored), pinned to
+  `a91262a`; its build, capture and sound scripts were read before `npm ci` (no network
+  calls of their own). Playwright's Chromium, ffmpeg and Python all work on Windows.
+- `three` 0.187.0, `@react-three/fiber` 9.8.2, `@react-three/drei` 10.7.9 (exact pins;
+  `@types/three` 0.187.0).
+- **3D plant floor** (`web/src/components/plant3d/PlantFloor3D.tsx`): a 2D/3D toggle on the
+  Shift view's booth floor. Three lines as conveyors through their booths; each booth
+  coloured by state (running > needs review > last run done/failed > idle, with a legend)
+  and a state band on its front; taped corners on booths that need review; rings pulse out
+  of a booth when a step of one of its investigations arrives on `/api/events/stream`;
+  orbit/zoom/pan; clicking a booth (or its visually hidden keyboard button) selects it,
+  filters the investigations table as before, and opens a panel with telemetry, recent
+  investigations and "Open close-up". Lazy chunk (three.js only downloads on 3D; main
+  bundle +1 KB); `frameloop="demand"`; 2D is the default, the only view without WebGL,
+  and the default on screens under 768 px; the 3D choice is remembered.
+- `web/src/lib/three-colors.ts` (DESIGN.md oklch tokens to `THREE.Color` via a canvas
+  pixel) and `web/src/lib/webgl.ts` (WebGL and reduced-motion checks, no three import).
+- **Booth close-up** (`web/sims/booth/`, built to `web/public/sims/booth.html`, 793 KB):
+  `kin.js` (line speed → conveyor-tracking reciprocators, gun speed capped at 0.8 m/s,
+  pass overlap, film build ∝ 1/line speed against a spec band per coat, bodies per hour,
+  dwell), `booth.js` (cut-away downdraft booth, skid conveyor, car shells with wet
+  clearcoat past the gun line, two side reciprocators and one overhead, spray fans that
+  fire only over a body, downdraft particles at the measured airflow, defect marker),
+  `stage.js`, `console.js` (DESIGN.md colours, Geist), `script.js` (the tour),
+  `live.js` (slider, views, orbit, zoom, auto tour when idle, quality tiers, API reads
+  every 15 s), `film.js` + `film/` (pure `render(t)`), `score.py`. `?booth=` and `?api=`
+  in the URL. `web/sims/README.md` has the build commands.
+- **Film:** a 29 s tour (1920 × 1080, 60 fps) with its score (-14 LUFS, true peak
+  -2.8 dBFS), reviewed on contact sheets; kept on disk for Phase 15, not committed.
+
+Tests: 56 passing (no Python changes). `npm run lint` and `npm run build` clean. Checked
+in the browser against the Compose API: the 3D floor reacted to a live `booth07_dust` run
+(pulse, then yellow "needs review"); a booth click showed its telemetry and the close-up
+opened from it with the same readings (BOOTH-05: 22.8 °C, 49.5 %, 2.01 m/s, 126 Pa);
+dragging line speed to 6.5 m/min capped the guns, dropped overlap to 46 % and film to
+9 µm (thin); an unreachable API shows a note and no numbers; 375 px keeps 2D; the
+rebuilt `web` image serves `/sims/booth.html` on :8080.
+
+Decisions (agreed in this chat):
+- **3D agent graph dropped** after the preview (your answer: "Drop it"). It was built as a
+  2D/3D toggle on the Investigation page, then removed; nothing of it was committed.
+
+Decisions (within the plan, no new libraries):
+- The plant feed's items have no booth id (and 4A has no backend changes), so the floor
+  maps `investigation_id` → booth through the investigations list and refetches it for an
+  unknown id.
+- "Running" needs `active_runs > 0` from `/api/stats`, so an investigation left
+  `processing` by an API restart does not show as running.
+- Booth labels are canvas textures, not drei `<Html>` (which dropped a label and logged
+  React unmount races in the preview).
+- The close-up page is a separate esbuild bundle from the toolkit, so it carries the
+  toolkit's `three` 0.186.1 (the app uses 0.187.0). Fonts: Geist (from the web app's
+  `@fontsource-variable/geist`) and JetBrains Mono (inlined by the toolkit).
+- The booth's dimensions and paint parameters are synthetic but physically consistent; the
+  defect marker's position on the body is illustrative (events record only the type), and
+  the page says so. The film's API panels show a labelled synthetic snapshot.
+- No post-processing in the close-up (integrated GPU); quality tiers lower the pixel ratio
+  and then turn shadows off when frames run slow.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -252,6 +322,9 @@ Decisions (within the plan, no new services):
 | The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
 | The `vllm` service has not been run yet (GPU passthrough, model choice) | Phase 5 |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
+| Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
+| `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Phase 14 (CI could build it) |
+| The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
 
 ## Decisions and deviations
 
@@ -280,25 +353,24 @@ Decisions (within the plan, no new services):
   you decide after seeing the preview built at the start of that phase. Other UI changes
   are not decided yet.
 - Phase 4: no deviations.
+- 2026-12-08, Phase 4A: **3D agent graph dropped** after the preview (your decision).
 - No other deviations so far.
 
-## Next phase: start here — Phase 4A, 3D plant view
+## Next phase: start here — Phase 5, vLLM and real tool-calling agents
 
-- **Before starting:** check that `main` contains Phase 4 (the `v2/04-docker` PR), then
-  confirm the Phase 4A scope in one short message.
-- **Branch:** `v2/04a-3d` from an up-to-date `main`.
-- **Lab first:** L4A (see the labs table in `MASTER_PLAN.md`): an R3F scene, then one
-  `teardown` example page. It may not use PaintOps code. `docs/learn/` is git-ignored.
-- **Then the phase scope:** see `MASTER_PLAN.md`, Phase 4A. The open question there (keep
-  a 3D agent graph or not) is decided by you after the preview built at the start.
-- **Risks to check first** (from the plan): `teardown` tooling on Windows (Playwright's
-  Chromium, `ffmpeg`); 3D performance on the integrated GPU.
-- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; its CLI is
-  `D:\Docker\DockerDesktop\resources\bin\docker.exe` (not on Git Bash's PATH; add
-  `/d/Docker/DockerDesktop/resources/bin`). `docker compose up --build` gives the UI on
-  :8080; `docker compose -f docker-compose.yml -f docker-compose.dev.yml watch` gives the
-  Vite dev server on :5173 with live sync, the easiest loop for UI work. Or run
-  `npm run dev` in `web/` against the API container on :8000.
-- **New web dependencies** (R3F etc.) change `package.json`: the `web` image rebuilds,
-  and CI's `npm ci` needs the lock file committed.
-- **After Phase 4A:** Phase 5 (vLLM and real tool-calling agents).
+- **Before starting:** check that `main` contains Phase 4A (the `v2/04a-3d` PR) and that
+  its CI passed, then confirm the Phase 5 scope in one short message.
+- **Branch:** `v2/05-vllm` from an up-to-date `main`.
+- **Lab first:** L5 (see the labs table in `MASTER_PLAN.md`): chat completions against a
+  local server, tool calling by hand, structured output. No PaintOps code.
+- **Then the phase scope:** `MASTER_PLAN.md`, Phase 5. First step there: verify GPU
+  passthrough to the `vllm` service (`--profile gpu`); the fallback is Ollama's `/v1` with
+  no code change. The GPU is an RTX 5060 Laptop GPU (seen by Playwright in 4A).
+- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; add
+  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. `docker compose up -d api`
+  plus `npm --prefix web run dev` is the quickest UI loop. The built-in browser pane must
+  be visible for WebGL pages to draw (a hidden pane pauses animation frames).
+- **3D views:** the floor and the close-up need no change for Phase 5. If Phase 5 changes
+  `/api/booths` or `/api/investigations`, check `PlantFloor3D.tsx` and
+  `web/sims/booth/live.js`, and rebuild `booth.html` (`web/sims/README.md`).
+- **After Phase 5:** Phase 6 (n8n workflows).
