@@ -1,0 +1,57 @@
+# Booth close-up simulator (`sims/booth/`)
+
+The booth close-up opened from the Control room's 3D floor ("Open close-up"). It is a
+one-page machine simulator built with the [`teardown`](https://github.com/elvarofficial/teardown)
+toolkit (MIT), used at commit `a91262a`. The built page is committed as
+`web/public/sims/booth.html`, so the web app and its Docker image serve it at
+`/sims/booth.html?booth=BOOTH-03&api=http://localhost:8000` without the toolkit.
+
+## How it is split
+
+One input, **line speed** (m/min), drives everything. All numbers come from `kin.js`.
+
+| File | Job |
+|---|---|
+| `kin.js` | The math, no three.js: conveyor-tracking reciprocators (gun speed, strokes, pass overlap), film build from flow and line speed, spec bands per coat, bodies per hour, dwell time. |
+| `booth.js` | The geometry built from code: cut-away downdraft booth, skid conveyor, car shells (wet clearcoat past the gun line, dry before it), two side reciprocators and one overhead, spray fans, downdraft particles, the defect marker. `update(state)` poses it. |
+| `stage.js` | Renderer, lights, room environment, camera. No post-processing, so it runs on an integrated GPU. |
+| `console.js` | The 1600 x 900 overlay (DESIGN.md colours, Geist). |
+| `script.js` | The tour: line-speed changes and camera views over 29 s. |
+| `live.js`, `main.js` | The page: slider, views, orbit and zoom; data from `GET /api/booths` and `GET /api/investigations` every 15 s; the tour plays when idle (off with reduced motion); quality tiers drop shadows when frames run slow. |
+| `film.js`, `film/` | The recorded tour: `render(t)` is pure (distance and phase integrated once at load); the API panels show a synthetic snapshot. |
+| `score.py` | The film's sound, timed from `film/timeline.json`. |
+
+The booth's dimensions and paint parameters are synthetic but consistent (typical published
+values), not a measured booth. Inspection events record the defect type, not its position,
+so the marker's place on the body is illustrative and the page says so.
+
+## Rebuild
+
+The toolkit is not part of this repository. Clone it next to the project (or anywhere), pin
+it, read it, install it:
+
+```bash
+git clone https://github.com/elvarofficial/teardown.git && cd teardown
+git checkout a91262ac1109051e014662d42ecb0b7bc1f113b1
+npm ci && npx playwright install chromium
+```
+
+From the toolkit's folder (builds land in its `teardown-out/`):
+
+```bash
+node sims/build.mjs "<repo>/web/sims/booth"                   # -> teardown-out/dist/booth.html
+cp teardown-out/dist/booth.html "<repo>/web/public/sims/booth.html"
+```
+
+The film (not committed; large media stays out of git):
+
+```bash
+node sims/build.mjs "<repo>/web/sims/booth/film"              # -> teardown-out/dist/film.html
+node sims/capture.mjs film --size 1600x900 --dpr 1 --stills 0,6,13,16,23,27 --cols 3 --out teardown-out/booth-beats.png
+node sims/capture.mjs film --size 1600x900 --dpr 1.2 --out teardown-out/booth-silent.mp4
+python run_sfx.py "<repo>/web/sims/booth/score.py"            # -> teardown-out/booth-score.wav
+ffmpeg -y -i teardown-out/booth-silent.mp4 -i teardown-out/booth-score.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -shortest -movflags +faststart teardown-out/booth.mp4
+```
+
+The bundle uses the toolkit's own `three` (0.186.1), not the web app's (0.187.0): the
+page is a separate build.
