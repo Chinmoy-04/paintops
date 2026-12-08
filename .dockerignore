@@ -23,9 +23,12 @@ htmlcov
 data/checkpoints
 data/chroma
 
-# Frontend build artefacts (web/ has its own Dockerfile)
+# The web UI has its own image (web/Dockerfile, built from ./web); docs and tests
+# are not needed in the API image.
 **/node_modules
-web/dist
+web
+docs
+tests
 
 # Editor / OS noise
 .vscode

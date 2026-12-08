@@ -1,32 +1,85 @@
+# PaintOps stack. From a clean clone:   docker compose up --build
+#   web UI   http://localhost:8080      API      http://localhost:8000/docs
+#   n8n      http://localhost:5678      Mailpit  http://localhost:8025
+# The model server is opt-in (needs an NVIDIA GPU):   docker compose --profile gpu up
+# Development with live code sync:   docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
+#
+# Values like ${POSTGRES_PASSWORD:-paintops} come from your shell or a .env file next to
+# this one, with the default after ":-". The defaults are for local development only.
+
+name: paintops
+
+x-api-env: &api-env
+  DEMO_MODE: "true"
+  # One Postgres database holds the business tables and LangGraph's checkpoints.
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-paintops}:${POSTGRES_PASSWORD:-paintops}@postgres:5432/${POSTGRES_DB:-paintops}
+  PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
+  # The browser origins of the web UI: nginx (8080) and the dev server (5173).
+  CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080","http://localhost:5173","http://127.0.0.1:5173"]'
+  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paintops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paintops}
+      POSTGRES_DB: ${POSTGRES_DB:-paintops}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # No published port: only the containers on this network reach the database.
+    # Use `docker compose exec postgres psql -U paintops` to look inside.
+
+  # One-shot job: create the tables, seed the synthetic plant, build the SOP index.
+  # Safe to re-run: seeding keeps existing rows.
+  init:
+    build: .
+    image: paintops-api
+    environment: *api-env
+    command: ["sh", "-c", "python scripts/seed_db.py && python scripts/build_sop_index.py"]
+    volumes:
+      - index:/var/lib/paintops
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   api:
     build: .
-    container_name: paintops-api
+    image: paintops-api
+    environment: *api-env
     ports:
       - "8000:8000"
-    environment:
-      DEMO_MODE: "true"
-      DATABASE_URL: sqlite:////app/data/paintops.db
-      CHECKPOINT_DB_PATH: /app/data/checkpoints/langgraph.db
-      SOP_DIR: /app/data/sops
-      CHROMA_DIR: /app/data/chroma
-      LLM_PROVIDER: ollama
-      OLLAMA_BASE_URL: http://host.docker.internal:11434
     volumes:
-      - paintops-data:/app/data
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    command: >
-      uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      - index:/var/lib/paintops
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      target: runtime
+      args:
+        VITE_API_BASE: ${VITE_API_BASE:-http://localhost:8000}
+        VITE_PAINTOPS_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
+    image: paintops-web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
   n8n:
     image: n8nio/n8n:latest
-    container_name: paintops-n8n
     ports:
       - "5678:5678"
     environment:
@@ -36,12 +89,45 @@ services:
       WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: UTC
     volumes:
-      - paintops-n8n:/home/node/.n8n
+      - n8n:/home/node/.n8n
       - ./n8n:/import:ro
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Catches every email sent inside the stack (SMTP mailpit:1025) and shows it in a
+  # web inbox. Nothing leaves your machine.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    restart: unless-stopped
+
+  # OpenAI-compatible model server on the GPU. Not started unless you pass
+  # --profile gpu. Phase 5 picks the model and connects the agents to it.
+  vllm:
+    profiles: ["gpu"]
+    image: vllm/vllm-openai:latest
+    command:
+      - --model=${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct}
+      - --max-model-len=${VLLM_MAX_MODEL_LEN:-8192}
+      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.85}
+    ports:
+      - "8001:8000"
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
 
 volumes:
-  paintops-data:
-  paintops-n8n:
+  pgdata:
+  index:
+  n8n:
+  hf-cache:

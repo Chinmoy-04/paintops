@@ -11,8 +11,11 @@ from sqlalchemy.orm import Session
 
 # Force demo mode and isolated test DB before app imports mutate settings.
 TEST_DB = Path(__file__).resolve().parent / "_test_paintops.db"
+# PAINTOPS_TEST_DATABASE_URL (a Postgres URL) runs the suite against Postgres instead,
+# for data and checkpoints. CI does this; every table is emptied before each test.
+PG_TEST_URL = os.environ.get("PAINTOPS_TEST_DATABASE_URL")
 os.environ["DEMO_MODE"] = "true"
-os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB}"
+os.environ["DATABASE_URL"] = PG_TEST_URL or f"sqlite:///{TEST_DB}"
 os.environ["CHECKPOINT_DB_PATH"] = str(
     Path(__file__).resolve().parent / "_test_checkpoints.db"
 )
@@ -21,12 +24,30 @@ from app.config import get_settings
 from app.database.session import Base, get_engine, get_session_factory, init_db, reset_engine
 
 
+def _empty_postgres() -> None:
+    """Drop the business tables and empty LangGraph's checkpoint tables."""
+    from sqlalchemy import inspect, text
+
+    from app.database import models  # noqa: F401  (fills Base.metadata)
+
+    engine = get_engine()
+    Base.metadata.drop_all(bind=engine)
+    checkpoint_tables = {"checkpoints", "checkpoint_blobs", "checkpoint_writes"}
+    present = checkpoint_tables & set(inspect(engine).get_table_names())
+    if present:
+        with engine.begin() as conn:
+            conn.execute(text(f"TRUNCATE {', '.join(sorted(present))}"))
+    reset_engine()
+
+
 @pytest.fixture(autouse=True)
 def _fresh_db() -> Generator[None, None, None]:
     """Reset settings cache and recreate a clean SQLite schema per test."""
     get_settings.cache_clear()
     reset_engine()
-    if TEST_DB.exists():
+    if PG_TEST_URL:
+        _empty_postgres()
+    elif TEST_DB.exists():
         TEST_DB.unlink()
     init_db()
     yield
