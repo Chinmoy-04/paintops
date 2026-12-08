@@ -102,7 +102,7 @@ function StatStrip() {
           <>
             <dt className="text-xs text-muted-foreground">{it.label}</dt>
             <dd className={cn("tabular text-2xl font-semibold", hot && it.wait && "text-st-wait", hot && it.run && "text-st-run")}>
-              {it.value === undefined ? <Skeleton className="h-8 w-12" /> : <NumberTicker value={it.value} startValue={it.value} />}
+              {it.value === undefined ? <Skeleton className="h-8 w-12" /> : <NumberTicker value={it.value} />}
             </dd>
           </>
         )

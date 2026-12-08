@@ -185,6 +185,7 @@ Decisions (within the plan, no new libraries):
 | Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
 | `/history` returns full state at every checkpoint (about 48 KB for one run); the Phase 3 UI does not use it | Trim if a later phase reads it |
 | The web UI is not in Compose; run it with `npm run dev` | Phase 4 |
+| No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL` | Phase 4 (Postgres, created fresh) |
 | `VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only | Phase 6 (ingestion hardening) |
 | `DEMO_MODE=false` raises an error until vLLM is added | Phase 5 |
 | `notify` only queues after approve/reject; "approval needed" notifications are not sent | Phase 6 |
