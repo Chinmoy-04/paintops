@@ -15,6 +15,7 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
 | 4 | Docker stack | ⏭ next | — |
+| 4A | 3D plant view (added 2026-12-08) | not started | — |
 | 5–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
@@ -209,6 +210,14 @@ Decisions (within the plan, no new libraries):
   are still written every phase but stay on disk (git-ignored). Old commits still contain
   the files up to Phase 3 (history was not rewritten). Links to `learn/` in this file work
   locally only.
+- 2026-12-08: **Phase 4A added** (3D plant view), right after Phase 4; "a 3D scene" is no
+  longer out of scope. Skills used: `teardown` for the booth close-up simulator,
+  `ui-ux-pro-max` / `impeccable` / `design-taste-frontend` for the R3F plant floor and its
+  fit with `DESIGN.md`; `hyperframes` and the 4A booth film go to the Phase 15 demo video.
+  `spark-gaussian-splats` is **not** used (no booth capture; making one would need a scan
+  or a likely paid service). **Open question for 4A:** whether a 3D agent graph is kept;
+  you decide after seeing the preview built at the start of that phase. Other UI changes
+  are not decided yet.
 - No other deviations so far.
 
 ## Next phase: start here — Phase 4, Docker stack
@@ -231,3 +240,4 @@ Decisions (within the plan, no new libraries):
   `app/graph/builder.py::open_graph`) becomes the Postgres saver; `docker-compose.yml`
   currently has `api` and `n8n` only (the Streamlit `ui` service was removed in Phase 3).
 - **Known gap to take on:** the UI is not in Compose yet.
+- **After Phase 4:** Phase 4A (3D plant view) comes next, then Phase 5.
