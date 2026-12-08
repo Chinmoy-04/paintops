@@ -331,7 +331,7 @@ Built:
   1–8 evidence lines), repairs once with the validation error, and otherwise records a
   `failed` Finding. Code still adds `Not checked: <tool>` lines, tool calls, SOP references
   and the provider. Demo mode is unchanged.
-- Real run, 3 scenarios through the Docker stack: all 9 findings valid on the first try,
+- Real run, 3 scenarios through the Docker stack: all 8 findings valid on the first try,
   tools called with sensible arguments, investigations reached `awaiting_approval`.
 
 Tests: 62 passing (6 new in `tests/test_llm_provider.py`: the provider switch, a valid
