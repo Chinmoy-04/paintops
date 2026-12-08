@@ -106,11 +106,16 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-In another terminal:
+In another terminal, start the React control room (Node.js 20 or newer):
 
 ```bash
-.\.venv\Scripts\python.exe -m streamlit run ui\dashboard.py
+cd web
+npm install
+npm run dev
 ```
+
+Open http://localhost:5173. The UI calls the API at `VITE_API_BASE` (default
+`http://localhost:8000`); copy `web/.env.example` to `web/.env` to change it.
 
 ### Docker Compose
 
@@ -120,8 +125,9 @@ docker compose up --build
 ```
 
 - API: http://localhost:8000/docs  
-- Streamlit: http://localhost:8501  
 - n8n: http://localhost:5678 (import the workflow JSON from `/import` or the repo `n8n/` folder)
+
+The React UI is not in Compose yet (Phase 4 adds it); run it with `npm run dev` as above.
 
 `DEMO_MODE=true` runs deterministic analysis (`analysis_provider: demo_rules`) without paid LLM keys. The real graph, SQL, RAG, routing, checkpointing, and approval flow still execute.
 

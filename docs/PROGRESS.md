@@ -13,8 +13,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 1 | Multi-agent LangGraph | ✅ merged | [#2](https://github.com/Chinmoy-04/paintops/pull/2) |
 | — | Plan handoff setup | ✅ merged | [#3](https://github.com/Chinmoy-04/paintops/pull/3) |
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
-| 3 | React control-room UI | ⏭ next | — |
-| 4–7 | See `MASTER_PLAN.md` | not started | — |
+| 3 | React control-room UI | 🔍 in review | PR from `v2/03-web-ui` |
+| 4 | Docker stack | ⏭ next | — |
+| 5–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
 
@@ -124,6 +125,57 @@ Decisions (within the plan's scope, no new libraries):
 - A stream closes with `end` when the investigation is idle (including waiting for
   review); clients reconnect after a decision.
 
+## Phase 3 — React control-room UI 🔍
+
+Branch `v2/03-web-ui` · lab [`L3`](learn/labs/03-react-basics/README.md) · lesson
+[`learn/03-react-control-room.md`](learn/03-react-control-room.md) · design records
+[`PRODUCT.md`](../PRODUCT.md), [`DESIGN.md`](../DESIGN.md)
+
+Built:
+- Lab L3 (`docs/learn/labs/03-react-basics/`): a tiny Vite + React + TypeScript app with
+  a component, state, `useEffect` fetching `public/planets.json`, and one custom React
+  Flow node. No PaintOps code. Its "things to break" were each tried.
+- `web/`: Vite 8, React 19, TypeScript, Tailwind 4, shadcn/ui (`base-nova`, Base UI),
+  `@xyflow/react` 13, TanStack Query 5, Motion 15. One dark theme.
+- Screens: **Control room** with a *Shift view* (stat strip, booth floor with latest
+  telemetry per booth, recent investigations filterable by booth, live plant feed) and a
+  separate *Demo view* (the four scenarios, each opens its live graph); **Investigation**
+  (live graph from `/api/graph` coloured by the run, animated nodes and lane particles,
+  node panel with every step and tool call, replay scrubber with play/pause/live, findings
+  with confidence and evidence, approve / revise / reject with the revision cap);
+  **Review inbox**; **Tickets** (expandable rows); **Workflows** (the graph and the three
+  specialist subgraphs, with what each node does).
+- `web/src/lib/graph.ts`: layered layout (revise loop ignored for ranking) and
+  `deriveRun`, a pure function of the graph plus the first N steps; replay just changes N.
+- `web/src/lib/sse.ts`: `EventSource` with one listener per step kind (named events),
+  closed on `end`, seq-deduplicated; `catchUp()` fetches steps stored by a decision's
+  resumed run. `usePlantFeed` for `/api/events/stream`.
+- Streamlit removed: `ui/dashboard.py`, the `ui` Compose service, the `streamlit`
+  dependency; README points at `web/`.
+
+Tests: 51 passing (no Python changes). `npm run build` and `npm run lint` clean; the
+impeccable detector reports no findings. Checked in the browser against a throwaway
+database: scenario → live graph (parallel specialists, particles) → pause at review →
+revise (`x2`, "rev 1") → approve → ticket on Tickets; replay to step 11 shows the three
+specialists running; Shift view, inbox, tickets, workflows; 375 px mobile layout.
+
+Decisions (agreed in this chat):
+- **PRODUCT.md and DESIGN.md added** at the repo root (the `impeccable` design skill's
+  product and design records), written once with no extra design rounds.
+- **Control room has two views**, Shift and Demo, so scenario launching never clutters
+  the engineer's view (your answer: "one for demos and one for the shift quality
+  engineer"). Still five screens.
+- **Workflows** shows the LangGraph workflows (`/api/graph`); n8n workflows arrive in
+  Phase 6.
+
+Decisions (within the plan, no new libraries):
+- Routing is a 30-line hash router (`web/src/lib/router.ts`): the plan's library list has
+  no router.
+- Icons are `lucide-react` and the font is Geist, both installed by the shadcn template.
+  The one Magic UI component is `number-ticker` (uses Motion, no new dependency).
+- `/history` is not used by the UI (replay uses the stored steps), so it was not trimmed.
+- The UI reads the API's naive timestamps as UTC (the models store UTC without a zone).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -131,7 +183,9 @@ Decisions (within the plan's scope, no new libraries):
 | ~~`DecisionRequest` and the API don't accept `revise` yet~~ | done in Phase 2 |
 | The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401 | Phase 6 (hardened ingestion) |
 | Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
-| `/history` returns full state at every checkpoint; fine for demo sizes, may need trimming | Phase 3 if the UI needs it |
+| `/history` returns full state at every checkpoint (about 48 KB for one run); the Phase 3 UI does not use it | Trim if a later phase reads it |
+| The web UI is not in Compose; run it with `npm run dev` | Phase 4 |
+| `VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only | Phase 6 (ingestion hardening) |
 | `DEMO_MODE=false` raises an error until vLLM is added | Phase 5 |
 | `notify` only queues after approve/reject; "approval needed" notifications are not sent | Phase 6 |
 | `evaluation/evaluate.py` still scores the old demo rules, not the graph | Phase 7 |
@@ -148,29 +202,26 @@ Decisions (within the plan's scope, no new libraries):
   Phases 8–15 keep their numbers. Deploying it to AWS Bedrock AgentCore was **not** added:
   it is pay-per-use and the plan says nothing paid. The free Phase 14 host can run the A2A
   agent as a second container instead.
+- 2026-12-08, Phase 3: PRODUCT.md and DESIGN.md added; the Control room split into
+  Shift and Demo views (details in the Phase 3 entry).
 - No other deviations so far.
 
-## Next phase: start here — Phase 3, React control-room UI
+## Next phase: start here — Phase 4, Docker stack
 
-- **Before starting:** check that `main` contains Phase 2 (the `v2/02-streaming-api`
-  PR), then confirm the Phase 3 scope in one short message.
-- **Branch:** `v2/03-web-ui` from an up-to-date `main`.
-- **Lab first:** `docs/learn/labs/03-react-basics/` (L3: a component, state, fetching an
-  API, one React Flow node). It may not use PaintOps code.
-- **Load the design skills first** (see `MASTER_PLAN.md`, Phase 3).
-- **Then the phase scope** (see `MASTER_PLAN.md`, Phase 3): `web/` with Vite, React,
-  TypeScript, Tailwind, shadcn/ui, `@xyflow/react`, TanStack Query, Motion. Screens:
-  Control room, Investigation (live graph, node panel, replay scrubber, findings,
-  approve/revise/reject), Review inbox, Tickets, Workflows. Streamlit removed.
-- **API it builds on** (all in lesson 02): `GET /api/graph` (node ids match the steps'
-  `node`; specialist inner steps carry `namespace` `"<name>_agent:<task id>"`),
-  `GET /api/investigations/{id}/stream` (SSE; event names = step kinds; ends with
-  `end`), `/steps`, `/history`, `GET /api/events/stream`, `/api/stats`, `/api/booths`,
-  `/api/tickets`, `POST /api/scenarios/{name}` and `POST /api/events` (both need
-  `X-PaintOps-Key`), `POST /api/investigations/{id}/decision` (`approved` /
-  `rejected` / `revise`).
-- **Risks to check first:** CORS allows only `CORS_ORIGINS` (default
-  `http://localhost:5173` and `http://127.0.0.1:5173`); if Vite runs elsewhere, set it.
-  A browser `EventSource` cannot send custom headers, which is fine (streams need no
-  key), but scenario buttons must send `X-PaintOps-Key` with `fetch`. `EventSource`
-  reconnects after `end` unless the UI calls `close()`.
+- **Before starting:** check that `main` contains Phase 3 (the `v2/03-web-ui` PR), then
+  confirm the Phase 4 scope in one short message.
+- **Branch:** `v2/04-docker` from an up-to-date `main`.
+- **Lab first:** L4 (see the labs table in `MASTER_PLAN.md`). It may not use PaintOps code.
+- **Then the phase scope** (see `MASTER_PLAN.md`, Phase 4): multi-stage API and web
+  images; Compose with `postgres`, `init`, `api`, `web`, `n8n`, `mailpit`, `vllm` (gpu
+  profile); dev override with `docker compose watch`; Postgres for data and checkpoints;
+  basic CI (pytest + web build + compose build).
+- **What the web image needs:** `web/` builds with `npm ci && npm run build` into
+  `web/dist/` (static files). `VITE_API_BASE` and `VITE_PAINTOPS_KEY` are read at
+  **build** time (Vite inlines `import.meta.env.VITE_*`), so pass them as build args, or
+  serve the UI and API from one origin. The API's `CORS_ORIGINS` must include the web
+  container's origin.
+- **Things that will move:** the SQLite checkpointer (`AsyncSqliteSaver`, opened in
+  `app/graph/builder.py::open_graph`) becomes the Postgres saver; `docker-compose.yml`
+  currently has `api` and `n8n` only (the Streamlit `ui` service was removed in Phase 3).
+- **Known gap to take on:** the UI is not in Compose yet.
