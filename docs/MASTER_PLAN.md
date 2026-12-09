@@ -34,6 +34,7 @@ repo as `docs/MASTER_PLAN.md` in the handoff setup (see "One chat per phase").
 | Attribution | No Claude co-author or "Generated with" lines anywhere (global rule) |
 | Cross-framework agent (added 2026-12-08) | Phase 7A: the equipment specialist runs as a Microsoft Agent Framework service called over A2A; PaintOps keeps judging. AWS Bedrock AgentCore was considered and **not** added (pay-per-use, conflicts with "nothing paid") |
 | 3D (added 2026-12-08) | Phase 4A: a React Three Fiber 3D plant floor and a `teardown` booth simulator. A 3D agent graph was previewed in 4A and **dropped** (your decision, 2026-12-08). Gaussian splats (`spark-gaussian-splats`) are **not** added: there is no capture of a booth, and making one would need a scan or a likely paid service |
+| Real 3D models (added 2026-12-09) | Phase 5A: free CC-BY Sketchfab models replace parts of the code-built 3D: the Ace '11 car shell in the close-up, the Generic passenger car pack as bodies on the 3D floor, a generic paint robot (Robotic Manipulator, low poly) in place of the side reciprocators, and a spray gun model. The conveyor and the booth shell stay code-built (your choice; no free booth model exists). Branded cars and the robot modelled on a real product (Han's Robot) are **not** used |
 
 Everything stays **synthetic**; a human approves every ticket; routing stays deterministic Python.
 
@@ -42,7 +43,7 @@ Everything stays **synthetic**; a human approves every ticket; routing stays det
 | Level | Phases | What you can do afterwards |
 |---|---|---|
 | 1. Foundations | 0–3 | Build and stream a multi-agent LangGraph app and show it live in a UI |
-| 2. Running it properly | 4–7A | Containerise a multi-service stack, show the plant in 3D, serve a local LLM, automate with n8n, make agents from two frameworks work together over A2A |
+| 2. Running it properly | 4–7A (incl. 5A) | Containerise a multi-service stack, show the plant in 3D, serve a local LLM, automate with n8n, make agents from two frameworks work together over A2A |
 | 3. Seeing inside it | 8 | Trace, measure, and evaluate agents |
 | 4. Smarter agents | 9–10 | Advanced retrieval, long-term memory, self-critique, dynamic planning |
 | 5. Your own models | 11–12 | Train a vision model and fine-tune an LLM on your GPU |
@@ -66,6 +67,7 @@ disk and is never pushed to GitHub.
 | L4 Docker basics | 4 | First Dockerfile, layers and cache, a 2-service Compose file, volumes, networks |
 | L4A 3D basics | 4A | A React Three Fiber scene: camera, mesh, lights, `useFrame` animation, clicking a mesh, orbit controls; then build one `teardown` example page and read how its math (`kin.js`) and geometry (`engine.js`) are split |
 | L5 Talking to an LLM | 5 | Chat completions against a local server, tool calling by hand, structured output |
+| L5A glTF basics | 5A | Load a `.glb` in React Three Fiber, print its node tree, scale it to real metres, hide and recolour parts, compress it with `gltf-transform` and compare sizes |
 | L6 n8n basics | 6 | First workflow: trigger, HTTP request, IF, expressions, credentials |
 | L7A A2A basics | 7A | An agent card, a tiny A2A server and client, sending a message and reading the task result |
 | L8 Observability basics | 8 | A trace vs a metric vs a log; instrument a 10-line script |
@@ -140,6 +142,48 @@ then). Numbered 4A so later phases keep their numbers. Web only, no backend chan
   and when WebGL is missing.
 - Done when: the 3D floor reacts to a live scenario, and a booth click opens the close-up
   with gauges matching that booth's telemetry.
+
+### Phase 5A — Real 3D models  *(lab L5A; lesson 05a)*
+Branch `v2/05a-models`. Added 2026-12-09, after you saw the shortlist. Runs after Phase 5
+(the 3D views are done and Phase 5 does not touch them). Web only, no backend changes.
+- **Models** (all CC-BY, downloadable on Sketchfab, fictional or generic designs):
+  - *Ace '11 - Low Poly model* by Daniel Zhabotinsky (18k faces): the car shell in the
+    booth close-up.
+  - *Generic passenger car pack* by Comrade1280 (69k faces in total, under 8k per car):
+    bodies on the 3D plant floor.
+  - *Robotic Manipulator (low poly)* by AndreyUEDev (4.9k faces): the paint robots.
+  - *Spray Gun* by GraceLL (3.8k faces): the gun on each robot and on the overhead
+    reciprocator.
+  - Not used: the conveyor models (your choice), the "6 Axis Industrial Robot Arm" (modelled
+    on a real product), any branded car. The booth shell and conveyor stay code-built.
+- **Getting the files:** Sketchfab downloads need your account, so you download the glTF
+  of each model (Claude does not sign in). Each file is inspected (node tree, materials,
+  textures, size) before use. Originals stay on disk, git-ignored; only optimised `.glb`
+  files are committed.
+- **Preparing them:** `@gltf-transform/cli` and `@gltf-transform/core` (pinned dev
+  dependencies in `web/`): a small script removes wheels, glass, lights and interior so the
+  cars are bare shells (bodies in a paint booth have none of those), drops unused
+  textures, welds and simplifies, and compresses with meshopt. Budget: each `.glb` under
+  1.5 MB, all of them under 4 MB. Three's `GLTFLoader` and `MeshoptDecoder` load them (no
+  new runtime library).
+- **Booth close-up:** the Ace '11 shell replaces the extruded sedan, scaled to `kin.js`'s
+  body dimensions; the wet/dry split at the gun line, film gloss and the defect marker keep
+  working. Two paint robots replace the side reciprocators: `kin.js` keeps the same
+  tracking law and readouts (the gun tip follows the same stroke), and a new function poses
+  the arm by inverse kinematics so the gun tip reaches the stroke point. The overhead
+  reciprocator stays, with the spray gun model on its carriage. The `.glb` files are served
+  next to the page (teardown's `build.json` `external`), so `booth.html` stays under 1 MB.
+  The film is re-recorded.
+- **3D plant floor:** cars from the pack ride each line's conveyor through its booths,
+  lazy-loaded with the floor. Their motion is illustrative traffic (labelled as such), not
+  data. With reduced motion they stand still; the floor keeps drawing only while something
+  moves.
+- **Credits** (CC-BY): title, author, link, licence and "modified" for each model, on the
+  close-up page, under the 3D floor, in `web/sims/README.md` and in a root `CREDITS.md`.
+- Done when: the close-up shows the Ace '11 shell painted wet and dry with readouts equal to
+  Phase 4A's at the same line speed, the robots' gun tips trace the stroke, the floor shows
+  cars moving through the booths, the page stays under 1 MB, the models fit the budget, the
+  lowest quality tier holds frame rate, and every model is credited.
 
 ### Phase 7A — Equipment specialist on Microsoft Agent Framework, over A2A  *(lab L7A; lesson 07a)*
 Branch `v2/07a-a2a-equipment`. Added 2026-12-08. PaintOps stays a LangGraph app; one
@@ -302,6 +346,8 @@ Gaussian-splat scenes, Slack/Telegram/Discord, any paid service. (*Changed 2026-
 - Phase 4A: `teardown` tooling on Windows (Playwright's Chromium, `ffmpeg`); 3D performance
   on an integrated GPU (use teardown's quality tiers).
 - Phase 5: RTX 50-series GPU passthrough to the vLLM container.
+- Phase 5A: whether the robot model's joints are separate nodes (needed to pose it); if not,
+  stop and ask before changing the plan. Each model's licence is checked again at download.
 - Phase 7A: `agent-framework-a2a` is beta-only (checked 2026-12-08: `1.0.0b…` releases,
   roughly weekly); pin one exact version. Check whether Microsoft Agent Framework's
   OpenAI-compatible client works against vLLM; `a2a-sdk` 1.x differs from 0.x tutorials.
@@ -313,4 +359,4 @@ Gaussian-splat scenes, Slack/Telegram/Discord, any paid service. (*Changed 2026-
 
 - `pytest` and the evaluation suite green after every phase; CI green on every PR.
 - From Phase 4: clean clone + `docker compose up --build` gives a working stack.
-- Each new phase has an end-to-end check in the browser: the 3D floor reacting to a live scenario and a booth close-up whose gauges match its telemetry (4A), the equipment specialist's tool steps shown in A2A mode (7A), trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).
+- Each new phase has an end-to-end check in the browser: the 3D floor reacting to a live scenario and a booth close-up whose gauges match its telemetry (4A), the Ace '11 shell and paint robots in the close-up and cars moving on the floor (5A), the equipment specialist's tool steps shown in A2A mode (7A), trace visible for a run (8), retrieval inspector shows reranked and cited chunks (9), a recalled past case and a critic send-back (10), an uploaded image classified and investigated (11), base vs fine-tuned comparison (12), `helm install` on kind then a rollback (13), a green pipeline and a reachable public URL (14), the full shift scenario (15).

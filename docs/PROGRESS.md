@@ -15,8 +15,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 2 | Async runs, streaming, inspection API | ✅ merged | [#4](https://github.com/Chinmoy-04/paintops/pull/4) (labs simplified in [#5](https://github.com/Chinmoy-04/paintops/pull/5)) |
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
 | 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
-| 4A | 3D plant view (added 2026-12-08) | ✅ PR open | branch `v2/04a-3d` |
+| 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
 | 5 | vLLM and real tool-calling agents | ⏭ next | — |
+| 5A | Real 3D models (added 2026-12-09) | not started | — |
 | 6–7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
@@ -354,6 +355,11 @@ Decisions (within the plan, no new libraries):
   are not decided yet.
 - Phase 4: no deviations.
 - 2026-12-08, Phase 4A: **3D agent graph dropped** after the preview (your decision).
+- 2026-12-09: **Phase 5A added** (real 3D models from Sketchfab, all CC-BY): the Ace '11
+  car shell in the close-up, the Generic passenger car pack on the 3D floor, a generic
+  paint robot in place of the side reciprocators, a spray gun model. No conveyor model
+  (your choice), no branded cars, not the robot modelled on a real product. Runs after
+  Phase 5; numbered 5A so later phases keep their numbers.
 - No other deviations so far.
 
 ## Next phase: start here — Phase 5, vLLM and real tool-calling agents
@@ -373,4 +379,5 @@ Decisions (within the plan, no new libraries):
 - **3D views:** the floor and the close-up need no change for Phase 5. If Phase 5 changes
   `/api/booths` or `/api/investigations`, check `PlantFloor3D.tsx` and
   `web/sims/booth/live.js`, and rebuild `booth.html` (`web/sims/README.md`).
-- **After Phase 5:** Phase 6 (n8n workflows).
+- **After Phase 5:** Phase 5A (real 3D models, added 2026-12-09), then Phase 6 (n8n
+  workflows).
