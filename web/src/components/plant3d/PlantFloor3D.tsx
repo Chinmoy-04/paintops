@@ -1,9 +1,9 @@
-import { Edges, OrbitControls } from "@react-three/drei"
+import { Edges, OrbitControls, useGLTF } from "@react-three/drei"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useQueryClient } from "@tanstack/react-query"
 import { ScanSearchIcon } from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
-import { CanvasTexture, SRGBColorSpace, type Color, type Mesh, type MeshStandardMaterial } from "three"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { CanvasTexture, Group, Mesh, MeshStandardMaterial, SRGBColorSpace, type Color } from "three"
 import { StatusBadge } from "@/components/status"
 import { buttonVariants } from "@/components/ui/button"
 import { API_BASE } from "@/lib/api"
@@ -16,7 +16,8 @@ import { prefersReducedMotion } from "@/lib/webgl"
 // The plant floor in 3D: three paint lines, each a conveyor running through its three
 // booths. A booth is coloured by its state (DESIGN.md: colour only means state), rings
 // pulse out of it when a step of one of its investigations arrives on the plant feed,
-// and clicking it opens its telemetry, its recent investigations and the close-up.
+// and clicking it opens its telemetry, its recent investigations and the close-up. Car
+// bodies (a CC BY model pack) ride the conveyors as illustrative traffic, not line data.
 
 type Props = {
   booths: Booth[]
@@ -64,6 +65,16 @@ const BOOTH = { w: 4.2, h: 2.4, d: 3.0 }
 const PITCH_X = 6
 const PITCH_Z = 7
 const PULSE_S = 1.4
+// Traffic: the car pack prepared by scripts/models/prepare.mjs (each body a node, front
+// toward +x, centred, its lowest point at y = 0), scaled so the longest fits in a booth.
+const CARS_URL = `${import.meta.env.BASE_URL}models/cars.glb`
+const CAR_SCALE = 0.66
+const CAR_SPEED = 0.5 // m/s, sped up so the flow reads (a real line moves about 0.06 m/s)
+const CONVEYOR_TOP = 0.1
+// Each conveyor runs this far past its outer booths, so cars are seen entering and leaving
+// (between booths there is only 1.8 m of open conveyor).
+const QUEUE = 3.5
+const conveyorLength = (count: number) => count * PITCH_X + 2 + 2 * QUEUE
 
 export default function PlantFloor3D({ booths, investigations, activeRuns, feed, selected, onSelect, className }: Props) {
   const reduced = useMemo(() => prefersReducedMotion(), [])
@@ -122,7 +133,6 @@ export default function PlantFloor3D({ booths, investigations, activeRuns, feed,
     () => new Map(booths.map((b) => [b.booth_id, boothState(b, investigations, activeRuns)])),
     [booths, investigations, activeRuns],
   )
-  const anyRunning = [...states.values()].includes("running")
   const bg = tokenColor("--background")
   const sel = booths.find((b) => b.booth_id === selected) ?? null
 
@@ -149,11 +159,14 @@ export default function PlantFloor3D({ booths, investigations, activeRuns, feed,
           shadow-camera-top={16}
           shadow-camera-bottom={-16}
         />
-        <Ticker animate={!reduced && anyRunning} lastPulse={lastPulse} />
+        <Ticker animate={!reduced} lastPulse={lastPulse} />
         <Floor />
         {lines.map(([line, list], li) => (
           <PaintLine key={line} name={line} z={(li - (lines.length - 1) / 2) * PITCH_Z} count={list.length} />
         ))}
+        <Suspense fallback={null}>
+          <Traffic lines={lines.map(([, list], li) => ({ z: (li - (lines.length - 1) / 2) * PITCH_Z, count: list.length }))} reduced={reduced} />
+        </Suspense>
         {booths.map((b) => {
           const p = place.get(b.booth_id)
           if (!p) return null
@@ -194,7 +207,62 @@ export default function PlantFloor3D({ booths, investigations, activeRuns, feed,
   )
 }
 
-/** Keeps the demand frameloop drawing while something moves: a running booth, or a pulse. */
+/**
+ * Car bodies riding each line's conveyor through its booths, one per booth pitch, entering
+ * and leaving at the conveyor's ends. With reduced motion they stand still.
+ */
+function Traffic({ lines, reduced }: { lines: { z: number; count: number }[]; reduced: boolean }) {
+  const { scene } = useGLTF(CARS_URL, false)
+  const cars = useMemo(() => {
+    const paint = new MeshStandardMaterial({ color: tokenColor("--muted-foreground"), roughness: 0.45, metalness: 0.2 })
+    const types = scene.children
+    return lines.flatMap(({ z, count }, li) => {
+      const span = conveyorLength(count)
+      const n = Math.round(span / PITCH_X)
+      return Array.from({ length: n }, (_, ci) => {
+        // Wrap the model's node in a group and move the group: the node carries the
+        // mesh's dequantisation transform (KHR_mesh_quantization), which must stay as is.
+        const group = new Group()
+        const body = types[(li * 4 + ci * 3) % types.length].clone()
+        body.traverse((o) => {
+          if (o instanceof Mesh) {
+            o.material = paint
+            o.castShadow = true
+          }
+        })
+        group.add(body)
+        group.position.set(0, CONVEYOR_TOP, z)
+        const car = { group, span, start: (ci * span) / n }
+        pose(car, 0)
+        return car
+      })
+    })
+  }, [scene, lines])
+
+  const offset = useRef(0)
+  useFrame((_, dt) => {
+    if (reduced) return
+    offset.current += Math.min(dt, 0.1) * CAR_SPEED
+    for (const c of cars) pose(c, offset.current)
+  })
+  return (
+    <>
+      {cars.map((c, i) => (
+        <primitive key={i} object={c.group} />
+      ))}
+    </>
+  )
+}
+
+/** Places a car `offset` metres further along its conveyor, looping at the ends. */
+function pose(c: { group: Group; span: number; start: number }, offset: number) {
+  const u = (((c.start + offset) % c.span) + c.span) % c.span // 0..span along the conveyor
+  c.group.position.x = u - c.span / 2
+  // grow in at the start of the conveyor and shrink out at its end
+  c.group.scale.setScalar(CAR_SCALE * Math.min(1, Math.min(u, c.span - u) / 1.2))
+}
+
+/** Keeps the demand frameloop drawing while something moves: the traffic, or a pulse. */
 function Ticker({ animate, lastPulse }: { animate: boolean; lastPulse: number }) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => invalidate(), [lastPulse, invalidate])
@@ -215,7 +283,7 @@ function Floor() {
 
 /** A paint line: the conveyor through its booths and the line's name painted at its start. */
 function PaintLine({ name, z, count }: { name: string; z: number; count: number }) {
-  const length = count * PITCH_X + 2
+  const length = conveyorLength(count)
   const label = usePaintedText(name, "--muted-foreground", 640)
   return (
     <group position={[0, 0, z]}>
@@ -230,7 +298,8 @@ function PaintLine({ name, z, count }: { name: string; z: number; count: number 
           <meshBasicMaterial color={tokenColor("--st-wait")} transparent opacity={0.35} />
         </mesh>
       ))}
-      <mesh position={[-length / 2 - 2.4, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {/* The line's name on the walkway beside the start of its conveyor. */}
+      <mesh position={[-length / 2 + 2, 0.01, 1.3]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[4, 0.8]} />
         <meshBasicMaterial map={label} transparent depthWrite={false} toneMapped={false} />
       </mesh>

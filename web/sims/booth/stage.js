@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {buildBooth, COL} from './booth.js';
 
-export function createStage({canvas}) {
+export function createStage({canvas, models}) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -37,7 +37,7 @@ export function createStage({canvas}) {
   fill.position.set(0, 3.3, 0);
   scene.add(fill);
 
-  const booth = buildBooth();
+  const booth = buildBooth(models);
   scene.add(booth.root);
 
   const size = {w: 1600, h: 900};

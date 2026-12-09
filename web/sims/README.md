@@ -12,14 +12,41 @@ One input, **line speed** (m/min), drives everything. All numbers come from `kin
 
 | File | Job |
 |---|---|
-| `kin.js` | The math, no three.js: conveyor-tracking reciprocators (gun speed, strokes, pass overlap), film build from flow and line speed, spec bands per coat, bodies per hour, dwell time. |
-| `booth.js` | The geometry built from code: cut-away downdraft booth, skid conveyor, car shells (wet clearcoat past the gun line, dry before it), two side reciprocators and one overhead, spray fans, downdraft particles, the defect marker. `update(state)` poses it. |
+| `kin.js` | The math, no three.js: conveyor-tracking reciprocators (gun speed, strokes, pass overlap), film build from flow and line speed, spec bands per coat, bodies per hour, dwell time; `armAngles`, the robots' inverse kinematics (two links in a vertical plane, the wrist keeping the gun level), so each gun's nozzle runs the same stroke the reciprocators ran. |
+| `booth.js` | The scene: cut-away downdraft booth and skid conveyor (built from code); the car shells (the Ace '11 model, wet clearcoat past the gun line, dry before it); two paint robots on pedestals and one overhead reciprocator (robot and spray gun models); spray fans, downdraft particles, the defect marker (placed on the shell's surface by a ray cast). `update(state)` poses it. |
+| `models.js` | Loads the three `.glb` models (`GLTFLoader` + `MeshoptDecoder` from three). The live build leaves them out of the page (`build.json` `external`: served next to it from `web/public/sims/`); the film build embeds them. Holds the credits the console shows. |
 | `stage.js` | Renderer, lights, room environment, camera. No post-processing, so it runs on an integrated GPU. |
 | `console.js` | The 1600 x 900 overlay (DESIGN.md colours, Geist). |
 | `script.js` | The tour: line-speed changes and camera views over 29 s. |
 | `live.js`, `main.js` | The page: slider, views, orbit and zoom; data from `GET /api/booths` and `GET /api/investigations` every 15 s; the tour plays when idle (off with reduced motion); quality tiers drop shadows when frames run slow. |
 | `film.js`, `film/` | The recorded tour: `render(t)` is pure (distance and phase integrated once at load); the API panels show a synthetic snapshot. |
 | `score.py` | The film's sound, timed from `film/timeline.json`. |
+
+## Models
+
+Four CC BY 4.0 models from Sketchfab (titles, authors, links and changes in [`CREDITS.md`](../../CREDITS.md)). The
+downloads stay on disk, git-ignored, in `web/models-src/<name>/` (unzip each Sketchfab glTF zip into its own folder);
+only the optimised files are committed:
+
+| File | Size | From |
+|---|---|---|
+| `web/public/sims/ace-shell.glb` | 34 KB | Ace '11: painted panels only, 4.6 x 1.42 x 1.8 m (`kin.js`'s body), front toward +x |
+| `web/public/sims/paint-robot.glb` | 100 KB | Robotic Manipulator: `Robot > Base, J2 > Link1, J3 > Link2, J4 > Wrist`; joints turn about x; `J4.userData.flange` is the gun mount; links 0.469 m |
+| `web/public/sims/spray-gun.glb` | 19 KB | Spray Gun: 0.28 m, origin at the back of the barrel, nozzle along +x |
+| `web/public/models/cars.glb` | 309 KB | Generic passenger car pack: ten bodies, one node each, front toward +x (3D plant floor) |
+
+Rebuild them (pinned `@gltf-transform/core` and `@gltf-transform/cli`, dev dependencies of `web/`):
+
+```bash
+cd web
+node scripts/models/tree.mjs models-src/<name>/scene.gltf   # a download's node tree, before writing code against it
+node scripts/models/prepare.mjs                             # all four; or name some: ace robot gun cars
+```
+
+The robot download has no hierarchy: 17 sibling meshes with their vertices in place. Its three pitch joints were
+found by fitting circles to the joint housings (each joint fitted from both links it joins; they agree within 2 cm),
+and `prepare.mjs` rebuilds the hierarchy around them. Its forearm carries a printed model name that reads like a real
+maker's product line; the script paints it out of the texture.
 
 The booth's dimensions and paint parameters are synthetic but consistent (typical published
 values), not a measured booth. Inspection events record the defect type, not its position,
@@ -42,6 +69,9 @@ From the toolkit's folder (builds land in its `teardown-out/`):
 node sims/build.mjs "<repo>/web/sims/booth"                   # -> teardown-out/dist/booth.html
 cp teardown-out/dist/booth.html "<repo>/web/public/sims/booth.html"
 ```
+
+The build also copies the three `.glb` files next to the page (listed in `booth.assets.json`); they are the same files
+already in `web/public/sims/`.
 
 The film (not committed; large media stays out of git):
 

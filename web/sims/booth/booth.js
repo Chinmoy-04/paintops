@@ -1,8 +1,9 @@
-// The booth's geometry, built from code: a downdraft spray booth cut open along its near wall, the skid conveyor, the car
-// shells on their skids, two side reciprocators and one overhead, their spray fans, the downdraft from the filter
-// ceiling and the marker for the latest event's defect. update(state) poses all of it; the numbers come from kin.js.
+// The booth: a downdraft spray booth cut open along its near wall and the skid conveyor (built from code), the car shells
+// on their skids (the Ace '11 model), two paint robots on pedestals and one overhead reciprocator (robot and gun models),
+// their spray fans, the downdraft from the filter ceiling and the marker for the latest event's defect. update(state)
+// poses all of it; the numbers come from kin.js, the robots' joint angles from kin.js's armAngles.
 import * as THREE from 'three';
-import {bodiesAt, gunOn, P, stroke01} from './kin.js';
+import {armAngles, bodiesAt, gunOn, P, stroke01} from './kin.js';
 
 // DESIGN.md tokens as sRGB hex (converted from the web UI's oklch values).
 export const COL = {
@@ -21,63 +22,30 @@ export const COL = {
 const B = P.booth;
 const AIR_N = 260; // downdraft particles
 
-/** A sedan shell's side profile (x from the rear bumper, y from the sill), with both wheel arches cut in. */
-function sideShape(l, beltline) {
-  const s = new THREE.Shape();
-  const arch = (cx, r) => {
-    s.lineTo(cx + r, 0.16);
-    s.absarc(cx, 0.16, r, 0, Math.PI, false);
-  };
-  s.moveTo(l - 0.12, 0.16);
-  arch(l - 0.95, 0.37); // front arch
-  arch(1.0, 0.37); // rear arch
-  s.lineTo(0.06, 0.16);
-  s.quadraticCurveTo(-0.02, 0.2, 0, 0.42);
-  s.lineTo(0.05, 0.66);
-  s.quadraticCurveTo(0.12, beltline, 0.5, beltline + 0.02);
-  s.lineTo(l - 1.25, beltline + 0.02);
-  s.quadraticCurveTo(l - 0.2, beltline - 0.04, l - 0.04, 0.66);
-  s.quadraticCurveTo(l + 0.02, 0.44, l - 0.02, 0.26);
-  s.quadraticCurveTo(l - 0.04, 0.17, l - 0.12, 0.16);
-  return s;
-}
+// The shell sits so its sills clear the skid's cross members by about 8 cm (the model's y = 0 is its ground line).
+const SHELL_Y = P.skidTop - 0.07;
+// Side robots: the gun's nozzle runs the reciprocator's stroke at |z| = TIP_Z (27 cm off the body side, a typical gun
+// distance); the shoulder stands at mid-stroke height, REACH metres along the line from the stroke.
+const ROBOT = {tipZ: 1.17, reach: 0.45, j2y: P.side.lo + P.side.stroke / 2 + 0.14};
 
-function greenhouseShape(l, beltline, roof) {
-  const s = new THREE.Shape();
-  s.moveTo(0.55, beltline);
-  s.quadraticCurveTo(0.9, beltline + 0.06, 1.55, roof - 0.04);
-  s.quadraticCurveTo(1.75, roof + 0.01, 2.1, roof);
-  s.lineTo(2.85, roof);
-  s.quadraticCurveTo(3.0, roof - 0.01, 3.15, roof - 0.08);
-  s.lineTo(l - 1.25, beltline);
-  s.lineTo(0.55, beltline);
-  return s;
-}
-
-/** One car shell, centred on x and z with its sill at y = 0, front toward +x. */
-function buildShell(material) {
-  const {l, w, h} = P.body;
-  const belt = 0.86;
-  const lower = new THREE.ExtrudeGeometry(sideShape(l, belt), {depth: w - 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3, curveSegments: 18});
-  const upper = new THREE.ExtrudeGeometry(greenhouseShape(l, belt, h), {depth: w - 0.42, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 3, curveSegments: 18});
-  lower.translate(-l / 2, 0, -(w - 0.12) / 2);
-  upper.translate(-l / 2, 0, -(w - 0.42) / 2);
-  const g = new THREE.Group();
-  for (const geo of [lower, upper]) {
-    const m = new THREE.Mesh(geo, material);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    g.add(m);
-  }
+/** The car shell model with one material, casting and receiving shadows. */
+function shellFrom(model, material) {
+  const g = model.clone(true);
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = material;
+    o.castShadow = true;
+    o.receiveShadow = true;
+  });
   return g;
 }
 
 /** A body on its skid: the shell twice (wet and dry paint, split at the gun line by clipping planes) and the runners. */
-function buildCarrier(wet, dry, steel) {
+function buildCarrier(model, wet, dry, steel) {
   const g = new THREE.Group();
   const shell = new THREE.Group();
-  shell.add(buildShell(wet), buildShell(dry));
-  shell.position.y = P.skidTop + 0.04;
+  shell.add(shellFrom(model, wet), shellFrom(model, dry));
+  shell.position.y = SHELL_Y;
   g.add(shell);
   for (const z of [-0.42, 0.42]) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(P.body.l + 0.3, 0.08, 0.12), steel);
@@ -136,7 +104,7 @@ function sprayFan(len, spread, color) {
   return new THREE.Mesh(geo, mat);
 }
 
-export function buildBooth() {
+export function buildBooth(models) {
   const root = new THREE.Group();
   const M = (o) => new THREE.MeshStandardMaterial(o);
   const steel = M({color: '#3a4146', metalness: 0.6, roughness: 0.45});
@@ -231,35 +199,62 @@ export function buildBooth() {
   const wet = new THREE.MeshPhysicalMaterial({color: '#9aa7b0', metalness: 0.35, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, clippingPlanes: [gunPlane]});
   const dry = new THREE.MeshStandardMaterial({color: '#58616a', metalness: 0.1, roughness: 0.9, clippingPlanes: [dryPlane]});
   const carriers = [0, 1, 2, 3].map(() => {
-    const c = buildCarrier(wet, dry, steel);
+    const c = buildCarrier(models.shell, wet, dry, steel);
     root.add(c);
     return c;
   });
 
-  // ---- reciprocators
+  // ---- spray guns (the gun model): barrel along local +x, nozzle at x = GUN_L; the dark band glows in the accent
   const accent = COL.run;
+  const accentMat = M({color: accent, emissive: accent, emissiveIntensity: 0.25, roughness: 0.4});
+  const GUN_L = new THREE.Box3().setFromObject(models.gun).max.x;
+  const gunFrom = () => {
+    const g = models.gun.clone(true);
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.material.name === 'GunBand') o.material = accentMat;
+      o.castShadow = true;
+    });
+    return g;
+  };
+
+  // ---- side paint robots, one each side, on pedestals. The arm works in a vertical plane along the line; the tool
+  // (and the gun on its flange) points across the booth at the body. kin.js's armAngles poses J2, J3, J4 each frame
+  // so the nozzle runs the same stroke the reciprocators ran: x = P.side.x, y = P.side.lo + k * stroke.
+  const rj = (name) => models.robot.getObjectByName(name);
+  const J2 = rj('J2').position.clone();
+  const v1 = [rj('J3').position.y, rj('J3').position.z];
+  const v2 = [rj('J4').position.y, rj('J4').position.z];
+  const flange = rj('J4').userData.flange; // [x, y, z] in J4's frame
+  const pedH = ROBOT.j2y - J2.y;
   const sides = [-1, 1].map((s) => {
-    const z = s * (P.side.z + 0.35);
-    const col = new THREE.Mesh(new THREE.BoxGeometry(0.22, B.h - 0.2, 0.22), steel);
-    col.position.set(P.side.x, (B.h - 0.2) / 2, z);
-    col.castShadow = true;
-    root.add(col);
-    const carriage = new THREE.Group();
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.3), M({color: '#4a545b', metalness: 0.4, roughness: 0.5}));
-    box.castShadow = true;
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.32, 10), steel);
-    arm.rotation.x = Math.PI / 2;
-    arm.position.z = -s * 0.28;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.12), M({color: accent, emissive: accent, emissiveIntensity: 0.25, roughness: 0.4}));
-    gun.position.z = -s * 0.46;
-    const fan = sprayFan(P.side.z + 0.35 - 0.52 - P.body.w / 2, P.pattern / 2, accent);
-    fan.rotation.x = s * Math.PI / 2; // open toward the body (-s z)
-    fan.position.z = -s * 0.52;
-    carriage.add(box, arm, gun, fan);
-    carriage.position.set(P.side.x, P.side.lo, z);
-    root.add(carriage);
-    return {carriage, fan, gun};
+    const robot = models.robot.clone(true);
+    robot.traverse((o) => {
+      if (o.isMesh) o.castShadow = true;
+    });
+    // robot +x (its tool) points at the body (-s z); robot +z runs along the line (s x)
+    robot.rotation.y = (s * Math.PI) / 2;
+    const x = P.side.x - s * (J2.z - ROBOT.reach + flange[2]);
+    const z = s * (ROBOT.tipZ + flange[0] + GUN_L);
+    robot.position.set(x, pedH, z);
+    root.add(robot);
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.36, pedH, 0.36), steel);
+    ped.position.set(x, pedH / 2, z);
+    ped.castShadow = true;
+    root.add(ped);
+    const gun = gunFrom();
+    gun.position.set(...flange);
+    const fan = sprayFan(ROBOT.tipZ - P.body.w / 2, P.pattern / 2, accent);
+    // the fan's axis (-y) along the barrel (+x); its wide side (x) along the line (gun z)
+    fan.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, -1, 0)));
+    fan.position.x = GUN_L;
+    gun.add(fan);
+    const joints = ['J2', 'J3', 'J4'].map((n) => robot.getObjectByName(n));
+    joints[2].add(gun);
+    return {joints, fan};
   });
+
+  // ---- overhead reciprocator: the carriage runs across the hood and roof, the gun pointing down from it
   const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, B.w - 0.4), steel);
   beam.position.set(P.top.x, P.top.y + 0.32, 0);
   beam.castShadow = true;
@@ -268,11 +263,13 @@ export function buildBooth() {
   {
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.24, 0.32), M({color: '#4a545b', metalness: 0.4, roughness: 0.5}));
     box.position.y = 0.2;
-    const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.12), M({color: accent, emissive: accent, emissiveIntensity: 0.25, roughness: 0.4}));
-    gun.position.y = 0.02;
+    const gun = gunFrom();
+    gun.rotation.z = -Math.PI / 2; // barrel down, cup toward +x
+    gun.position.y = 0.08; // the back of the barrel at the carriage's underside
     // flattened across z, so its long side lies along the travel direction (where overlap is measured)
-    const fan = sprayFan(P.top.y - 0.06 - (P.skidTop + 0.04 + P.body.h), P.pattern / 2, accent);
-    fan.position.y = -0.06;
+    const nozzleY = 0.08 - GUN_L;
+    const fan = sprayFan(P.top.y + nozzleY - (SHELL_Y + P.body.h), P.pattern / 2, accent);
+    fan.position.y = nozzleY;
     top.add(box, gun, fan);
     top.userData.fan = fan;
     top.position.set(P.top.x, P.top.y, 0);
@@ -301,6 +298,22 @@ export function buildBooth() {
   marker.add(ring, dot);
   marker.visible = false;
   root.add(marker);
+  // where each kind of defect is shown on the shell: a point on its surface (shell frame) and the surface normal,
+  // found by casting a ray at one copy of the shell: the door (runs and uneven coverage) or the hood (the rest)
+  const spots = (() => {
+    const probe = shellFrom(models.shell, new THREE.MeshBasicMaterial({side: THREE.DoubleSide}));
+    probe.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster();
+    const hit = (o, d) => {
+      ray.set(new THREE.Vector3(...o), new THREE.Vector3(...d));
+      const h = ray.intersectObject(probe, true)[0];
+      const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+      if (n.dot(ray.ray.direction) > 0) n.negate();
+      return {p: h.point, n};
+    };
+    return {side: hit([0.4, 0.6, 3], [0, 0, -1]), hood: hit([1.55, 3, 0.25], [0, -1, 0])};
+  })();
+  const zAxis = new THREE.Vector3(0, 0, 1);
 
   const m4 = new THREE.Matrix4();
   const markerWorld = new THREE.Vector3();
@@ -319,8 +332,13 @@ export function buildBooth() {
     const k = stroke01(st.phase);
     const sideOn = gunOn(P.side.x, bodies);
     const topOn = gunOn(P.top.x, bodies);
+    // the nozzle's height on the stroke, then the wrist (J4) target in the arm's plane relative to the shoulder
+    const dy = P.side.lo + k * P.side.stroke - pedH - flange[1] - J2.y;
+    const [a2, a3, a4] = armAngles([dy, -ROBOT.reach], v1, v2);
     for (const s of sides) {
-      s.carriage.position.y = P.side.lo + k * P.side.stroke;
+      s.joints[0].rotation.x = a2;
+      s.joints[1].rotation.x = a3;
+      s.joints[2].rotation.x = a4;
       s.fan.material.uniforms.uA.value = sideOn ? 1 : 0;
       s.fan.visible = sideOn;
     }
@@ -349,15 +367,9 @@ export function buildBooth() {
     const host = bodies.filter((b) => b.centre < B.l / 2 + 1.5).sort((a, b) => b.centre - a.centre)[0] ?? bodies[0];
     marker.visible = !!st.defect;
     if (st.defect) {
-      const onSide = st.defect === 'runs_sags' || st.defect === 'uneven_coverage';
-      const y0 = P.skidTop + 0.04;
-      if (onSide) {
-        marker.position.set(host.centre + 0.4, y0 + 0.55, P.body.w / 2 + 0.03);
-        marker.rotation.set(0, 0, 0);
-      } else {
-        marker.position.set(host.centre + 1.55, y0 + 0.9, 0.25);
-        marker.rotation.set(-Math.PI / 2 + 0.12, 0, 0);
-      }
+      const spot = st.defect === 'runs_sags' || st.defect === 'uneven_coverage' ? spots.side : spots.hood;
+      marker.position.set(host.centre, SHELL_Y, 0).add(spot.p).addScaledVector(spot.n, 0.03);
+      marker.quaternion.setFromUnitVectors(zAxis, spot.n);
       const pulse = 1 + 0.15 * Math.sin(st.t * 4);
       ring.scale.setScalar(pulse);
     }
