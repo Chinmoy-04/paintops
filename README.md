@@ -202,4 +202,4 @@ Reset local demo DBs (destructive):
 
 ## Spec
 
-Full product specification: [`PAINTOPS_BUILD_PLAN.md`](PAINTOPS_BUILD_PLAN.md).
+Build plan: [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md); progress: [`docs/PROGRESS.md`](docs/PROGRESS.md).
