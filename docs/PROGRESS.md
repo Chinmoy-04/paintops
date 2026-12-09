@@ -17,8 +17,8 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
 | 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
 | 5 | vLLM and real tool-calling agents | ✅ merged | [#13](https://github.com/Chinmoy-04/paintops/pull/13) |
-| 5A | Real 3D models (added 2026-12-09) | ⏭ next | — |
-| 6 | n8n workflows | not started | — |
+| 5A | Real 3D models (added 2026-12-09) | ✅ PR open | branch `v2/05a-models` |
+| 6 | n8n workflows | ⏭ next | — |
 | 7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
@@ -339,6 +339,93 @@ Tests: 62 passing (6 new in `tests/test_llm_provider.py`: the provider switch, a
 model finding, one repair, honest failure after the repair, JSON inside prose, and the
 dropped unanswered tool call).
 
+## Phase 5A — Real 3D models ✅
+
+PR: branch `v2/05a-models` · lab `learn/labs/05a-gltf-basics/` · lesson
+`learn/05a-real-3d-models.md` · film `learn/media/05a-booth-tour.mp4` (all local only) ·
+credits [`CREDITS.md`](../CREDITS.md)
+
+Built:
+- Lab L5A: a toy car built as a `.glb` by a script (in centimetres, named parts, too dense,
+  an unused material), loaded with drei's `useGLTF`; node tree, scaling to metres from the
+  bounding box, hiding and recolouring parts, `gltf-transform inspect` and `optimize`
+  (626 KB → 66 KB), and why `optimize` must keep joins and flattening off for parts that
+  move. Plus a model inspector page and the joint circle-fit script used in this phase.
+- The four downloads (your Sketchfab account), each licence re-checked: all CC BY 4.0,
+  commercial use allowed. Unzipped into `web/models-src/` (git-ignored, 65 MB) after listing
+  each zip. Every file inspected (node tree, materials, size, a look in the inspector).
+- **Robot joints:** the parts *are* separate nodes, but 17 flat siblings with their
+  vertices in place (no hierarchy, no pivots). The three pitch joints were found by circle
+  fits to the joint housings (each from both links it joins; they agree within 2 cm); links
+  0.469 m. Not a stop-and-ask case: posable once the hierarchy is rebuilt (below).
+- `web/scripts/models/prepare.mjs` (`@gltf-transform/core` + `cli` 4.5.1, pinned dev
+  dependencies): keeps only the parts used, bakes transforms (normals by the
+  inverse-transpose), sets units, facing and origin, then `optimize` (meshopt, WebP 512 px;
+  join, flatten, instancing and palettes off). `tree.mjs` prints a download's node tree.
+  - `public/sims/ace-shell.glb` (34 KB): the four painted panels, 4.6 × 1.42 × 1.8 m.
+  - `public/sims/paint-robot.glb` (100 KB): `Robot > Base, J2 > Link1, J3 > Link2,
+    J4 > Wrist`, stand and gripper dropped, normal map dropped, gun mount in
+    `J4.userData.flange`; the forearm's printed model name painted out of the texture.
+  - `public/sims/spray-gun.glb` (19 KB): 0.28 m, origin at the back of the barrel.
+  - `public/models/cars.glb` (309 KB): ten bodies, one node each, facing +x; one (the
+    Coupe) had a yawed mesh, aligned by its footprint's principal axis and flipped by eye.
+  - Total 462 KB (budget: 1.5 MB each, 4 MB in all).
+- **Booth close-up:** `models.js` loads the three models (`GLTFLoader` + `MeshoptDecoder`);
+  `build.json` `external` keeps them out of `booth.html` (864 KB, budget 1 MB) and serves
+  them next to it; the film build embeds them. The Ace shell replaces the extruded sedan
+  (wet/dry split and gloss unchanged). Two robots on 1.15 m pedestals replace the side
+  reciprocators: `kin.js` `armAngles` (new, pure) solves the two-link IK so the nozzle
+  runs the reciprocators' stroke, the wrist keeping the gun level. The overhead
+  reciprocator stays, with the gun model on its carriage. The defect marker is placed by
+  a ray cast onto the shell (door or hood). Credits on the page (all three models, licence,
+  "modified").
+- **3D plant floor:** `Traffic` in `PlantFloor3D.tsx`: cars from the pack (neutral grey,
+  two-thirds size so the longest fits a booth) ride each conveyor at 0.5 m/s, entering and
+  leaving at its ends; lazy-loaded with the floor in their own `Suspense`; with reduced
+  motion they stand still and the demand frameloop draws only on change. Conveyors run
+  3.5 m past their outer booths so the cars are seen (line names moved beside each
+  conveyor's start). Credits and "illustrative traffic, not line data" under the floor
+  (`ControlRoom.tsx`).
+- `CREDITS.md` (title, author, link, licence, changes per model); `web/sims/README.md`
+  (models, `models.js`, `armAngles`, rebuild commands). `web/.dockerignore` excludes
+  `models-src`.
+- Film re-recorded: 29 s, 1600 × 900 at DPR 1.2, 60 fps, with its score; contact sheet
+  checked.
+
+Tests: 62 passing (no Python changes). `npm run lint` and `npm run build` clean (main
+bundle +0.6 KB; the lazy 3D chunk +74 KB for the glTF loader). Checked:
+- Readouts equal Phase 4A's: `readouts`, `stroke01`, `bodiesAt` compared with `main`'s
+  `kin.js` at every 0.05 m/min for three coats plus stroke and conveyor samples: 646
+  checks, 0 differences (6.5 m/min: guns capped at 0.8 m/s, overlap 46%).
+- `armAngles` reaches six targets to 1e-16; rest pose gives zero angles.
+- In the page: the side nozzles' world position over 4 s is x = −0.4000, |z| = 1.1700
+  every frame, y 0.775–1.884 (the stroke less the reversal zones).
+- Frame time at the top tier (2048 shadows, DPR 2) and the lowest (no shadows, DPR 1):
+  6.1 ms average, p95 6.2 ms (display-capped), 149 draw calls, 64k triangles; left alone
+  the page stays on the top tier.
+- Floor, headless Chromium: the canvas changes over 1 s; with reduced motion it is
+  identical; no console errors. In the pane: cars visible, credits under the floor, no
+  errors; the marker on the hood (orange peel) and on the door (runs/sags).
+
+Decisions (within the plan, no new libraries or services):
+- The robot's author is **Andrey 3D** (sketchfab.com/Andrey3Ds), as its licence file says;
+  the plan said "AndreyUEDev" (corrected in `MASTER_PLAN.md`).
+- The robot's texture printed "KR Delta 40 PR" on the forearm, which reads like a real
+  maker's product line (the plan excludes real-product models): the two strips are painted
+  out with the panel white. Credited as modified.
+- `sharp` (image editing for that texture) is the gltf-transform CLI's own dependency,
+  loaded through the CLI's module path rather than added to `package.json`.
+- The Ace '11 (3.84 m) is stretched ×1.2 in length to `kin.js`'s 4.6 m body, so the
+  readouts (dwell time uses the body length) stay Phase 4A's.
+- The robot is used at its own scale (reach 0.94 m), on 1.15 m pedestals 0.45 m along the
+  line from the stroke, the nozzle 27 cm from the body side (the reciprocator gun was 48 cm):
+  a robot with a longer reach would not fit between the body and the booth wall.
+- Floor cars at two-thirds scale and neutral grey (colour on the floor means booth state);
+  speed 0.5 m/s labelled illustrative. Conveyors extended 3.5 m at each end (the booths
+  hide everything else).
+- The Docker images were not rebuilt locally (Docker Desktop was not running); the PR's CI
+  `compose` job builds them.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -363,6 +450,10 @@ dropped unanswered tool call).
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
 | `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Phase 14 (CI could build it) |
+| The prepared `.glb` files are committed builds: changing one needs the original downloads in `web/models-src/` (git-ignored, from Sketchfab with an account) and `prepare.mjs` | Keep as is (the sources are 65 MB and licensed per download) |
+| Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
+| The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
+| `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
 | The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
 
 ## Decisions and deviations
@@ -403,26 +494,12 @@ dropped unanswered tool call).
   paint robot in place of the side reciprocators, a spray gun model. No conveyor model
   (your choice), no branded cars, not the robot modelled on a real product. Runs after
   Phase 5; numbered 5A so later phases keep their numbers.
+- 2026-12-09, Phase 5A: no plan deviations. Details chosen in the phase (robot credit
+  name, its printed model name painted out, scales, the extended conveyors) are in the
+  Phase 5A entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 5A, real 3D models
-
-- **Before starting:** check that `main` contains Phase 5 ([#13](https://github.com/Chinmoy-04/paintops/pull/13))
-  and that its CI passed, then confirm the Phase 5A scope in one short message.
-- **Branch:** `v2/05a-models` from an up-to-date `main`.
-- **Lab first:** L5A (see the labs table in `MASTER_PLAN.md`): glTF basics. No PaintOps code.
-- **Then the phase scope:** `MASTER_PLAN.md`, Phase 5A. Ask for the four downloads first
-  (your Sketchfab account): Ace '11, Generic passenger car pack, Robotic Manipulator (low
-  poly), Spray Gun, all glTF. Check each licence again, inspect each file, and check that
-  the robot's joints are separate nodes before anything else (if not, stop and ask).
-- **Where the 3D code is:** `web/src/components/plant3d/PlantFloor3D.tsx` (floor),
-  `web/sims/booth/` (close-up; rebuild and film commands in `web/sims/README.md`). The
-  `teardown` toolkit is at `docs/learn/tools/teardown` (git-ignored, commit `a91262a`).
-- **Running the stack:** as in Phase 5 below (demo mode needs no GPU). The built-in browser
-  pane must be visible for WebGL pages to draw (a hidden pane pauses animation frames).
-- **After Phase 5A:** Phase 6 (n8n workflows), notes below.
-
-### Then Phase 6, n8n workflows (notes written at the end of Phase 5)
+## Next phase: start here — Phase 6, n8n workflows
 
 - **Before starting:** check that `main` contains Phase 5A (the `v2/05a-models` PR) and that
   its CI passed, then confirm the Phase 6 scope in one short message.
@@ -440,4 +517,6 @@ dropped unanswered tool call).
   about a minute.
 - **GPU memory:** vLLM holds about 5.7 GB while running; stop it
   (`docker compose stop vllm`) before GPU-heavy work.
+- **The 3D views** (if you open them): the built-in browser pane must be visible for WebGL
+  pages to animate; a covered or minimised window pauses animation frames.
 - **After Phase 6:** Phase 7 (v2 milestone: evaluation, docs, demo).

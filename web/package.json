@@ -32,6 +32,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10",
+    "@gltf-transform/cli": "4.5.1",
+    "@gltf-transform/core": "4.5.1",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",

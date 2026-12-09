@@ -164,6 +164,7 @@ function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onS
       }
     >
       {dim === "3d" && booths.data ? (
+        <>
         <Suspense fallback={<Skeleton className="h-[460px]" />}>
           <PlantFloor3D
             booths={booths.data}
@@ -175,6 +176,18 @@ function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onS
             className="h-[460px]"
           />
         </Suspense>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Cars are illustrative traffic, not line data. Car models:{" "}
+          <a className="underline underline-offset-2" href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">
+            Generic passenger car pack
+          </a>{" "}
+          by Comrade1280,{" "}
+          <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
+            CC BY 4.0
+          </a>
+          , modified (glass, lights and wheels removed, rescaled, simplified).
+        </p>
+        </>
       ) : booths.isPending ? (
         <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: 9 }, (_, i) => (

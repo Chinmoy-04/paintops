@@ -49,3 +49,6 @@ docs/learn/labs/*/dist/
 
 # Labs and lessons stay local (agreed 2026-12-08): written each phase, never pushed
 docs/learn/
+
+# Phase 5A: original Sketchfab downloads (only the optimised .glb files are committed)
+web/models-src/

@@ -4,6 +4,7 @@
 // Styling follows DESIGN.md: dark epoxy panels with 1 px borders, colour only for state, Geist for text, monospace for ids.
 import geist from '../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2';
 import {COL} from './booth.js';
+import {CREDITS} from './models.js';
 import {COAT, DEFECT_TEXT, P} from './kin.js';
 
 export const VIEWS = ['hero', 'side', 'guns', 'top'];
@@ -141,6 +142,11 @@ export function createConsole(app, {home = null} = {}) {
   const tour = add(`<button class="tour" type="button"><i></i><span></span></button>`);
   const hint = add(`<div class="note" style="position:absolute;left:1260px;top:858px;width:300px;text-align:right">Drag to orbit, scroll to zoom</div>`);
   void hint;
+  // CC BY 4.0 asks for title, author, source, licence and whether it was changed
+  const credits = add(`<div class="note" style="position:absolute;left:40px;top:852px;width:620px;font-size:10px;line-height:1.4">
+    3D models, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modified (parts removed, rescaled, compressed; robot re-jointed, its printed model name removed):
+    ${CREDITS.map((c) => `<a href="${c.url}">${c.title}</a> by ${c.author}`).join(' · ')}</div>`);
+  void credits;
 
   const q = (root, k) => root.querySelector(`[data-k="${k}"]`);
   const set = (root, k, v) => {

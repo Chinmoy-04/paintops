@@ -6,6 +6,7 @@
 import {createConsole, VIEWS} from './console.js';
 import {camAt, DURATION, speedAt, toRad, VIEW_FN, viewAt} from './script.js';
 import {P, phaseRate, readouts} from './kin.js';
+import {loadModels} from './models.js';
 import {createStage} from './stage.js';
 
 const W = 1600;
@@ -54,7 +55,7 @@ function createData(boothId, api, home) {
   return {state, load};
 }
 
-export function runLive() {
+export async function runLive() {
   const q = new URLSearchParams(location.search);
   const boothId = q.get('booth') || 'BOOTH-03';
   const api = (q.get('api') || 'http://localhost:8000').replace(/\/$/, '');
@@ -69,7 +70,7 @@ export function runLive() {
   canvas.id = 'gl';
   canvas.setAttribute('aria-label', `3D view of ${boothId}: the spray booth, conveyor, bodies and reciprocators`);
   app.appendChild(canvas);
-  const st = createStage({canvas});
+  const st = createStage({canvas, models: await loadModels()});
   const ui = createConsole(app, {home});
   const data = createData(boothId, api, home);
   data.load();

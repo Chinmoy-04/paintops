@@ -3,6 +3,7 @@
 // show a fixed synthetic snapshot, because the film is rendered offline.
 import {runSim} from 'teardown-kit/runtime.js';
 import {createConsole} from './console.js';
+import {loadModels} from './models.js';
 import {phaseRate, readouts} from './kin.js';
 import {camAt, DURATION, speedAt, toRad, viewAt} from './script.js';
 import {createStage} from './stage.js';
@@ -20,7 +21,7 @@ export function run() {
   const DEFAULTS = {duration: DURATION, fps: 60, theme: 'dark', hud: {enabled: false}, director: {enabled: false}};
   runSim(DEFAULTS, async ({canvas}) => {
     const app = document.getElementById('app');
-    const st = createStage({canvas});
+    const st = createStage({canvas, models: await loadModels()});
     const ui = createConsole(app);
     ui.tour.style.display = 'none';
     app.style.cssText = 'position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0';

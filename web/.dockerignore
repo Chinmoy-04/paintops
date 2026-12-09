@@ -3,3 +3,5 @@ dist
 .env
 .env.*
 !.env.example
+# original Sketchfab downloads (Phase 5A); only the optimised .glb files in public/ ship
+models-src
