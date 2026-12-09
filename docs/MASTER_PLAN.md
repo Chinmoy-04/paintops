@@ -151,7 +151,7 @@ Branch `v2/05a-models`. Added 2026-12-09, after you saw the shortlist. Runs afte
     booth close-up.
   - *Generic passenger car pack* by Comrade1280 (69k faces in total, under 8k per car):
     bodies on the 3D plant floor.
-  - *Robotic Manipulator (low poly)* by AndreyUEDev (4.9k faces): the paint robots.
+  - *Robotic Manipulator (low poly)* by Andrey 3D (sketchfab.com/Andrey3Ds; corrected 2026-12-09 from the licence file) (4.9k faces): the paint robots.
   - *Spray Gun* by GraceLL (3.8k faces): the gun on each robot and on the overhead
     reciprocator.
   - Not used: the conveyor models (your choice), the "6 Axis Industrial Robot Arm" (modelled
