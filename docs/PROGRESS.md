@@ -16,8 +16,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 3 | React control-room UI | ✅ merged | [#7](https://github.com/Chinmoy-04/paintops/pull/7) |
 | 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
 | 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
-| 5 | vLLM and real tool-calling agents | ✅ PR open | branch `v2/05-vllm` |
-| 6 | n8n workflows | ⏭ next | — |
+| 5 | vLLM and real tool-calling agents | ✅ merged | [#13](https://github.com/Chinmoy-04/paintops/pull/13) |
+| 5A | Real 3D models (added 2026-12-09) | ⏭ next | — |
+| 6 | n8n workflows | not started | — |
 | 7 | See `MASTER_PLAN.md` | not started | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
@@ -307,7 +308,7 @@ Decisions (within the plan, no new libraries):
 
 ## Phase 5 — vLLM and real tool-calling agents ✅
 
-PR: branch `v2/05-vllm` · lab `learn/labs/05-llm-basics/` · lesson
+PR: [#13](https://github.com/Chinmoy-04/paintops/pull/13) · branch `v2/05-vllm` · lab `learn/labs/05-llm-basics/` · lesson
 `learn/05-vllm-real-agents.md` (both local only)
 
 Built:
@@ -397,11 +398,33 @@ dropped unanswered tool call).
   finding still invalid after the repair becomes a `failed` Finding rather than falling
   back to the demo rules. `vllm` takes 70% of GPU memory (the laptop GPU also drives the
   display).
+- 2026-12-09: **Phase 5A added** (real 3D models from Sketchfab, all CC-BY): the Ace '11
+  car shell in the close-up, the Generic passenger car pack on the 3D floor, a generic
+  paint robot in place of the side reciprocators, a spray gun model. No conveyor model
+  (your choice), no branded cars, not the robot modelled on a real product. Runs after
+  Phase 5; numbered 5A so later phases keep their numbers.
 - No other deviations so far.
 
-## Next phase: start here — Phase 6, n8n workflows
+## Next phase: start here — Phase 5A, real 3D models
 
-- **Before starting:** check that `main` contains Phase 5 (the `v2/05-vllm` PR) and that
+- **Before starting:** check that `main` contains Phase 5 ([#13](https://github.com/Chinmoy-04/paintops/pull/13))
+  and that its CI passed, then confirm the Phase 5A scope in one short message.
+- **Branch:** `v2/05a-models` from an up-to-date `main`.
+- **Lab first:** L5A (see the labs table in `MASTER_PLAN.md`): glTF basics. No PaintOps code.
+- **Then the phase scope:** `MASTER_PLAN.md`, Phase 5A. Ask for the four downloads first
+  (your Sketchfab account): Ace '11, Generic passenger car pack, Robotic Manipulator (low
+  poly), Spray Gun, all glTF. Check each licence again, inspect each file, and check that
+  the robot's joints are separate nodes before anything else (if not, stop and ask).
+- **Where the 3D code is:** `web/src/components/plant3d/PlantFloor3D.tsx` (floor),
+  `web/sims/booth/` (close-up; rebuild and film commands in `web/sims/README.md`). The
+  `teardown` toolkit is at `docs/learn/tools/teardown` (git-ignored, commit `a91262a`).
+- **Running the stack:** as in Phase 5 below (demo mode needs no GPU). The built-in browser
+  pane must be visible for WebGL pages to draw (a hidden pane pauses animation frames).
+- **After Phase 5A:** Phase 6 (n8n workflows), notes below.
+
+### Then Phase 6, n8n workflows (notes written at the end of Phase 5)
+
+- **Before starting:** check that `main` contains Phase 5A (the `v2/05a-models` PR) and that
   its CI passed, then confirm the Phase 6 scope in one short message.
 - **Branch:** `v2/06-n8n` from an up-to-date `main`.
 - **Lab first:** L6 (see the labs table in `MASTER_PLAN.md`): a first workflow with a
