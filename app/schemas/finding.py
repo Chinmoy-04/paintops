@@ -46,3 +46,15 @@ class Finding(BaseModel):
             provider=provider or "unknown",
             error=error,
         )
+
+
+class FindingDraft(BaseModel):
+    """The part of a Finding the model writes when DEMO_MODE=false.
+
+    The model's JSON is validated against this; code fills in the rest (specialist,
+    tool calls, SOP references, provider) from what actually happened.
+    """
+
+    hypothesis: str = Field(..., min_length=10, max_length=500)
+    confidence: float = Field(..., ge=0.0, le=1.0)
+    evidence: list[str] = Field(..., min_length=1, max_length=8)

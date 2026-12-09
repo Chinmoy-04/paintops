@@ -7,7 +7,10 @@ Every specialist is its own compiled StateGraph with private state:
 - `agent` asks the chat model what to do next. It has a RetryPolicy, so a flaky
   model call is retried before the specialist gives up.
 - `tools` runs the tool calls the model asked for and feeds the results back.
-- `report` turns what the tools returned into one Finding.
+- `report` turns what the tools returned into one Finding. In DEMO_MODE the
+  specialist's deterministic `assess` writes it; with a real model the model writes
+  hypothesis, confidence and evidence as JSON, validated against FindingDraft, with
+  one repair attempt (see `draft_finding`).
 - The loop is capped at MAX_TOOL_ROUNDS model turns.
 
 The parent graph never sees `messages` or `tool_log`; it only receives the Finding.
@@ -22,14 +25,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal, TypedDict
 
-from langchain_core.messages import AnyMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import BaseTool
 from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.types import RetryPolicy, default_retry_on
+from pydantic import ValidationError
 
-from app.schemas.finding import Finding, SpecialistName, ToolCallRecord
+from app.config import get_settings
+from app.schemas.finding import Finding, FindingDraft, SpecialistName, ToolCallRecord
 from app.services.llm import get_chat_model, provider_name
 
 MAX_TOOL_ROUNDS = 4
@@ -95,6 +100,49 @@ class SpecialistSpec:
 def not_run(results: dict[str, Any], *tool_names: str) -> list[str]:
     """Tools the agent never called. "Not checked" must never read as "nothing found"."""
     return [name for name in tool_names if name not in results]
+
+
+FINDING_REQUEST = (
+    "Now write your finding as ONLY a JSON object, with no other text, and these keys:\n"
+    '  "hypothesis": one or two sentences naming a possible cause (never a confirmed root cause);\n'
+    '  "confidence": a number from 0 to 1 for how well the tool results support it;\n'
+    '  "evidence": 1 to 8 short strings, each stating a fact from the tool results above.\n'
+    "Do not treat a tool you did not call as having found nothing."
+)
+
+
+class FindingDraftError(ValueError):
+    """The model's finding was still invalid after the one repair attempt."""
+
+
+def _json_object(text: str) -> str:
+    """The outermost {...} in a reply; small models like to wrap JSON in prose or fences."""
+    start, end = text.find("{"), text.rfind("}")
+    return text[start : end + 1] if 0 <= start < end else text
+
+
+def draft_finding(messages: list[AnyMessage]) -> FindingDraft:
+    """Ask the model for its finding as JSON and validate it. One repair, then give up."""
+    # A tool request left unanswered (the round cap was hit) would make the API refuse
+    # the conversation, so it is dropped.
+    if messages and isinstance(messages[-1], AIMessage) and messages[-1].tool_calls:
+        messages = messages[:-1]
+    conversation = [*messages, HumanMessage(content=FINDING_REQUEST)]
+    model = get_chat_model()
+    for attempt in (1, 2):
+        reply = model.invoke(conversation)
+        text = reply.content if isinstance(reply.content, str) else json.dumps(reply.content)
+        try:
+            return FindingDraft.model_validate_json(_json_object(text))
+        except ValidationError as exc:
+            if attempt == 2:
+                raise FindingDraftError(f"finding still invalid after one repair: {exc}") from exc
+            # The repair: show the model its reply and exactly what was wrong with it.
+            conversation += [
+                AIMessage(content=text),
+                HumanMessage(content=f"That reply was not valid:\n{exc}\nReply with the corrected JSON object only."),
+            ]
+    raise AssertionError("unreachable")
 
 
 def _brief(event: dict[str, Any], recurrence_count: int) -> str:
@@ -165,11 +213,17 @@ def build_specialist_graph(spec: SpecialistSpec):
         for entry in log:
             latest[entry["name"]] = entry["result"]
         assessment = spec.assess(state["event"], latest)
+        hypothesis, confidence, evidence = assessment.hypothesis, assessment.confidence, assessment.evidence
+        if not get_settings().demo_mode:
+            draft = draft_finding(list(state.get("messages") or []))
+            # "Not checked" lines come from code, so a skipped tool never reads as "nothing found".
+            not_checked = [e for e in assessment.evidence if e.startswith("Not checked:")]
+            hypothesis, confidence, evidence = draft.hypothesis, draft.confidence, [*not_checked, *draft.evidence]
         finding = Finding(
             specialist=spec.name,
-            hypothesis=assessment.hypothesis,
-            confidence=round(max(0.0, min(1.0, assessment.confidence)), 2),
-            evidence=assessment.evidence,
+            hypothesis=hypothesis,
+            confidence=round(max(0.0, min(1.0, confidence)), 2),
+            evidence=evidence,
             sop_references=assessment.sop_references or [],
             tool_calls=[ToolCallRecord(**entry) for entry in log],
             provider=provider_name(),

@@ -6,7 +6,8 @@ tool execution, retries and streaming all run exactly as they would with a real
 model; only the model's choices are pre-written. That keeps tests and the default
 demo free of GPUs and API keys.
 
-The real model (vLLM through its OpenAI-compatible API) is wired in Phase 5.
+DEMO_MODE=false returns ChatOpenAI pointed at LLM_BASE_URL: any OpenAI-compatible
+server (vLLM from `docker compose --profile gpu up`, or Ollama's /v1 as a fallback).
 """
 
 from __future__ import annotations
@@ -18,11 +19,14 @@ from langchain_core.callbacks import CallbackManagerForLLMRun
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_openai import ChatOpenAI
 from pydantic import Field
 
 from app.config import get_settings
 
 DEMO_PROVIDER = "demo_scripted"
+# Seconds before a model call is abandoned. The specialist's RetryPolicy retries it.
+LLM_TIMEOUT_SECONDS = 60
 
 
 class ScriptedChatModel(BaseChatModel):
@@ -72,9 +76,16 @@ def provider_name() -> str:
 
 def get_chat_model(*, demo_script: list[dict[str, Any]] | None = None) -> BaseChatModel:
     """Return the chat model specialists use. `demo_script` is only used in DEMO_MODE."""
-    if get_settings().demo_mode:
+    settings = get_settings()
+    if settings.demo_mode:
         return ScriptedChatModel(script=list(demo_script or []))
-    raise RuntimeError(
-        "DEMO_MODE=false needs the vLLM provider, which is added in Phase 5. "
-        "Set DEMO_MODE=true for now."
+    return ChatOpenAI(
+        base_url=settings.llm_base_url,
+        model=settings.llm_model,
+        # Local servers ignore the key, but the client requires one.
+        api_key=settings.openai_api_key or "not-needed",
+        temperature=settings.llm_temperature,
+        timeout=LLM_TIMEOUT_SECONDS,
+        # Retries belong to the graph's RetryPolicy, so they show up in one place.
+        max_retries=0,
     )

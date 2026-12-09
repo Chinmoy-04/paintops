@@ -31,7 +31,10 @@ class Settings(BaseSettings):
     high_severity_action_required: bool = True
 
     llm_provider: str = "ollama"
-    llm_model: str = "qwen2.5:3b"
+    llm_model: str = "Qwen/Qwen2.5-3B-Instruct-AWQ"
+    # OpenAI-compatible endpoint used when DEMO_MODE=false: vLLM (--profile gpu) by
+    # default; Ollama's http://localhost:11434/v1 works too (set LLM_MODEL to match).
+    llm_base_url: str = "http://localhost:8001/v1"
     ollama_base_url: str = "http://host.docker.internal:11434"
     llm_temperature: float = 0.0
     openai_api_key: str | None = None
