@@ -68,17 +68,23 @@ Routing is **deterministic Python** (`RECURRENCE_ACTION_THRESHOLD`, high/critica
 - `action_tickets` — unique on `investigation_id`; created **only** after approval
 - `audit_events` — workflow/API audit trail
 
-## n8n workflow
+## n8n workflows
 
-Import [`n8n/paintops_event_ingestion.json`](n8n/paintops_event_ingestion.json):
+`docker compose up` starts n8n (http://localhost:5678) with five workflows from
+[`n8n/workflows/`](n8n/workflows/), imported by [`n8n/start.sh`](n8n/start.sh) at every
+start, with the API key stored as an n8n credential:
 
-1. Webhook `POST /webhook/paintops-event`
-2. Normalise fields (`source` defaults to `n8n_demo`)
-3. HTTP Request → `http://api:8000/api/events` (Compose network)
-4. Respond with FastAPI JSON
+| Workflow | Trigger | What it does |
+|---|---|---|
+| Event ingestion | `POST /webhook/paintops-event`, needs `X-PaintOps-Key` | Checks the required fields (400 if any are missing), posts to `/api/events`, returns the API's answer (503 if the API is down) |
+| Notifications to Mailpit | every 30 s | Emails each pending row of `notification_outbox` (approval needed, escalation, ticket created, rejected), then marks it sent, or failed after 3 tries |
+| Approval escalation | every 5 min | Queues an escalation for investigations awaiting approval for more than 30 min |
+| Line simulator | every 2 min, **off by default** | Starts a random demo scenario; turn it on in the editor |
+| Workflow errors | any of the above failing | Emails the n8n admin with the failed node and error |
 
-**Test webhook URL (Compose):** `http://localhost:5678/webhook/paintops-event`  
-**Production:** use a secured public URL / reverse proxy — never expose unauthenticated webhooks.
+All email lands in Mailpit (http://localhost:8025); nothing leaves your machine. The
+files in `n8n/` are the source of truth: an edit made only in the n8n editor is replaced
+at the next start, so export it back into `n8n/workflows/` to keep it.
 
 ## Evaluation
 
@@ -131,7 +137,7 @@ docker compose up --build
 | `api` | FastAPI + LangGraph | http://localhost:8000/docs |
 | `postgres` | Business data **and** LangGraph checkpoints | inside the network only |
 | `init` | One-shot: creates tables, seeds the synthetic plant, builds the SOP index | exits when done |
-| `n8n` | Workflows (import the JSON from `/import` or the repo `n8n/` folder) | http://localhost:5678 |
+| `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
 | `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
 | `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false` | http://localhost:8001 |
 
@@ -160,11 +166,12 @@ curl -X POST http://localhost:8000/api/events ^
   -d "{\"event_id\":\"QC-DEMO-1\",\"timestamp\":\"2026-10-30T09:15:00Z\",\"plant_id\":\"PLANT-01\",\"production_line\":\"PAINT-LINE-01\",\"booth_id\":\"BOOTH-03\",\"body_id\":\"CAR-008721\",\"defect_type\":\"orange_peel\",\"model_confidence\":0.94,\"telemetry\":{\"booth_temperature_c\":24.5,\"humidity_pct\":72.0,\"airflow_m_s\":1.8},\"source\":\"synthetic_cv_inspection\"}"
 ```
 
-n8n webhook (after importing/activating the workflow):
+n8n webhook (the same key, checked by n8n and then sent on to the API):
 
 ```bash
 curl -X POST http://localhost:5678/webhook/paintops-event ^
   -H "Content-Type: application/json" ^
+  -H "X-PaintOps-Key: paintops-dev-key" ^
   -d "{\"event_id\":\"QC-N8N-1\",\"timestamp\":\"2026-10-30T09:15:00Z\",\"plant_id\":\"PLANT-01\",\"production_line\":\"PAINT-LINE-01\",\"booth_id\":\"BOOTH-03\",\"body_id\":\"CAR-008721\",\"defect_type\":\"orange_peel\",\"model_confidence\":0.94,\"telemetry\":{\"booth_temperature_c\":24.5,\"humidity_pct\":72.0,\"airflow_m_s\":1.8}}"
 ```
 

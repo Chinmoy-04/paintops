@@ -72,8 +72,10 @@ services:
       target: runtime
       args:
         VITE_API_BASE: ${VITE_API_BASE:-http://localhost:8000}
-        VITE_PAINTOPS_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
     image: paintops-web
+    environment:
+      # nginx adds it to the scenario requests it proxies (web/nginx/); not in the bundle.
+      PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
     ports:
       - "8080:80"
     depends_on:
@@ -81,8 +83,12 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Ingestion webhook, notifications to Mailpit, approval escalation, line simulator
+  # (off by default) and an error workflow. n8n/start.sh imports them from ./n8n at
+  # every start. Pinned: the start script relies on this version's import CLI.
   n8n:
-    image: n8nio/n8n:latest
+    image: n8nio/n8n:3.5.5
+    entrypoint: ["tini", "--", "sh", "/paintops/start.sh"]
     ports:
       - "5678:5678"
     environment:
@@ -91,12 +97,19 @@ services:
       N8N_PROTOCOL: http
       WEBHOOK_URL: http://localhost:5678/
       GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      # Stored as an n8n credential at start: sent to the API, and required from
+      # callers of the ingestion webhook.
+      PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
     volumes:
       - n8n:/home/node/.n8n
-      - ./n8n:/import:ro
+      - ./n8n:/paintops:ro
     depends_on:
       api:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     restart: unless-stopped
 
   # Catches every email sent inside the stack (SMTP mailpit:1025) and shows it in a

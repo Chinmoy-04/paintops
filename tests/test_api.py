@@ -301,3 +301,43 @@ def test_cors_allows_only_configured_origins(client: TestClient) -> None:
         "/api/events", headers={"Origin": "http://evil.example", "Access-Control-Request-Method": "POST"}
     )
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_notification_outbox_for_n8n(client: TestClient, sample_event_payload: dict) -> None:
+    # Every outbox route needs the key.
+    assert client.get("/api/notifications").status_code == 401
+    assert client.post("/api/notifications/1/sent").status_code == 401
+
+    inv_id = _awaiting(client, sample_event_payload, "QC-API-NOTE")
+    pending = client.get("/api/notifications", headers=KEY).json()
+    assert [n["kind"] for n in pending] == ["approval_needed"]
+    note = pending[0]
+    assert note["investigation_id"] == inv_id and note["status"] == "pending"
+    assert note["subject"] == "[PaintOps] Approval needed: runs sags at BOOTH-03 (high)"
+    assert f"http://localhost:8080/#/investigations/{inv_id}" in note["text"]
+
+    # n8n queues an escalation: 201 the first time, 200 (same row) after that.
+    body = {"investigation_id": inv_id, "kind": "approval_escalation", "payload": {"waited_minutes": 45}}
+    first = client.post("/api/notifications", json=body, headers=KEY)
+    again = client.post("/api/notifications", json=body, headers=KEY)
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert first.json()["notification_id"] == again.json()["notification_id"]
+    assert "waiting 45 minutes" in first.json()["subject"]
+    # Only escalations may be queued from outside, and only for a known investigation.
+    assert client.post("/api/notifications", json={**body, "kind": "ticket_created"}, headers=KEY).status_code == 422
+    assert client.post("/api/notifications", json={**body, "investigation_id": "nope"}, headers=KEY).status_code == 404
+
+    # Delivered: leaves the pending list; reporting it twice changes nothing.
+    nid = note["notification_id"]
+    sent = client.post(f"/api/notifications/{nid}/sent", headers=KEY).json()
+    assert sent["status"] == "sent" and sent["attempts"] == 1 and sent["sent_at"]
+    assert client.post(f"/api/notifications/{nid}/sent", headers=KEY).json()["attempts"] == 1
+    assert [n["kind"] for n in client.get("/api/notifications", headers=KEY).json()] == ["approval_escalation"]
+
+    # Three failed deliveries and it is given up on.
+    esc = first.json()["notification_id"]
+    states = [client.post(f"/api/notifications/{esc}/failed", headers=KEY).json()["status"] for _ in range(3)]
+    assert states == ["pending", "pending", "failed"]
+    assert client.get("/api/notifications", headers=KEY).json() == []
+    assert [n["notification_id"] for n in client.get("/api/notifications", params={"status": "failed"}, headers=KEY).json()] == [esc]
+    assert client.post("/api/notifications/999999/sent", headers=KEY).status_code == 404

@@ -12,9 +12,12 @@ npm run lint
 ```
 
 Settings (copy `.env.example` to `.env`): `VITE_API_BASE` (default
-`http://localhost:8000`) and `VITE_PAINTOPS_KEY`, sent as `X-PaintOps-Key` when the
-Demo view starts a scenario. Anything named `VITE_*` ends up in the browser bundle, so
-this is a development key only.
+`http://localhost:8000`). Anything named `VITE_*` ends up in the browser bundle, so the
+API key is not one: the Demo view's scenario buttons call `/api/scenarios/…` on the
+page's own origin, and the server in front adds `X-PaintOps-Key`. With `npm run dev`
+that is Vite's proxy (`vite.config.ts`; `PAINTOPS_API_KEY` and `PAINTOPS_API_PROXY` from
+your shell, defaults `paintops-dev-key` and `http://localhost:8000`); in Docker it is
+nginx (`nginx/default.conf.template`).
 
 | Folder | What lives there |
 |---|---|

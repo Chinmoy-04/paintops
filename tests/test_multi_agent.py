@@ -237,7 +237,8 @@ def test_revise_loop_is_capped_and_no_ticket_exists_before_approval(sample_event
         assert "add nozzle photo 1" in ticket.description
         inv = get_investigation(session, inv_id)
         assert inv.status == "approved" and inv.revision_count == MAX_REVISIONS
-        assert [n.kind for n in list_notifications(session, inv_id)] == ["ticket_created"]
+        # One "approval needed" for the whole review, however many revisions it took.
+        assert [n.kind for n in list_notifications(session, inv_id)] == ["approval_needed", "ticket_created"]
     finally:
         session.close()
     actions = [a for _, a in _audit_actions(inv_id)]
@@ -255,8 +256,8 @@ def test_rejection_queues_a_rejection_notification(sample_event_payload: dict) -
     try:
         assert get_ticket_for_investigation(session, inv_id) is None
         notes = list_notifications(session, inv_id)
-        assert [n.kind for n in notes] == ["approval_rejected"]
-        assert notes[0].status == "pending"
+        assert [n.kind for n in notes] == ["approval_needed", "approval_rejected"]
+        assert all(n.status == "pending" for n in notes)
     finally:
         session.close()
 

@@ -16,15 +16,16 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
 
 FROM deps AS build
 COPY . .
-# Vite copies import.meta.env.VITE_* into the JavaScript at build time, so these are
-# build arguments, not runtime environment variables. The browser calls the API at
+# Vite copies import.meta.env.VITE_* into the JavaScript at build time, so this is a
+# build argument, not a runtime environment variable. The browser calls the API at
 # VITE_API_BASE, so it must be an address the browser can reach (the host port).
+# No secret is a VITE_ variable: everything in the bundle is public.
 ARG VITE_API_BASE=http://localhost:8000
-ARG VITE_PAINTOPS_KEY=paintops-dev-key
-ENV VITE_API_BASE=$VITE_API_BASE \
-    VITE_PAINTOPS_KEY=$VITE_PAINTOPS_KEY
+ENV VITE_API_BASE=$VITE_API_BASE
 RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime
 COPY --from=build /web/dist /usr/share/nginx/html
+# Rendered into /etc/nginx/conf.d/default.conf at start, with PAINTOPS_API_KEY filled in.
+COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 EXPOSE 80

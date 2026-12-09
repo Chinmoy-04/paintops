@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import Select, select
@@ -370,3 +370,38 @@ def list_notifications(session: Session, investigation_id: str) -> list[Notifica
         .order_by(NotificationOutbox.notification_id.asc())
     )
     return list(session.scalars(stmt).all())
+
+
+def list_notifications_by_status(
+    session: Session, status: str, limit: int
+) -> list[NotificationOutbox]:
+    """Oldest first, so a backlog is delivered in the order it was queued."""
+    stmt = (
+        select(NotificationOutbox)
+        .where(NotificationOutbox.status == status)
+        .order_by(NotificationOutbox.notification_id.asc())
+        .limit(limit)
+    )
+    return list(session.scalars(stmt).all())
+
+
+def mark_notification_sent(session: Session, row: NotificationOutbox) -> NotificationOutbox:
+    """Record a delivery. Marking an already-sent row again changes nothing."""
+    if row.status != "sent":
+        row.status = "sent"
+        row.attempts = (row.attempts or 0) + 1
+        row.sent_at = datetime.now(UTC).replace(tzinfo=None)
+        session.flush()
+    return row
+
+
+def mark_notification_failed(
+    session: Session, row: NotificationOutbox, max_attempts: int
+) -> NotificationOutbox:
+    """Count a failed delivery; after max_attempts the row stops being retried."""
+    if row.status == "pending":
+        row.attempts = (row.attempts or 0) + 1
+        if row.attempts >= max_attempts:
+            row.status = "failed"
+        session.flush()
+    return row

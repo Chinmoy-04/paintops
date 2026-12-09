@@ -1,0 +1,26 @@
+# nginx config for the web UI. The nginx image fills in ${PAINTOPS_API_KEY} from the
+# container's environment at start (templates in /etc/nginx/templates/).
+server {
+    listen       80;
+    listen  [::]:80;
+    server_name  localhost;
+
+    location / {
+        root   /usr/share/nginx/html;
+        index  index.html index.htm;
+    }
+
+    # The Demo view's scenario buttons call this, on the page's own origin. nginx adds
+    # the API key here, so the key is never in the browser bundle. Nothing else is
+    # proxied: reads and decisions go straight to the API (VITE_API_BASE).
+    location /api/scenarios/ {
+        limit_except POST { deny all; }
+        proxy_pass http://api:8000;
+        proxy_set_header X-PaintOps-Key "${PAINTOPS_API_KEY}";
+    }
+
+    error_page   500 502 503 504  /50x.html;
+    location = /50x.html {
+        root   /usr/share/nginx/html;
+    }
+}

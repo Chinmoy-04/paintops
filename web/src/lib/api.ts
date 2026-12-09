@@ -12,7 +12,6 @@ import type {
 } from "./types"
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000"
-const API_KEY = (import.meta.env.VITE_PAINTOPS_KEY as string | undefined) ?? "paintops-dev-key"
 
 export class ApiError extends Error {
   status: number
@@ -22,12 +21,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, base: string = API_BASE): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${API_BASE}${path}`, init)
+    res = await fetch(`${base}${path}`, init)
   } catch {
-    throw new ApiError(0, `Cannot reach the PaintOps API at ${API_BASE}. Is uvicorn running?`)
+    throw new ApiError(0, `Cannot reach the PaintOps API at ${base || window.location.origin}. Is uvicorn running?`)
   }
   if (!res.ok) {
     let detail = res.statusText
@@ -51,9 +50,10 @@ export const api = {
   investigation: (id: string) => request<InvestigationDetail>(`/api/investigations/${id}`),
   steps: (id: string) => request<Step[]>(`/api/investigations/${id}/steps`),
   tickets: () => request<Ticket[]>("/api/tickets"),
-  // Creating work needs the shared key; reads and decisions do not (see lesson 02).
-  runScenario: (name: string) =>
-    request<EventAccepted>(`/api/scenarios/${name}`, { method: "POST", headers: { "X-PaintOps-Key": API_KEY } }),
+  // Creating work needs the shared key; reads and decisions do not (see lesson 02). The
+  // key is not in the browser: this goes to the page's own origin, where nginx (or the
+  // Vite dev server) adds it and forwards to the API.
+  runScenario: (name: string) => request<EventAccepted>(`/api/scenarios/${name}`, { method: "POST" }, ""),
   decide: (id: string, decision: Decision, reviewer: string, comment: string) =>
     request<DecisionResponse>(`/api/investigations/${id}/decision`, {
       method: "POST",
