@@ -25,6 +25,9 @@ services:
       target: dev
     ports: !override
       - "5173:5173"
+    environment:
+      # vite.config.ts forwards the scenario calls here and adds the key.
+      PAINTOPS_API_PROXY: http://api:8000
     develop:
       watch:
         - action: sync

@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
-from app.api import decisions, events, investigations, plant
+from app.api import decisions, events, investigations, notifications, plant
 from app.config import DEFAULT_API_KEY, get_settings
 from app.database.session import init_db
 from app.graph.builder import open_graph
@@ -63,6 +63,7 @@ app.include_router(events.router)
 app.include_router(investigations.router)
 app.include_router(decisions.router)
 app.include_router(plant.router)
+app.include_router(notifications.router)
 
 
 @app.get("/health")

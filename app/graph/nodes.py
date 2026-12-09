@@ -322,7 +322,41 @@ def draft_ticket(state: PaintOpsState) -> dict[str, Any]:
         ticket_draft_json=payload,
         revision_count=len(notes),
     )
+    _queue_approval_needed(state, draft.title)
     return {"ticket_draft": payload}
+
+
+def _queue_approval_needed(state: PaintOpsState, title: str) -> None:
+    """Tell reviewers a draft is waiting. Once per investigation: a revision, asked for
+    by the reviewer, does not queue another (the outbox keeps one row per kind)."""
+    investigation_id = state.get("investigation_id")
+    if not investigation_id:
+        return
+    event = state.get("event") or {}
+    session = _session()
+    try:
+        row = enqueue_notification(
+            session,
+            investigation_id=str(investigation_id),
+            kind="approval_needed",
+            payload={
+                "event_id": event.get("event_id"),
+                "booth_id": event.get("booth_id"),
+                "defect_type": event.get("defect_type"),
+                "severity": state.get("severity"),
+                "ticket_title": title,
+            },
+        )
+        add_audit_event(
+            session,
+            investigation_id=str(investigation_id),
+            node_name="draft_ticket",
+            action="notification_queued",
+            details={"kind": "approval_needed", "notification_id": row.notification_id},
+        )
+        session.commit()
+    finally:
+        session.close()
 
 
 def human_review(state: PaintOpsState) -> dict[str, Any]:

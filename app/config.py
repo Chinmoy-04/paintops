@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     sop_top_k: int = 3
 
     paintops_api_base: str = "http://localhost:8000"
+    # Where people open the web UI; notification emails link to investigations there.
+    web_base_url: str = "http://localhost:8080"
 
     # Shared secret for ingest and n8n-facing routes, sent as the X-PaintOps-Key header.
     # The default only exists so a fresh checkout runs; the API logs a warning while

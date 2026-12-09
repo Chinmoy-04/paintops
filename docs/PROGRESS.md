@@ -17,9 +17,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 4 | Docker stack | ✅ merged | [#11](https://github.com/Chinmoy-04/paintops/pull/11) |
 | 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
 | 5 | vLLM and real tool-calling agents | ✅ merged | [#13](https://github.com/Chinmoy-04/paintops/pull/13) |
-| 5A | Real 3D models (added 2026-12-09) | ✅ PR open | branch `v2/05a-models` |
-| 6 | n8n workflows | ⏭ next | — |
-| 7 | See `MASTER_PLAN.md` | not started | — |
+| 5A | Real 3D models (added 2026-12-09) | ✅ merged | [#15](https://github.com/Chinmoy-04/paintops/pull/15) |
+| 6 | n8n workflows | ✅ PR open | branch `v2/06-n8n` |
+| 7 | v2 milestone: evaluation, docs, demo | ⏭ next | — |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
 
@@ -341,7 +341,7 @@ dropped unanswered tool call).
 
 ## Phase 5A — Real 3D models ✅
 
-PR: branch `v2/05a-models` · lab `learn/labs/05a-gltf-basics/` · lesson
+PR: [#15](https://github.com/Chinmoy-04/paintops/pull/15) · branch `v2/05a-models` · lab `learn/labs/05a-gltf-basics/` · lesson
 `learn/05a-real-3d-models.md` · film `learn/media/05a-booth-tour.mp4` (all local only) ·
 credits [`CREDITS.md`](../CREDITS.md)
 
@@ -426,19 +426,87 @@ Decisions (within the plan, no new libraries or services):
 - The Docker images were not rebuilt locally (Docker Desktop was not running); the PR's CI
   `compose` job builds them.
 
+## Phase 6 — n8n workflows ✅
+
+PR: branch `v2/06-n8n` · lab `learn/labs/06-n8n-basics/` · lesson
+`learn/06-n8n-workflows.md` (both local only)
+
+Built:
+- Lab L6: a webhook → Set → HTTP Request (Header Auth credential) → IF → Respond workflow
+  against a tiny made-up weather server, built by hand or imported; checked on n8n 3.5.5.
+  No PaintOps code.
+- **Outbox API** (`app/api/notifications.py`, all behind `X-PaintOps-Key`):
+  `GET /api/notifications?status=&limit=` (oldest first, each with an email `subject` and
+  `text` from `app/services/notifications.py`), `POST /api/notifications` (queues
+  `approval_escalation` only: 201 new, 200 already queued, 404 unknown investigation),
+  `POST /api/notifications/{id}/sent` (repeat-safe), `/failed` (third failure → `failed`).
+  New setting `WEB_BASE_URL` (default `http://localhost:8080`) for the link in each email.
+- **"Approval needed"**: `draft_ticket` queues `approval_needed` (once per investigation:
+  a revision does not queue another).
+- **Five workflows** in `n8n/workflows/` (fixed ids), all failures routed to the error
+  workflow:
+  - *Event ingestion* (`POST /webhook/paintops-event`): the webhook requires
+    `X-PaintOps-Key` (403 otherwise); missing required fields → 400 listing them; posts to
+    `/api/events` with the key credential and returns the API's status and body (202, 200
+    replay, 422); API down → 503.
+  - *Notifications to Mailpit* (every 30 s): pending rows → Send Email (recipient by kind:
+    reviewers, shift lead, quality team) → mark sent, or failed on an SMTP error.
+  - *Approval escalation* (every 5 min): investigations awaiting approval for more than 30
+    min (set in the *Escalation rule* node) get one `approval_escalation`.
+  - *Line simulator* (every 2 min, **off by default**): starts a random demo scenario.
+  - *Workflow errors* (Error Trigger): emails `n8n-admin@paintops.local` with the
+    workflow, failed node, error and execution link.
+- **Auto-import**: `n8n/start.sh` is the container's entrypoint (under `tini`): starts n8n,
+  waits for `/healthz/readiness`, writes the API-key and Mailpit credentials from the
+  environment, imports them and the workflows, and publishes ingestion, notifications,
+  escalation and errors. `n8nio/n8n` pinned to `3.5.5`; `N8N_DIAGNOSTICS_ENABLED=false`.
+  `.gitattributes` keeps `*.sh` LF on Windows checkouts.
+- **API key out of the browser bundle**: `VITE_PAINTOPS_KEY` removed. The Demo view posts
+  to `/api/scenarios/…` on its own origin; nginx (`web/nginx/default.conf.template`, key
+  filled in from the container environment) or the Vite dev proxy (`vite.config.ts`,
+  `PAINTOPS_API_KEY` / `PAINTOPS_API_PROXY`) adds the header. Only scenario POSTs are
+  proxied.
+- README: n8n section and service table rewritten; the webhook example sends the key.
+
+Tests: 63 passing (1 new: the outbox routes end to end — key required, rendering, 201/200
+escalation, sent/failed, the three-strike rule; 2 updated for `approval_needed`).
+`npm run lint` and `npm run build` clean; the built bundle has no key. Checked on the
+Docker stack (demo mode): every row of the lesson's table — ingestion 403/400/422/202/200/503,
+all four email kinds in Mailpit with the right recipients, escalation of six old
+investigations and none twice, the error email with the API down, three-strike failure
+with Mailpit down, the simulator starting a scenario, the Demo button through nginx (202,
+no console errors), the Vite proxy, and a fresh n8n volume (published 54 s after start,
+clean stop).
+
+Decisions (within the plan, no new libraries or services):
+- n8n **3.5.5** (the current `stable` when pulled). Facts that shaped `start.sh`:
+  credentials cannot be imported before n8n's first start creates its encryption key;
+  every import deactivates a workflow; `--activeState=fromJson` is refused outside queue
+  mode; an **unpublished error workflow is not run**. So n8n starts first, then imports and
+  publishes, at every start. The files in `n8n/` win over edits made only in the editor.
+- The API writes the email words; n8n picks recipients, sends, and reports back. n8n can
+  queue only escalations.
+- The line simulator calls `POST /api/scenarios/{name}` (events that match the seeded
+  data, so investigations are meaningful) and ships off, so `compose up` does not fill the
+  review inbox. Turn it on in the editor (until the next restart).
+- Fake recipients on `paintops.local`; all mail stays in Mailpit.
+- The browser key fix keeps the scenario buttons working for anyone who can open the UI
+  (as before), but the key, which also opens `/api/events` and the outbox, is no longer
+  handed out.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
 |---|---|
 | ~~`DecisionRequest` and the API don't accept `revise` yet~~ | done in Phase 2 |
-| The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401 | Phase 6 (hardened ingestion) |
+| ~~The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401~~ | done in Phase 6 |
 | Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
 | `/history` returns full state at every checkpoint (about 48 KB for one run); the Phase 3 UI does not use it | Trim if a later phase reads it |
 | ~~The web UI is not in Compose~~ | done in Phase 4 |
 | No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL`. Compose now starts on a fresh Postgres; still no migrations tool, so a schema change needs `docker compose down -v` | Later phase that changes the schema |
-| `VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only | Phase 6 (ingestion hardening) |
+| ~~`VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only~~ | done in Phase 6 (nginx / Vite proxy adds the key) |
 | ~~`DEMO_MODE=false` raises an error until vLLM is added~~ | done in Phase 5 |
-| `notify` only queues after approve/reject; "approval needed" notifications are not sent | Phase 6 |
+| ~~`notify` only queues after approve/reject; "approval needed" notifications are not sent~~ | done in Phase 6 |
 | `evaluation/evaluate.py` still scores the old demo rules, not the graph | Phase 7 |
 | `/health` stays 200 while Postgres is down (it does not check the database) | Phase 8 (observability) |
 | The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
@@ -453,6 +521,13 @@ Decisions (within the plan, no new libraries or services):
 | The prepared `.glb` files are committed builds: changing one needs the original downloads in `web/models-src/` (git-ignored, from Sketchfab with an account) and `prepare.mjs` | Keep as is (the sources are 65 MB and licensed per download) |
 | Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
 | The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
+| A notification marked `failed` (three SMTP failures) is never retried; there is no requeue route | Later phase if needed |
+| The error workflow emails once per failed run: a long API outage sends one email every 30 s | Phase 8 (alerting) |
+| Mailpit keeps mail in memory: a restart empties the inbox (the outbox rows stay `sent`) | Keep as is (demo inbox) |
+| The n8n editor's changes are replaced at the next start (`start.sh` re-imports `n8n/`); the simulator goes back to off | Keep as is (files are the source of truth) |
+| Escalation age is measured from the investigation's creation, not from its latest draft | Later phase if revisions get their own timing |
+| The Workflows page still shows only the LangGraph graph; n8n workflows are seen in the n8n editor (:5678) | Not in the plan; ask if wanted |
+| Anyone who can open the UI can start demo scenarios (the proxy adds the key) | Phase 14 (public read-only demo mode) |
 | `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
 | The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
 
@@ -497,26 +572,29 @@ Decisions (within the plan, no new libraries or services):
 - 2026-12-09, Phase 5A: no plan deviations. Details chosen in the phase (robot credit
   name, its printed model name painted out, scales, the extended conveyors) are in the
   Phase 5A entry.
+- Phase 6: no plan deviations. Details chosen in the phase (n8n 3.5.5 and its start-up
+  order, the browser key proxy, the simulator off by default) are in the Phase 6 entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 6, n8n workflows
+## Next phase: start here — Phase 7, v2 milestone: evaluation, docs, demo
 
-- **Before starting:** check that `main` contains Phase 5A (the `v2/05a-models` PR) and that
-  its CI passed, then confirm the Phase 6 scope in one short message.
-- **Branch:** `v2/06-n8n` from an up-to-date `main`.
-- **Lab first:** L6 (see the labs table in `MASTER_PLAN.md`): a first workflow with a
-  trigger, an HTTP request, IF, expressions and credentials. No PaintOps code.
-- **Then the phase scope:** `MASTER_PLAN.md`, Phase 6. Known gaps it closes: the imported
-  ingestion workflow sends no `X-PaintOps-Key` (401), `VITE_PAINTOPS_KEY` is a dev key in
-  the bundle, and "approval needed" notifications are not sent.
+- **Before starting:** check that `main` contains Phase 6 (the `v2/06-n8n` PR) and that
+  its CI passed, then confirm the Phase 7 scope in one short message.
+- **Branch:** `v2/07-polish` from an up-to-date `main`.
+- **No basics lab** is listed for Phase 7 in `MASTER_PLAN.md`.
+- **Scope:** `MASTER_PLAN.md`, Phase 7: evaluation over the real graph (~40 cases, demo and
+  LLM modes reported separately), README, demo script, tag `v2.0`. Known gaps it closes:
+  `evaluation/evaluate.py` still scores the old demo rules, and there is no evaluation run
+  against the real model.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; add
   `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. Demo mode is the default and
   needs no GPU. For the real model: `docker compose --profile gpu up -d vllm`, wait for
   `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api`.
-  The image and model are cached (Docker image + `hf-cache` volume), so restarts take
-  about a minute.
+- **n8n:** comes up by itself with the five workflows (about a minute after start; the
+  log line `[paintops-n8n] PaintOps workflows imported` marks it). The line simulator is
+  off; turn it on in the editor (http://localhost:5678) for a demo. Mail is at
+  http://localhost:8025. The escalation workflow emails about any investigation left
+  awaiting approval for 30 min, including old ones in your Postgres volume.
 - **GPU memory:** vLLM holds about 5.7 GB while running; stop it
   (`docker compose stop vllm`) before GPU-heavy work.
-- **The 3D views** (if you open them): the built-in browser pane must be visible for WebGL
-  pages to animate; a covered or minimised window pauses animation frames.
-- **After Phase 6:** Phase 7 (v2 milestone: evaluation, docs, demo).
+- **After Phase 7:** Phase 7A (equipment specialist on Microsoft Agent Framework over A2A).
