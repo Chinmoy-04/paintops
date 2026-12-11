@@ -18,9 +18,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 4A | 3D plant view (added 2026-12-08) | ✅ merged | [#12](https://github.com/Chinmoy-04/paintops/pull/12) |
 | 5 | vLLM and real tool-calling agents | ✅ merged | [#13](https://github.com/Chinmoy-04/paintops/pull/13) |
 | 5A | Real 3D models (added 2026-12-09) | ✅ merged | [#15](https://github.com/Chinmoy-04/paintops/pull/15) |
-| 6 | n8n workflows | ✅ PR open | branch `v2/06-n8n` |
-| 7 | v2 milestone: evaluation, docs, demo | ⏭ next | — |
-| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | not started | — |
+| 6 | n8n workflows | ✅ merged | [#17](https://github.com/Chinmoy-04/paintops/pull/17) |
+| 7 | v2 milestone: evaluation, docs, demo | ✅ PR open | branch `v2/07-polish`; tag `v2.0` after merge |
+| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ⏭ next | — |
 | 8–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
@@ -428,7 +428,7 @@ Decisions (within the plan, no new libraries or services):
 
 ## Phase 6 — n8n workflows ✅
 
-PR: branch `v2/06-n8n` · lab `learn/labs/06-n8n-basics/` · lesson
+PR: [#17](https://github.com/Chinmoy-04/paintops/pull/17) · branch `v2/06-n8n` · lab `learn/labs/06-n8n-basics/` · lesson
 `learn/06-n8n-workflows.md` (both local only)
 
 Built:
@@ -494,6 +494,65 @@ Decisions (within the plan, no new libraries or services):
   (as before), but the key, which also opens `/api/events` and the outbox, is no longer
   handed out.
 
+## Phase 7 — v2 milestone: evaluation, docs, demo ✅
+
+PR: branch `v2/07-polish` · no lab (none in the plan) · lesson `learn/07-evaluation.md`
+(local only) · tag `v2.0` on `main` after the merge (commands in "Next phase: start here")
+
+Built:
+- **Evaluation over the real graph** (`evaluation/evaluate.py`, rewritten): each case gets a
+  fresh SQLite file with the seeded plant plus any extra same-booth history, then its event
+  runs through `build_graph()` (in-memory checkpointer) to its first stop: `human_review`,
+  `record_observation` or `record_invalid`. Nothing is approved. `--mode demo|llm`
+  (`llm` checks `LLM_BASE_URL` first), `--only` for single cases (writes nothing).
+- **40 labelled cases** (`evaluation/test_cases.json`, replaces the 16 v1 cases for booths
+  that are not in the seeded plant): P planted problems (15), T the same booths a day
+  earlier (3), H healthy booths (12), R recurrence via extra history (6), I invalid events
+  (4). Labels come from the seed's planted patterns and the routing policy. The first
+  demo run disagreed on two labels; both were label errors, checked against the data
+  (BOOTH-07's pressure ramp starts 36 h before the end; BOOTH-02 has a background orange
+  peel).
+- **Metrics**: route, severity band, specialist plan, expected SOP retrieved, all tools
+  called / no tool called, planted signal found (confidence >= 0.5 and a label keyword),
+  false alarm (>= 0.5 where nothing is planted), findings naming an id no tool or event
+  contains, ticket draft complete, paused for review, tickets without approval, seconds
+  per case. Each case also keeps every finding's hypothesis and tool arguments.
+- **Reported separately**: `evaluation/results/demo.json` and `llm.json`; `evaluation/RESULTS.md`
+  is rewritten from the files present, one column per mode. `last_results.json` removed.
+- **Results** (2026-12-11): demo 100% on every rate. LLM (`Qwen2.5-3B-Instruct-AWQ`):
+  route 100%, plan 100%, no failed findings, no tickets without approval, severity in band
+  94%, planted signal found 93%, **false alarm 100%**, expected SOP retrieved 47%, all
+  tools called 87% (the process agent called none in 11 of 36 runs), 0 ungrounded ids,
+  8.4 s per case. A second run at temperature 0 differed by a few points.
+- **README** rewritten where it described v1: intro, architecture (multi-agent graph),
+  workflow and policy, a Control room UI section, data model (all tables), evaluation,
+  demo mode wording, limitations, what comes next. `docs/architecture.mmd` redrawn (it
+  still showed the v1 chain and Streamlit).
+- **Demo script** `docs/DEMO.md`: a 10–12 minute walkthrough (fresh data, orange peel
+  scenario on the live graph, revise and approve, Mailpit emails, the minor scenario, n8n
+  webhook, the evaluation, optional real model) and the usual questions.
+
+Tests: 66 passing (3 new in `tests/test_evaluation.py`: the cases file is well formed; five
+cases through the real graph score perfectly in demo mode; the grounding check catches a
+made-up batch id). Checked by hand: both evaluation modes end to end on vLLM; the demo
+script on the Docker stack (orange peel scenario → live graph → revise → approve → one
+ticket, "approval needed" and "ticket created" emails with the right recipients, webhook
+202 then 200 for the same event, the real model through the API in about 25 s with the
+Findings panel naming it). Found while doing it: on a volume with earlier runs, the
+"minor" scenario counted 5 recurrences and went to review (the script now starts from
+`docker compose down -v`; see known gaps).
+
+Decisions (within the plan, no new libraries or services):
+- The evaluation scores the graph's final state, not the API: same nodes, tools and
+  database writes, without HTTP and asyncio in the way. SQLite per case for isolation;
+  Postgres stays covered by the test suite.
+- The demo column is reported but called a wiring check: its findings come from the same
+  rules the labels were checked against. The LLM column is the one that measures something.
+- No CI gate on evaluation scores yet (the plan puts the gate with Phases 8/14); pytest
+  covers a five-case demo run.
+- The false-alarm and SOP-query problems were measured and recorded, not fixed: fixing
+  them changes the agents, which belongs to later phases (see known gaps).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -507,13 +566,20 @@ Decisions (within the plan, no new libraries or services):
 | ~~`VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only~~ | done in Phase 6 (nginx / Vite proxy adds the key) |
 | ~~`DEMO_MODE=false` raises an error until vLLM is added~~ | done in Phase 5 |
 | ~~`notify` only queues after approve/reject; "approval needed" notifications are not sent~~ | done in Phase 6 |
-| `evaluation/evaluate.py` still scores the old demo rules, not the graph | Phase 7 |
+| ~~`evaluation/evaluate.py` still scores the old demo rules, not the graph~~ | done in Phase 7 |
 | `/health` stays 200 while Postgres is down (it does not check the database) | Phase 8 (observability) |
 | The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
 | With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth | Phase 7/8 (evaluation), Phase 10 (self-critique), Phase 12 (fine-tuning) |
 | The real model sometimes calls no tools; the finding then says `Not checked: …` but still gives a hypothesis | Phase 10 (dynamic planning / self-critique) |
-| `evaluation/` has no run against the real model; demo mode stays the default in Compose and CI | Phase 7 |
+| ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
+| Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100% in the Phase 7 evaluation), often a cause its own tools did not show; `synthesise` reads that as a signal and can lift low severity to medium. The prompt asks for "how well the tool results support it", the code reads "how strong the signal is" | Phase 10 (self-critique), Phase 12 (fine-tuning) |
+| Real model: the process agent searches SOPs with generic words ("synthetic paint inspection"), never the defect, and skipped its tools in 11 of 36 runs; the expected SOP comes back in 47% of cases | Phase 9 (advanced RAG), Phase 10 (dynamic planning) |
+| The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss | Phase 8 (LLM judge) |
+| The grounding check covers identifiers only, not numbers | Phase 8 (LLM judge) |
+| Every demo scenario event is timed at the same moment of the seeded window, so earlier runs count as recurrences: after a few runs even `booth08_minor` goes to review. Demo from a fresh volume (`docker compose down -v`) | Later phase if scenarios need to repeat |
+| `retrieve_sops` builds the embedding model on every call (the "Loading weights" lines) | Phase 9 (RAG) |
+| The SOP list on a ticket can repeat a doc id (two chunks of the same SOP) | Phase 9 (RAG) |
 | The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is | Remove when a later phase touches it |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
@@ -574,27 +640,38 @@ Decisions (within the plan, no new libraries or services):
   Phase 5A entry.
 - Phase 6: no plan deviations. Details chosen in the phase (n8n 3.5.5 and its start-up
   order, the browser key proxy, the simulator off by default) are in the Phase 6 entry.
+- Phase 7: no plan deviations. Details chosen in the phase (graph state rather than the API, SQLite per case, the demo column as a wiring check, no score gate yet) are in the Phase 7 entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 7, v2 milestone: evaluation, docs, demo
+## Next phase: start here — Phase 7A, equipment specialist on Microsoft Agent Framework over A2A
 
-- **Before starting:** check that `main` contains Phase 6 (the `v2/06-n8n` PR) and that
-  its CI passed, then confirm the Phase 7 scope in one short message.
-- **Branch:** `v2/07-polish` from an up-to-date `main`.
-- **No basics lab** is listed for Phase 7 in `MASTER_PLAN.md`.
-- **Scope:** `MASTER_PLAN.md`, Phase 7: evaluation over the real graph (~40 cases, demo and
-  LLM modes reported separately), README, demo script, tag `v2.0`. Known gaps it closes:
-  `evaluation/evaluate.py` still scores the old demo rules, and there is no evaluation run
-  against the real model.
+- **First, tag v2.0** (once the `v2/07-polish` PR is merged; you run these, or ask the 7A
+  chat to). The tag goes on the merge commit on `main`:
+  ```bash
+  git checkout main
+  git pull
+  git log --oneline -1          # must be "Merge pull request … from Chinmoy-04/v2/07-polish"
+  git tag -a v2.0 -m "PaintOps v2.0: multi-agent graph, control room, Docker, vLLM, n8n, evaluation"
+  git push origin v2.0
+  ```
+  Check: `git ls-remote --tags origin v2.0` prints one line.
+- **Before starting:** check that `main` contains Phase 7 (the `v2/07-polish` PR) and that
+  its CI passed, then confirm the Phase 7A scope in one short message.
+- **Branch:** `v2/07a-a2a-equipment` from an up-to-date `main`.
+- **Lab first:** L7A A2A basics (`docs/learn/labs/07a-a2a-basics/`): an agent card, a tiny
+  A2A server and client, sending a message and reading the task result.
+- **Scope:** `MASTER_PLAN.md`, Phase 7A. Its "done when" includes "the evaluation suite
+  gives the same scores in both modes in demo mode": run
+  `evaluation/evaluate.py --mode demo` with `EQUIPMENT_MODE=local` and `a2a` and compare
+  `evaluation/results/demo.json` (rename one run's file first; `RESULTS.md` adds a column
+  per result file).
+- **Risks to check first** (from the plan): `agent-framework-a2a` is beta-only, so pin one
+  exact version; check that Microsoft Agent Framework's OpenAI-compatible client works
+  against vLLM; `a2a-sdk` 1.x differs from 0.x tutorials.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; add
-  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. Demo mode is the default and
-  needs no GPU. For the real model: `docker compose --profile gpu up -d vllm`, wait for
+  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. Demo mode is the default.
+  Real model: `docker compose --profile gpu up -d vllm`, wait for
   `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api`.
-- **n8n:** comes up by itself with the five workflows (about a minute after start; the
-  log line `[paintops-n8n] PaintOps workflows imported` marks it). The line simulator is
-  off; turn it on in the editor (http://localhost:5678) for a demo. Mail is at
-  http://localhost:8025. The escalation workflow emails about any investigation left
-  awaiting approval for 30 min, including old ones in your Postgres volume.
-- **GPU memory:** vLLM holds about 5.7 GB while running; stop it
-  (`docker compose stop vllm`) before GPU-heavy work.
-- **After Phase 7:** Phase 7A (equipment specialist on Microsoft Agent Framework over A2A).
+  The LLM evaluation runs from the venv against `localhost:8001` (about 6 minutes).
+- **GPU memory:** vLLM holds about 5.7 GB while running; `docker compose stop vllm` after.
+- **After Phase 7A:** Phase 8 (observability and continuous evaluation).
