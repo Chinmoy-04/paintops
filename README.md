@@ -1,6 +1,8 @@
 # PaintOps — Agentic Quality Deviation Investigation
 
-An agentic quality-investigation workflow that turns **synthetic** automotive paint-inspection events into evidence-backed, human-approved maintenance or quality actions using **LangGraph**, **n8n**, **RAG**, and **SQL**.
+An agentic quality-investigation workflow that turns **synthetic** automotive paint-inspection events into evidence-backed, human-approved maintenance or quality actions. Three specialist agents (**LangGraph**) investigate each defect in parallel with SQL and **RAG** tools, on a local model served by **vLLM** or a scripted demo model; a deterministic policy routes the result; a person approves every ticket in a **React** control room with a live agent graph and a 2D/3D plant floor; **n8n** handles ingestion and email. Everything runs in **Docker Compose** on Postgres.
+
+**v2.0 milestone.** Demo walkthrough: [`docs/DEMO.md`](docs/DEMO.md). Evaluation results: [`evaluation/RESULTS.md`](evaluation/RESULTS.md).
 
 > **SYNTHETIC decision-support demo only.** Events, SOPs, thresholds, and tickets are fictional portfolio examples. PaintOps does not connect to PLCs, robots, or production lines and never creates tickets without human approval.
 
@@ -14,31 +16,53 @@ A synthetic paint shop receives CV inspection events. Isolated defects may be no
 
 ```mermaid
 flowchart TD
-    A["Synthetic inspection event"] --> B["n8n Webhook"]
-    B --> C["Normalise payload"]
-    C --> D["FastAPI POST /api/events"]
-    D --> E["LangGraph workflow"]
-    E --> F["Validate / deduplicate"]
-    F --> G["SQL recent booth defects"]
-    G --> H["RAG paint SOPs"]
-    H --> I["Analyse evidence"]
-    I --> J{"Deterministic route"}
-    J -->|Monitor| K["Record observation"]
-    J -->|Action required| L["Draft ticket"]
-    L --> M["Human interrupt"]
-    M -->|Approved| N["Create SQL ticket"]
-    M -->|Rejected| O["Record rejection"]
+    EV["Synthetic inspection event"] --> WH["n8n: Event ingestion webhook"]
+    EV --> API["FastAPI: POST /api/events (202)"]
+    WH --> API
+    API --> IN["intake: validate"]
+    IN -->|"invalid"| RI["record_invalid"]
+    IN -->|"valid"| TR["triage: SQL recurrence count"]
+    TR --> PL["plan_investigation"]
+    PL -->|"Send, in parallel"| ENV["environment agent"]
+    PL -->|"Send"| EQ["equipment agent"]
+    PL -->|"Send"| PR["process agent"]
+    ENV --> SY["synthesise: findings + deterministic severity"]
+    EQ --> SY
+    PR --> SY
+    SY --> RD{"route_decision: Python policy"}
+    RD -->|"monitor"| RO["record_observation"]
+    RD -->|"action_required"| DT["draft_ticket"]
+    DT --> HR["human_review: interrupt"]
+    HR -->|"revise"| DT
+    HR -->|"approved"| CT["create_ticket"]
+    HR -->|"rejected"| RJ["record_rejection"]
+    CT --> NO["notify: notification_outbox"]
+    RJ --> NO
+    NO -.-> N8N["n8n: emails to Mailpit"]
 ```
 
-Source diagram: [`docs/architecture.mmd`](docs/architecture.mmd).
+Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`](docs/architecture.mmd).
 
-**Business SQLite** (`data/paintops.db`) stores events, investigations, tickets, and audit rows. **Checkpoint SQLite** (`data/checkpoints/langgraph.db`) stores LangGraph thread state only.
+**Postgres** holds the business data and the LangGraph checkpoints (SQLite files are used when you run the API from a venv without Postgres). A run is an asyncio task inside the API; every step is stored in `investigation_steps` and streamed to the UI over SSE.
 
 ## LangGraph workflow
 
-Nodes: `validate_event` → `fetch_line_context` → `retrieve_sop` → `analyse_deviation` → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection`).
+`intake` → `triage` → `plan_investigation` → specialists in parallel → `synthesise` → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
 
-Routing is **deterministic Python** (`RECURRENCE_ACTION_THRESHOLD`, high/critical severity). The LLM (or `DEMO_MODE` rules) may summarise evidence but cannot bypass human approval.
+- **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOPs and checks the active material batch. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
+- **The model** chooses the tool calls and writes each finding as JSON, validated with one repair attempt. In `DEMO_MODE` a scripted model plays back fixed tool calls and deterministic rules write the finding.
+- **Routing is deterministic Python** (`app/graph/routing.py`): action required when the same defect recurs at least `RECURRENCE_ACTION_THRESHOLD` times in the window, or severity is high/critical. Severity comes from the camera's confidence and recurrence; a finding can raise it from low to medium, never higher, so the model cannot push an event into a ticket.
+- **A person approves every ticket**: `human_review` is a LangGraph `interrupt()`; the run is checkpointed and resumes when the reviewer decides.
+
+## Control room UI
+
+`web/` (Vite, React, TypeScript, Tailwind, shadcn/ui, React Flow, React Three Fiber):
+
+- **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the four named scenarios. In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
+- **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject.
+- **Review inbox**, **Tickets**, and **Workflows** (the LangGraph graph as the API describes it).
+
+3D model credits: [`CREDITS.md`](CREDITS.md).
 
 ## Example event
 
@@ -64,9 +88,12 @@ Routing is **deterministic Python** (`RECURRENCE_ACTION_THRESHOLD`, high/critica
 ## Data model
 
 - `inspection_events` — one row per `event_id`
-- `investigations` — one per event; statuses include `monitored`, `awaiting_approval`, `approved`, `rejected`
+- `investigations` — one per event; statuses `processing`, `monitored`, `awaiting_approval`, `approved`, `rejected`, `invalid`, `failed`; findings, evidence and the ticket draft are stored on it
+- `investigation_steps` — every streamed graph step, for replay
 - `action_tickets` — unique on `investigation_id`; created **only** after approval
 - `audit_events` — workflow/API audit trail
+- `notification_outbox` — emails waiting for n8n (approval needed, escalation, ticket created, rejected)
+- `booths`, `telemetry_readings`, `maintenance_logs`, `material_batches` — the synthetic plant the agents' tools read (`app/database/seed.py`: 1 plant, 3 lines, 9 booths, 48 h of data with three planted problems)
 
 ## n8n workflows
 
@@ -88,11 +115,16 @@ at the next start, so export it back into `n8n/workflows/` to keep it.
 
 ## Evaluation
 
+The evaluation runs the **real graph**, not a copy of its rules. Each of the 40 labelled cases in [`evaluation/test_cases.json`](evaluation/test_cases.json) gets a fresh database with the seeded plant (plus any extra history the case needs), then its event runs through the compiled graph up to its first stop: paused for review, monitored, or rejected as invalid. Nobody approves anything.
+
 ```bash
-.\.venv\Scripts\python.exe evaluation\evaluate.py
+.\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo   # scripted model, no GPU
+.\.venv\Scripts\python.exe evaluation\evaluate.py --mode llm    # the model at LLM_BASE_URL (start vLLM first)
 ```
 
-Metrics are **measured** from `evaluation/test_cases.json` (synthetic labels). See `evaluation/last_results.json` after a run. Limitations: synthetic set, defect category comes from the fixture (no vision model), scores do not imply production readiness.
+Each mode writes `evaluation/results/<mode>.json` (summary and every case) and rewrites [`evaluation/RESULTS.md`](evaluation/RESULTS.md) with one column per mode, so the two are reported side by side but never mixed. It measures route accuracy, severity band, the specialist plan, SOP retrieval, whether each specialist called its tools, whether it found the problem planted in the seed data (and did not raise one where none is planted), findings that name an id no tool returned, ticket drafts, and that no ticket exists without approval.
+
+Read the LLM column, not the demo one: in demo mode the tool calls are scripted and the findings come from the same rules the labels were checked against, so it mainly proves the graph's wiring. Limitations: synthetic data and labels, the defect type comes from the event (no vision model), the signal check matches keywords, and scores do not imply production readiness.
 
 ## Run locally
 
@@ -151,7 +183,7 @@ http://localhost:5173 hot-reloads `web/src/`):
 docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 ```
 
-`DEMO_MODE=true` runs deterministic analysis (`analysis_provider: demo_rules`) without paid LLM keys. The real graph, SQL, RAG, routing, checkpointing, and approval flow still execute.
+`DEMO_MODE=true` (the default) runs the specialists on a scripted model (`provider: demo_scripted`): no GPU and no keys. The real graph, tools, SQL, RAG, routing, checkpointing, and approval flow still execute.
 
 `DEMO_MODE=false` runs the specialists on a real model through any OpenAI-compatible server at `LLM_BASE_URL`: `docker compose --profile gpu up -d vllm` (Qwen2.5-3B-Instruct AWQ on an NVIDIA GPU), then `DEMO_MODE=false docker compose --profile gpu up -d api`. Without a GPU, point `LLM_BASE_URL` at Ollama's `/v1` and set `LLM_MODEL`. The model picks the tool calls and writes each finding as JSON, which is validated with one repair attempt; severity and routing stay deterministic.
 
@@ -179,7 +211,7 @@ curl -X POST http://localhost:5678/webhook/paintops-event ^
 
 ```bash
 .\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe evaluation\evaluate.py
+.\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
 .\.venv\Scripts\python.exe scripts\seed_db.py
 .\.venv\Scripts\python.exe scripts\build_sop_index.py
 .\.venv\Scripts\python.exe scripts\make_demo_gif.py
@@ -197,16 +229,14 @@ Reset local demo DBs (destructive):
 - No PLC / OPC-UA / MQTT / ERP integration.
 - No automatic production stop, parameter change, vehicle release, or rework authorisation.
 - Every action ticket requires human approval; rejections create no tickets.
-- Single-process `SqliteSaver` checkpointer — not horizontally scalable.
+- No login or roles: anyone who can open the UI can review and start demo scenarios.
+- Runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`.
+- With the real 3B model, findings can state facts no tool returned and the model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). Severity and routing do not depend on the model's text.
 
-## Possible production evolution
+## What comes next
 
-- PostgreSQL for business data and durable checkpoints
-- Authentication / RBAC for reviewers
-- Observability (structured tracing, metrics)
-- Real MES/QMS integration only after validation
-- Azure Container Apps / AWS ECS + managed Postgres (see plan cloud notes)
+The plan continues after v2.0 with an equipment agent on Microsoft Agent Framework over A2A, observability, advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
 
 ## Spec
 
-Build plan: [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md); progress: [`docs/PROGRESS.md`](docs/PROGRESS.md).
+Build plan: [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md); progress: [`docs/PROGRESS.md`](docs/PROGRESS.md); demo script: [`docs/DEMO.md`](docs/DEMO.md).

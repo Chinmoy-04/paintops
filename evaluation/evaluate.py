@@ -1,127 +1,371 @@
-"""Run labelled synthetic evaluation cases and print measured metrics."""
+"""Evaluate the real PaintOps graph on labelled synthetic cases.
+
+Each case gets a fresh database holding the seeded synthetic plant (telemetry,
+maintenance, batches, background defects), plus any extra same-booth defects the case
+asks for. The case's event then runs through the compiled LangGraph graph, exactly as
+the API runs it, up to its first stop: `human_review` (paused for a person),
+`record_observation` (monitor) or `record_invalid`. Nobody approves anything here.
+
+    python evaluation/evaluate.py --mode demo   # scripted model, no GPU
+    python evaluation/evaluate.py --mode llm    # the model at LLM_BASE_URL (vLLM)
+
+Each mode writes `evaluation/results/<mode>.json`; `evaluation/RESULTS.md` is
+rewritten from whichever result files exist, so the two modes are reported side by
+side but never mixed. SYNTHETIC DATA ONLY: scores say nothing about a real paint shop.
+"""
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
+import re
 import sys
-from datetime import datetime, timedelta
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from statistics import mean
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+HERE = Path(__file__).resolve().parent
+RESULTS_DIR = HERE / "results"
+EVAL_DB = ROOT / "data" / "eval" / "eval.db"
 
-EVAL_DB = ROOT / "data" / "eval_tmp.db"
-os.environ["DEMO_MODE"] = "true"
-os.environ["DATABASE_URL"] = f"sqlite:///{EVAL_DB}"
-
-from app.config import get_settings
-from app.database.repository import create_inspection_event
-from app.database.session import get_session_factory, init_db, reset_engine
-from app.graph.routing import decide_route
-from app.rag.index import build_sop_index
-from app.schemas.event import InspectionEventCreate
-from app.services.analysis_service import analyse_with_demo_rules
-from app.services.ticket_service import build_ticket_draft
-from app.tools.quality_history import get_recent_booth_defects
-from app.tools.sop_search import search_sops
+# Tokens such as BOOTH-03, SOP-PAINT-002, BC-SILVER-455-L02-B: upper-case parts joined
+# by hyphens, at least one digit. A finding that names one must have seen it.
+IDENTIFIER = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
+SIGNAL_CONFIDENCE = 0.5
 
 
-def main() -> None:
+def _configure(mode: str) -> None:
+    """Point the app at the throwaway evaluation database before it is imported."""
+    os.environ["DEMO_MODE"] = "true" if mode == "demo" else "false"
+    os.environ["DATABASE_URL"] = f"sqlite:///{EVAL_DB.as_posix()}"
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+
+def load_cases(path: Path | None = None) -> list[dict[str, Any]]:
+    return json.loads((path or HERE / "test_cases.json").read_text(encoding="utf-8"))["cases"]
+
+
+def _fresh_plant(case: dict[str, Any]) -> dict[str, Any]:
+    """New database with the seeded plant and the case's extra history; returns the event."""
+    from app.config import get_settings
+    from app.database.repository import create_inspection_event, fetch_telemetry
+    from app.database.seed import PLANT_ID, WINDOW_END, booth_line, seed_plant
+    from app.database.session import get_session_factory, init_db, reset_engine
+    from app.schemas.event import InspectionEventCreate
+
     get_settings.cache_clear()
     reset_engine()
+    EVAL_DB.parent.mkdir(parents=True, exist_ok=True)
     if EVAL_DB.exists():
         EVAL_DB.unlink()
     init_db()
-    build_sop_index(force=False)
 
-    cases = json.loads(
-        (Path(__file__).parent / "test_cases.json").read_text(encoding="utf-8")
-    )
+    ts = WINDOW_END - timedelta(minutes=case["minutes_before_end"])
+    booth = case["booth_id"]
     session = get_session_factory()()
-
-    class_correct = 0
-    route_correct = 0
-    sop_hits = 0
-    ticket_complete = 0
-    tickets_without_approval = 0
-    n = len(cases)
-
     try:
-        for case in cases:
-            event = case["input_event"]
-            prior = int(case.get("prior_same_booth_defect") or 0)
-            ts = datetime.fromisoformat(
-                event["timestamp"].replace("Z", "+00:00")
-            ).replace(tzinfo=None)
-            for i in range(prior):
-                hist = dict(event)
-                hist["event_id"] = f"{event['event_id']}-P{i}"
-                hist["body_id"] = f"{event['body_id']}-P{i}"
-                hist["timestamp"] = (
-                    ts - timedelta(minutes=5 * (i + 1))
-                ).isoformat() + "Z"
-                create_inspection_event(
-                    session, InspectionEventCreate.model_validate(hist)
-                )
-            create_inspection_event(
-                session, InspectionEventCreate.model_validate(event)
-            )
-            session.commit()
-
-            recent, recurrence = get_recent_booth_defects(
-                session,
-                booth_id=event["booth_id"],
-                defect_type=event["defect_type"],
-                as_of=ts,
-            )
-            sops = search_sops(event["defect_type"])
-            analysis = analyse_with_demo_rules(
-                event=event,
-                recent_events=recent,
-                sop_results=sops,
-                recurrence_count=recurrence,
-            )
-            route = decide_route(
-                recurrence_count=recurrence, severity=analysis.severity
-            )
-            draft = build_ticket_draft(
-                event=event,
-                analysis=analysis.model_dump(),
-                sop_results=sops,
-            )
-
-            if event["defect_type"] == case["expected_defect_category"]:
-                class_correct += 1
-            if route == case["expected_route"]:
-                route_correct += 1
-            retrieved_ids = {r.get("doc_id") for r in sops}
-            if any(sid in retrieved_ids for sid in case.get("expected_sop_ids", [])):
-                sop_hits += 1
-            if draft.title and draft.description and draft.ticket_type and draft.priority:
-                ticket_complete += 1
-            # Offline eval never persists tickets without approval.
+        seed_plant(session)
+        readings = fetch_telemetry(session, booth_id=booth, start=ts - timedelta(hours=1), end=ts)
+        last = readings[-1] if readings else None
+        event = {
+            "event_id": f"QC-EVAL-{case['case_id']}",
+            "timestamp": ts.isoformat() + "Z",
+            "plant_id": PLANT_ID,
+            "production_line": booth_line(booth) if last else "PAINT-LINE-01",
+            "booth_id": booth,
+            "body_id": f"CAR-EVAL-{case['case_id']}",
+            "defect_type": case["defect_type"],
+            "model_confidence": case["model_confidence"],
+            "telemetry": (
+                {
+                    "booth_temperature_c": last.temperature_c,
+                    "humidity_pct": last.humidity_pct,
+                    "airflow_m_s": last.airflow_m_s,
+                }
+                if last
+                else {}
+            ),
+            "source": "evaluation",
+        }
+        event.update(case.get("event_overrides") or {})
+        if not case.get("invalid"):
+            for i, minutes in enumerate(case.get("prior_same_defect_minutes") or []):
+                prior = {
+                    **event,
+                    "event_id": f"{event['event_id']}-P{i}",
+                    "body_id": f"{event['body_id']}-P{i}",
+                    "timestamp": (ts - timedelta(minutes=minutes)).isoformat() + "Z",
+                }
+                create_inspection_event(session, InspectionEventCreate.model_validate(prior))
+            create_inspection_event(session, InspectionEventCreate.model_validate(event))
         session.commit()
     finally:
         session.close()
+    return event
 
-    metrics = {
-        "n_cases": n,
-        "classification_accuracy": round(class_correct / n, 4),
-        "routing_accuracy": round(route_correct / n, 4),
-        "sop_recall_at_3": round(sop_hits / n, 4),
-        "ticket_completeness": round(ticket_complete / n, 4),
-        "tickets_created_without_approval": tickets_without_approval,
-        "limitations": (
-            "Synthetic labelled set only. Defect category is supplied by the fixture "
-            "(no vision model). Scores do not imply production readiness."
-        ),
+
+def _run_graph(event: dict[str, Any], invalid: bool) -> tuple[dict[str, Any], tuple[str, ...], int]:
+    """Run the compiled graph to its first stop. Returns (state, next nodes, tickets in DB)."""
+    from langgraph.checkpoint.memory import MemorySaver
+    from sqlalchemy import func, select
+
+    from app.database.models import ActionTicket
+    from app.database.repository import create_investigation
+    from app.database.session import get_session_factory
+    from app.graph.builder import build_graph
+
+    investigation_id = None
+    thread_id = f"eval-{event['event_id']}"
+    if not invalid:
+        session = get_session_factory()()
+        try:
+            inv = create_investigation(session, event_id=event["event_id"])
+            session.commit()
+            investigation_id, thread_id = inv.investigation_id, inv.thread_id
+        finally:
+            session.close()
+
+    graph = build_graph(checkpointer=MemorySaver())
+    config = {"configurable": {"thread_id": thread_id}}
+    graph.invoke(
+        {"event": event, "investigation_id": investigation_id, "thread_id": thread_id, "errors": []},
+        config=config,
+    )
+    snapshot = graph.get_state(config)
+    session = get_session_factory()()
+    try:
+        tickets = session.scalar(select(func.count()).select_from(ActionTicket)) or 0
+    finally:
+        session.close()
+    return dict(snapshot.values), tuple(snapshot.next), tickets
+
+
+def _text(finding: dict[str, Any]) -> str:
+    return " ".join([finding.get("hypothesis") or "", *(finding.get("evidence") or [])])
+
+
+def ungrounded_identifiers(finding: dict[str, Any], event: dict[str, Any]) -> list[str]:
+    """Identifiers the finding states that neither the event nor any tool result contains."""
+    seen = json.dumps(event, default=str) + json.dumps(
+        [t.get("result") for t in finding.get("tool_calls") or []], default=str
+    )
+    return sorted({tok for tok in IDENTIFIER.findall(_text(finding)) if any(c.isdigit() for c in tok)} - set(
+        IDENTIFIER.findall(seen)
+    ))
+
+
+def score_case(case: dict[str, Any], event: dict[str, Any], state: dict[str, Any], nxt: tuple[str, ...],
+               tickets: int, seconds: float) -> dict[str, Any]:
+    from app.graph.specialists import SPECS
+
+    if state.get("errors"):
+        route = "invalid"
+    else:
+        route = state.get("route")
+    out: dict[str, Any] = {
+        "case_id": case["case_id"],
+        "expected_route": case["expected_route"],
+        "route": route,
+        "route_ok": route == case["expected_route"],
+        "stopped_at": list(nxt),
+        "tickets_in_db": tickets,
+        "seconds": round(seconds, 2),
     }
-    print(json.dumps(metrics, indent=2))
-    out = Path(__file__).parent / "last_results.json"
-    out.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
-    print(f"Wrote {out}")
+    if route == "invalid" or case["expected_route"] == "invalid":
+        return out
+
+    findings = {f["specialist"]: f for f in state.get("findings") or []}
+    severity = state.get("severity")
+    out["severity"] = severity
+    out["severity_ok"] = severity in case["expected_severity"]
+    out["plan"] = state.get("specialists_planned") or []
+    out["plan_ok"] = sorted(out["plan"]) == sorted(case["expected_specialists"])
+
+    expected_signals: dict[str, list[str]] = case.get("expected_signals") or {}
+    specialists: dict[str, Any] = {}
+    for name, f in findings.items():
+        wanted = [step["name"] for step in SPECS[name].demo_script(event)]
+        called = {t["name"] for t in f.get("tool_calls") or []}
+        text = _text(f).lower().replace("_", " ")
+        strong = f["status"] == "ok" and f["confidence"] >= SIGNAL_CONFIDENCE
+        row: dict[str, Any] = {
+            "status": f["status"],
+            "confidence": f["confidence"],
+            "tools_called": sorted(called),
+            "tool_args": [{"name": t["name"], "args": t.get("args") or {}} for t in f.get("tool_calls") or []],
+            "all_tools_called": set(wanted) <= called,
+            "no_tools_called": not called,
+            "ungrounded_ids": ungrounded_identifiers(f, event),
+            "hypothesis": f["hypothesis"],
+        }
+        if name in expected_signals:
+            keywords = [k.lower() for k in expected_signals[name]]
+            row["signal_expected"] = keywords
+            row["signal_found"] = strong and any(k in text for k in keywords)
+        else:
+            row["false_alarm"] = strong
+        specialists[name] = row
+    out["specialists"] = specialists
+
+    refs = {r.get("doc_id") for r in state.get("sop_results") or []}
+    out["sop_ids"] = sorted(str(r) for r in refs if r)
+    out["sop_hit"] = bool(refs & set(case["expected_sop_ids"]))
+
+    if route == "action_required":
+        draft = state.get("ticket_draft") or {}
+        out["ticket_draft_complete"] = all(draft.get(k) for k in ("title", "description", "ticket_type", "priority"))
+        out["paused_for_review"] = nxt == ("human_review",)
+    return out
+
+
+def _rate(values: list[bool]) -> float | None:
+    return round(sum(values) / len(values), 4) if values else None
+
+
+def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    valid = [r for r in rows if "specialists" in r]
+    specs = [s for r in valid for s in r["specialists"].values()]
+    signal_rows = [s for s in specs if "signal_expected" in s]
+    quiet_rows = [s for s in specs if "false_alarm" in s]
+    action = [r for r in valid if r["route"] == "action_required"]
+    seconds = [r["seconds"] for r in rows]
+    return {
+        "cases": len(rows),
+        "valid_cases": len(valid),
+        "route_accuracy": _rate([r["route_ok"] for r in rows]),
+        "severity_in_band": _rate([r["severity_ok"] for r in valid]),
+        "plan_accuracy": _rate([r["plan_ok"] for r in valid]),
+        "sop_hit_rate": _rate([r["sop_hit"] for r in valid]),
+        "specialist_runs": len(specs),
+        "failed_findings": sum(s["status"] == "failed" for s in specs),
+        "all_tools_called_rate": _rate([s["all_tools_called"] for s in specs]),
+        "no_tool_call_runs": sum(s["no_tools_called"] for s in specs),
+        "signal_recall": _rate([s["signal_found"] for s in signal_rows]),
+        "signals_expected": len(signal_rows),
+        "false_alarm_rate": _rate([s["false_alarm"] for s in quiet_rows]),
+        "quiet_checks": len(quiet_rows),
+        "findings_with_ungrounded_ids": sum(bool(s["ungrounded_ids"]) for s in specs),
+        "ticket_draft_complete": _rate([r["ticket_draft_complete"] for r in action]),
+        "paused_for_review": _rate([r["paused_for_review"] for r in action]),
+        "tickets_created_without_approval": sum(r["tickets_in_db"] for r in rows),
+        "seconds_mean": round(mean(seconds), 2) if seconds else None,
+        "seconds_max": max(seconds) if seconds else None,
+    }
+
+
+def evaluate(mode: str, cases: list[dict[str, Any]]) -> dict[str, Any]:
+    """Run every case in `mode` and return {mode, model, summary, cases}. Configure first."""
+    from app.config import get_settings
+    from app.rag.index import build_sop_index
+    from app.services.llm import provider_name
+
+    get_settings.cache_clear()
+    build_sop_index(force=False)
+    rows = []
+    for case in cases:
+        event = _fresh_plant(case)
+        started = time.perf_counter()
+        state, nxt, tickets = _run_graph(event, bool(case.get("invalid")))
+        row = score_case(case, event, state, nxt, tickets, time.perf_counter() - started)
+        rows.append(row)
+        print(f"{case['case_id']:>6}  {row['route'] or '-':<16} {'ok' if row['route_ok'] else 'WRONG':<5} "
+              f"{row['seconds']:>6.1f}s", flush=True)
+    return {
+        "mode": mode,
+        "model": provider_name(),
+        "ran_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+        "summary": summarise(rows),
+        "cases": rows,
+    }
+
+
+METRIC_LABELS = [
+    ("cases", "Cases (valid + invalid)"),
+    ("route_accuracy", "Route accuracy"),
+    ("severity_in_band", "Severity in expected band"),
+    ("plan_accuracy", "Specialist plan correct"),
+    ("sop_hit_rate", "Expected SOP retrieved"),
+    ("specialist_runs", "Specialist runs"),
+    ("failed_findings", "Failed findings"),
+    ("all_tools_called_rate", "Specialist called all its tools"),
+    ("no_tool_call_runs", "Specialist called no tool"),
+    ("signal_recall", "Planted signal found"),
+    ("false_alarm_rate", "False alarm (signal where none planted)"),
+    ("findings_with_ungrounded_ids", "Findings naming an id no tool returned"),
+    ("ticket_draft_complete", "Ticket draft complete"),
+    ("paused_for_review", "Paused for human review"),
+    ("tickets_created_without_approval", "Tickets created without approval"),
+    ("seconds_mean", "Seconds per case (mean)"),
+    ("seconds_max", "Seconds per case (max)"),
+]
+
+
+def write_report() -> Path:
+    """Rewrite RESULTS.md from the result files present, one column per mode."""
+    results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS_DIR.glob("*.json"))]
+    head = "| Metric | " + " | ".join(f"{r['mode']} (`{r['model']}`)" for r in results) + " |"
+    lines = [
+        "# Evaluation results",
+        "",
+        "Written by `python evaluation/evaluate.py --mode demo|llm`; do not edit by hand.",
+        "Each mode is a separate run over the same labelled cases (`test_cases.json`).",
+        "SYNTHETIC DATA ONLY: these numbers describe the demo plant, not a real paint shop.",
+        "",
+        head,
+        "|---|" + "---|" * len(results),
+    ]
+    for key, label in METRIC_LABELS:
+        cells = []
+        for r in results:
+            value = r["summary"].get(key)
+            cells.append("—" if value is None else f"{value:.0%}" if isinstance(value, float) and key.endswith(
+                ("accuracy", "rate", "band", "complete", "review", "recall")) else str(value))
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    lines += ["", "Runs: " + "; ".join(f"{r['mode']} at {r['ran_at']}" for r in results), ""]
+    out = HERE / "RESULTS.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    return out
+
+
+def _llm_reachable() -> str | None:
+    import httpx
+
+    from app.config import get_settings
+
+    url = get_settings().llm_base_url.rstrip("/") + "/models"
+    try:
+        httpx.get(url, timeout=5).raise_for_status()
+    except Exception as exc:  # noqa: BLE001
+        return f"No model server at {url} ({type(exc).__name__}). Start vLLM first (see README)."
+    return None
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--mode", choices=["demo", "llm"], default="demo")
+    parser.add_argument("--only", nargs="*", help="Run only these case ids")
+    args = parser.parse_args()
+
+    _configure(args.mode)
+    if args.mode == "llm" and (problem := _llm_reachable()):
+        sys.exit(problem)
+    cases = load_cases()
+    if args.only:
+        cases = [c for c in cases if c["case_id"] in set(args.only)]
+    result = evaluate(args.mode, cases)
+    print(json.dumps(result["summary"], indent=2))
+    if args.only:
+        print("Partial run (--only): result files not written.")
+        return
+    RESULTS_DIR.mkdir(exist_ok=True)
+    out = RESULTS_DIR / f"{args.mode}.json"
+    out.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    print(f"Wrote {out.relative_to(ROOT)} and {write_report().relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

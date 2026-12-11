@@ -1,19 +1,30 @@
 flowchart TD
-    A["Synthetic inspection event / JSON fixture"] --> B["n8n Webhook"]
-    B --> C["Normalise payload"]
-    C --> D["FastAPI: POST /api/events"]
-    D --> E["LangGraph workflow"]
-    E --> F["Validate / deduplicate"]
-    F --> G["SQL: recent booth defects"]
-    G --> H["RAG: retrieve paint SOPs"]
-    H --> I["Analyse evidence"]
-    I --> J{"Deterministic route"}
-    J -->|"Monitor"| K["Record observation"]
-    J -->|"Action required"| L["Draft ticket"]
-    L --> M["Human review: interrupt"]
-    M -->|"Approved"| N["Create SQL ticket"]
-    M -->|"Rejected"| O["Record rejection"]
-    K --> P["Audit log"]
-    N --> P
-    O --> P
-    P --> Q["Streamlit review / status UI"]
+    EV["Synthetic inspection event"] --> WH["n8n: Event ingestion webhook"]
+    EV --> API["FastAPI: POST /api/events (202)"]
+    WH --> API
+    API --> RM["RunManager: graph run as an asyncio task"]
+    RM --> IN["intake: validate"]
+    IN -->|"invalid"| RI["record_invalid"]
+    IN -->|"valid"| TR["triage: SQL recurrence count"]
+    TR --> PL["plan_investigation"]
+    PL -->|"Send, in parallel"| ENV["environment agent: telemetry tools"]
+    PL -->|"Send"| EQ["equipment agent: maintenance, defect mix"]
+    PL -->|"Send"| PR["process agent: SOP RAG, material batch"]
+    ENV --> SY["synthesise: findings + deterministic severity"]
+    EQ --> SY
+    PR --> SY
+    SY --> RD{"route_decision: Python policy"}
+    RD -->|"monitor"| RO["record_observation"]
+    RD -->|"action_required"| DT["draft_ticket"]
+    DT --> HR["human_review: interrupt"]
+    HR -->|"revise"| DT
+    HR -->|"approved"| CT["create_ticket"]
+    HR -->|"rejected"| RJ["record_rejection"]
+    CT --> NO["notify: notification_outbox"]
+    RJ --> NO
+    DT -.->|"approval_needed"| NO
+    NO -.-> N8N["n8n: emails to Mailpit, escalation"]
+    RM -.->|"SSE steps"| UI["React control room: 2D/3D floor, live graph, review"]
+    ENV -.->|"DEMO_MODE=false"| LLM["vLLM: Qwen2.5-3B-Instruct AWQ"]
+    EQ -.-> LLM
+    PR -.-> LLM

@@ -1,0 +1,3719 @@
+{
+  "mode": "llm",
+  "model": "Qwen/Qwen2.5-3B-Instruct-AWQ",
+  "ran_at": "2026-12-11T18:42:47+00:00",
+  "summary": {
+    "cases": 40,
+    "valid_cases": 36,
+    "route_accuracy": 1.0,
+    "severity_in_band": 0.9444,
+    "plan_accuracy": 1.0,
+    "sop_hit_rate": 0.4722,
+    "specialist_runs": 87,
+    "failed_findings": 0,
+    "all_tools_called_rate": 0.8736,
+    "no_tool_call_runs": 11,
+    "signal_recall": 0.9259,
+    "signals_expected": 27,
+    "false_alarm_rate": 1.0,
+    "quiet_checks": 60,
+    "findings_with_ungrounded_ids": 0,
+    "ticket_draft_complete": 1.0,
+    "paused_for_review": 1.0,
+    "tickets_created_without_approval": 0,
+    "seconds_mean": 8.36,
+    "seconds_max": 21.53
+  },
+  "cases": [
+    {
+      "case_id": "P01",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 21.53,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increases in temperature, humidity, and filter dust particle count may contribute to the orange peel defect.",
+          "signal_expected": [
+            "humidity",
+            "airflow"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The high concentration of 'orange peel' defects may suggest issues with the spray nozzle's performance.",
+          "signal_expected": [
+            "nozzle",
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect may be caused by high humidity levels and reduced airflow, which can affect spray atomization and viscosity.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "P02",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.28,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The concentration of 'runs_sags' defects may be due to an underlying issue with the spray nozzle, which has not been cleaned recently.",
+          "signal_expected": [
+            "nozzle"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs sags may be caused by reduced airflow, leading to poor atomization and inconsistent spray patterns.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "P03",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 8.97,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage defects may be related to the spray nozzle, which has not been cleaned recently.",
+          "signal_expected": [
+            "nozzle"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC uneven coverage inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Nozzle fouling or tip wear may have caused the uneven coverage due to reduced spray atomization quality.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-004",
+        "SOP-PAINT-005"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "P04",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.95,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in humidity and decrease in temperature may be due to seasonal changes affecting the booth environment.",
+          "signal_expected": [
+            "humidity",
+            "airflow"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P05",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.88,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in booth temperature and humidity, along with decreased airflow and filter dp, may indicate environmental changes affecting the evaluation.",
+          "signal_expected": [
+            "humidity",
+            "airflow"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion defect may be due to recent cleaning of the spray nozzle, which could have introduced particles into the booth.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion may be caused by nozzle fouling due to prolonged use and lack of proper cleaning.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "P06",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 4.79,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by dust or debris entering the booth during operation.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by temperature fluctuations due to the recent increase in booth temperature.",
+          "signal_expected": [
+            "viscosity",
+            "batch"
+          ],
+          "signal_found": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P07",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 4.75,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent increase in fisheye craters could be due to a potential malfunction of the spray nozzle.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": false
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by temperature fluctuations due to the recent increase in booth temperature.",
+          "signal_expected": [
+            "viscosity",
+            "batch"
+          ],
+          "signal_found": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "P08",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 10.11,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting the booth environment.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The color mismatch may be caused by the material's viscosity being outside the synthetic demo band, potentially leading to inconsistent spray quality.",
+          "signal_expected": [
+            "viscosity",
+            "batch"
+          ],
+          "signal_found": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P09",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.59,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs sags defects may be due to worn-out spray nozzles, which could be causing inconsistent paint application.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs/sags may be caused by the material's viscosity being outside the synthetic demo band, potentially leading to inconsistent spray patterns.",
+          "signal_expected": [
+            "viscosity",
+            "batch"
+          ],
+          "signal_found": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "P10",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 10.98,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent increase in fisheye craters could be due to a temporary malfunction of the spray nozzle.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by reduced airflow or nozzle fouling due to the current material batch being outside the synthetic comfort band.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P11",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 4.75,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter DP may be due to ambient environmental factors affecting the booth.",
+          "signal_expected": [
+            "filter",
+            "pressure"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The high concentration of dust inclusion defects may be due to an overdue exhaust filter replacement.",
+          "signal_expected": [
+            "filter"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion defect might be caused by poor booth ventilation at high humidity levels, which could lead to dust particles being carried into the booth.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P12",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 9.99,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature and humidity may be due to minor fluctuations in environmental conditions.",
+          "signal_expected": [
+            "filter",
+            "pressure"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The high concentration of dust inclusion defects may be due to an outdated or malfunctioning exhaust filter.",
+          "signal_expected": [
+            "filter"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-07"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-07"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion may be caused by poor booth environment conditions such as high humidity or reduced airflow, which can affect spray atomization.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "P13",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 4.7,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The overdue exhaust filter replacement may be causing fisheye craters due to poor ventilation.",
+          "signal_expected": [
+            "filter"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by the recent change in material batch, which could affect paint consistency and lead to defects.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P14",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 6.77,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting booth performance.",
+          "signal_expected": [
+            "filter",
+            "pressure"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The exhaust filter replacement may be causing the orange peel defects due to its age.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "Given the presence of orange peel defects and the batch 12345, it is possible that the current material batch may be causing issues due to its formulation.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "P15",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 13.08,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in temperature and humidity may be due to ambient environmental changes affecting booth conditions.",
+          "signal_expected": [
+            "humidity",
+            "airflow"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The synthetic paint quality issues may be due to general booth wear and tear, which could be addressed by scheduled maintenance.",
+          "signal_expected": [
+            "nozzle"
+          ],
+          "signal_found": false
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-03"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect may be caused by reduced airflow, which affects the atomization quality of the synthetic paint.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "T01",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 6.38,
+      "severity": "low",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting the booth environment.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect may be related to recent cleaning of the spray nozzle, which could indicate poor surface preparation.",
+          "signal_expected": [
+            "nozzle"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The possible cause of the orange peel defect could be due to improper mixing of the synthetic paint batch in BOOTH-03.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "T02",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 12.29,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent cleaning and replacement of components may not have addressed the current fisheye craters issue, suggesting a possible ongoing defect.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by nozzle fouling due to prolonged use, leading to reduced atomization quality.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "T03",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 7.59,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight variations in temperature and humidity may be due to minor changes in environmental conditions during the evaluation event.",
+          "signal_expected": [
+            "filter",
+            "pressure"
+          ],
+          "signal_found": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The exhaust filter replacement may be causing an increase in dust inclusion defects.",
+          "signal_expected": [
+            "filter"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "Given the dust inclusion defect type, the possible cause could be contamination during the batch 456 production.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "H01",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 13.14,
+      "severity": "medium",
+      "severity_ok": false,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight decrease in temperature and humidity may be due to changes in environmental conditions near the booth.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent occurrence of orange peel defects may indicate a need for further inspection of the spray nozzle.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.9,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect may be caused by high humidity levels and reduced airflow, which affect the atomization quality of the synthetic paint.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "H02",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 10.28,
+      "severity": "low",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature, humidity, and airflow may be due to minor environmental fluctuations.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent cleaning of the spray nozzle and replacement of the exhaust filter may not be sufficient to address the recurring dust inclusion issues.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-02"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-02"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion may be caused by nozzle fouling or spray pattern drift due to prolonged use.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "H03",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 7.75,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent cleaning of the spray nozzle might have contributed to the occurrence of runs-sags defects, though this is speculative.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs/sags may be caused by reduced airflow due to high humidity, which is outside the synthetic comfort band.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "H04",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 9.72,
+      "severity": "critical",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be due to recent cleaning of the spray nozzle, which could have temporarily affected the spray pattern.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC uneven coverage inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be caused by nozzle fouling or tip wear due to partial blockage, as suggested by the SOPs.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-004",
+        "SOP-PAINT-005"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "H05",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 7.82,
+      "severity": "low",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs sags defects may be related to the recent cleaning of the spray nozzle, suggesting a temporary issue.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs/sags may be caused by reduced airflow, which can affect spray atomization quality.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "H06",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 9.35,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter differential pressure may be due to normal variations in environmental conditions.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-09"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-09"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "H07",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 6.94,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent cleaning of the spray nozzle and replacement of the exhaust filter may have temporarily reduced fisheye craters but do not address the ongoing issue.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by slight changes in booth temperature and humidity that could affect paint consistency.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "H08",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.7,
+      "severity": "medium",
+      "severity_ok": false,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be related to recent issues with the spray nozzle and exhaust filter, though this is speculative without further investigation.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-02"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC uneven coverage inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-02"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be caused by nozzle fouling or spray pattern drift due to prolonged use.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-004",
+        "SOP-PAINT-005"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "H09",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 10.11,
+      "severity": "critical",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature and humidity may be due to ambient conditions affecting the booth environment.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent maintenance of the spray nozzle and exhaust filter may not directly address the current dust inclusion defect, suggesting other factors could be at play.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion may be due to poor booth humidity and airflow, which could drift the spray pattern and cause inconsistencies.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "H10",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 8.66,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter differential pressure may be due to normal variations in environmental conditions.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent orange peel defect could be related to the HVAC calibration, which may affect booth temperature and humidity.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect might be caused by recent changes in the synthetic paint batch, which could affect its consistency and texture.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "H11",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 8.59,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in temperature and humidity may be contributing to color mismatch issues.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The color mismatch may be due to reduced airflow affecting the atomization quality of the synthetic paint.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "H12",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 11.93,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in temperature and humidity may be due to recent changes in booth ventilation or ambient conditions.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The recent cleaning of the spray nozzle might be contributing to the occurrence of orange peel defects, though this is speculative.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The orange peel defect may be caused by reduced airflow and increased humidity, which are outside the synthetic comfort band.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "R01",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 8.71,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs sags defects may be related to the recent lack of maintenance on the spray nozzle.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The runs/sags may be caused by reduced airflow, which can affect spray atomization quality.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": true,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "R02",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 5.53,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in temperature and humidity may be due to recent environmental changes, possibly unrelated to the booth's operation.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The frequent occurrence of orange peel defects may be due to clogged or worn-out spray nozzles.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The high humidity level may be contributing to the orange peel defect observed in the paint.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false
+    },
+    {
+      "case_id": "R03",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 9.52,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.5,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be caused by worn-out spray nozzles, which could explain the recent cleaning but does not address the recurring nature of the issue.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC uneven coverage inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The uneven coverage may be due to partial nozzle blockage or incorrect spray distance, leading to inconsistent spray patterns.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-004",
+        "SOP-PAINT-005"
+      ],
+      "sop_hit": true
+    },
+    {
+      "case_id": "R04",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 8.79,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight variations in temperature and humidity may be due to minor fluctuations in environmental conditions.",
+          "false_alarm": true
+        },
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 24
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 1
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The high concentration of dust inclusion defects may indicate a persistent issue with booth cleanliness.",
+          "signal_expected": [
+            "defects"
+          ],
+          "signal_found": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [],
+          "tool_args": [],
+          "all_tools_called": false,
+          "no_tools_called": true,
+          "ungrounded_ids": [],
+          "hypothesis": "The dust inclusion defect might be caused by poor ventilation conditions due to the high airflow measured in the booth.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [],
+      "sop_hit": false,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "R05",
+      "expected_route": "monitor",
+      "route": "monitor",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 13.2,
+      "severity": "medium",
+      "severity_ok": true,
+      "plan": [
+        "equipment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "equipment": {
+          "status": "ok",
+          "confidence": 0.7,
+          "tools_called": [
+            "get_booth_defect_mix",
+            "get_maintenance_history"
+          ],
+          "tool_args": [
+            {
+              "name": "get_maintenance_history",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_booth_defect_mix",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 24
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The concentration of fisheye craters may be due to recent HVAC calibration issues.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint defect"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "SYNTHETIC paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-04"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The fisheye craters may be caused by reduced airflow affecting the spray pattern, leading to inconsistent application.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false
+    },
+    {
+      "case_id": "R06",
+      "expected_route": "action_required",
+      "route": "action_required",
+      "route_ok": true,
+      "stopped_at": [
+        "human_review"
+      ],
+      "tickets_in_db": 0,
+      "seconds": 9.13,
+      "severity": "high",
+      "severity_ok": true,
+      "plan": [
+        "environment",
+        "process"
+      ],
+      "plan_ok": true,
+      "specialists": {
+        "environment": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_telemetry_baseline",
+            "get_telemetry_window"
+          ],
+          "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 6
+              }
+            },
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 48
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The slight increase in temperature and humidity may be due to ambient conditions affecting the booth environment.",
+          "false_alarm": true
+        },
+        "process": {
+          "status": "ok",
+          "confidence": 0.8,
+          "tools_called": [
+            "get_active_material_batch",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint inspection"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "synthetic paint quality"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
+          "false_alarm": true
+        }
+      },
+      "sop_ids": [
+        "SOP-PAINT-001",
+        "SOP-PAINT-002"
+      ],
+      "sop_hit": false,
+      "ticket_draft_complete": true,
+      "paused_for_review": true
+    },
+    {
+      "case_id": "I01",
+      "expected_route": "invalid",
+      "route": "invalid",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 0.01
+    },
+    {
+      "case_id": "I02",
+      "expected_route": "invalid",
+      "route": "invalid",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 0.01
+    },
+    {
+      "case_id": "I03",
+      "expected_route": "invalid",
+      "route": "invalid",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 0.01
+    },
+    {
+      "case_id": "I04",
+      "expected_route": "invalid",
+      "route": "invalid",
+      "route_ok": true,
+      "stopped_at": [],
+      "tickets_in_db": 0,
+      "seconds": 0.01
+    }
+  ]
+}

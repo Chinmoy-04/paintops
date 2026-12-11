@@ -1,322 +1,981 @@
-[
+{
+ "description": "Labelled SYNTHETIC cases for evaluation/evaluate.py. Times are minutes before the end of the seeded window (app/database/seed.py). expected_signals: specialist -> words a finding that found the planted signal should use; a planned specialist not listed should find nothing (confidence < 0.5).",
+ "cases": [
   {
-    "case_id": "TC-01",
-    "input_event": {
-      "event_id": "EV-TC-01",
-      "timestamp": "2026-10-30T12:00:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-10",
-      "body_id": "CAR-TC-01",
-      "defect_type": "dust_inclusion",
-      "model_confidence": 0.7,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 50.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "dust_inclusion",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-001"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P01",
+   "note": "Scenario booth03_orange_peel: drift, overdue nozzle, 3 in the hour",
+   "booth_id": "BOOTH-03",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.94,
+   "minutes_before_end": 5,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "humidity",
+     "airflow"
+    ],
+    "equipment": [
+     "nozzle",
+     "defects"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
   },
   {
-    "case_id": "TC-02",
-    "input_event": {
-      "event_id": "EV-TC-02",
-      "timestamp": "2026-10-30T12:10:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-11",
-      "body_id": "CAR-TC-02",
-      "defect_type": "orange_peel",
-      "model_confidence": 0.94,
-      "telemetry": {"booth_temperature_c": 24.5, "humidity_pct": 72.0, "airflow_m_s": 1.7},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 2,
-    "expected_defect_category": "orange_peel",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-002"],
-    "expected_severity_band": ["medium", "high", "critical"]
+   "case_id": "P02",
+   "note": "Overdue nozzle relates to runs; environment not planned for runs",
+   "booth_id": "BOOTH-03",
+   "defect_type": "runs_sags",
+   "model_confidence": 0.8,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low",
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "nozzle"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-004",
+    "SOP-PAINT-001",
+    "SOP-PAINT-006"
+   ]
   },
   {
-    "case_id": "TC-03",
-    "input_event": {
-      "event_id": "EV-TC-03",
-      "timestamp": "2026-10-30T12:20:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-12",
-      "body_id": "CAR-TC-03",
-      "defect_type": "runs_sags",
-      "model_confidence": 0.97,
-      "telemetry": {"booth_temperature_c": 21.5, "humidity_pct": 45.0, "airflow_m_s": 1.6},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "runs_sags",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-004"],
-    "expected_severity_band": ["high", "critical"]
+   "case_id": "P03",
+   "note": "Overdue nozzle, one event",
+   "booth_id": "BOOTH-03",
+   "defect_type": "uneven_coverage",
+   "model_confidence": 0.9,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "nozzle"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-005",
+    "SOP-PAINT-004"
+   ]
   },
   {
-    "case_id": "TC-04",
-    "input_event": {
-      "event_id": "EV-TC-04",
-      "timestamp": "2026-10-30T12:30:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-13",
-      "body_id": "CAR-TC-04",
-      "defect_type": "uneven_coverage",
-      "model_confidence": 0.65,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 52.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "uneven_coverage",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-005"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P04",
+   "note": "Drift found; a strong finding lifts low to medium",
+   "booth_id": "BOOTH-03",
+   "defect_type": "color_mismatch",
+   "model_confidence": 0.7,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "humidity",
+     "airflow"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-008"
+   ]
   },
   {
-    "case_id": "TC-05",
-    "input_event": {
-      "event_id": "EV-TC-05",
-      "timestamp": "2026-10-30T12:40:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-14",
-      "body_id": "CAR-TC-05",
-      "defect_type": "dust_inclusion",
-      "model_confidence": 0.98,
-      "telemetry": {"booth_temperature_c": 25.0, "humidity_pct": 75.0, "airflow_m_s": 1.5},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "dust_inclusion",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-001", "SOP-PAINT-003"],
-    "expected_severity_band": ["high", "critical"]
+   "case_id": "P05",
+   "note": "Drift found; filter and HVAC are in date",
+   "booth_id": "BOOTH-03",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.85,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "humidity",
+     "airflow"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
   },
   {
-    "case_id": "TC-06",
-    "input_event": {
-      "event_id": "EV-TC-06",
-      "timestamp": "2026-10-30T12:50:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-15",
-      "body_id": "CAR-TC-06",
-      "defect_type": "orange_peel",
-      "model_confidence": 0.72,
-      "telemetry": {"booth_temperature_c": 23.5, "humidity_pct": 58.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 1,
-    "expected_defect_category": "orange_peel",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-002"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P06",
+   "note": "Scenario line02_fisheye: low-viscosity batch 6 h old, 3 fisheyes in 24 h",
+   "booth_id": "BOOTH-05",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.92,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ],
+    "process": [
+     "viscosity",
+     "batch"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
   },
   {
-    "case_id": "TC-07",
-    "input_event": {
-      "event_id": "EV-TC-07",
-      "timestamp": "2026-10-30T13:00:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-16",
-      "body_id": "CAR-TC-07",
-      "defect_type": "runs_sags",
-      "model_confidence": 0.8,
-      "telemetry": {"booth_temperature_c": 22.0, "humidity_pct": 48.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 2,
-    "expected_defect_category": "runs_sags",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-004"],
-    "expected_severity_band": ["medium", "high"]
+   "case_id": "P07",
+   "note": "Same, confidence 0.97 makes it high",
+   "booth_id": "BOOTH-05",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.97,
+   "minutes_before_end": 5,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ],
+    "process": [
+     "viscosity",
+     "batch"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
   },
   {
-    "case_id": "TC-08",
-    "input_event": {
-      "event_id": "EV-TC-08",
-      "timestamp": "2026-10-30T13:10:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-17",
-      "body_id": "CAR-TC-08",
-      "defect_type": "uneven_coverage",
-      "model_confidence": 0.98,
-      "telemetry": {"booth_temperature_c": 26.0, "humidity_pct": 40.0, "airflow_m_s": 1.4},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "uneven_coverage",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-005"],
-    "expected_severity_band": ["high", "critical"]
+   "case_id": "P08",
+   "note": "Batch signal lifts low to medium",
+   "booth_id": "BOOTH-05",
+   "defect_type": "color_mismatch",
+   "model_confidence": 0.8,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "process"
+   ],
+   "expected_signals": {
+    "process": [
+     "viscosity",
+     "batch"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-008"
+   ]
   },
   {
-    "case_id": "TC-09",
-    "input_event": {
-      "event_id": "EV-TC-09",
-      "timestamp": "2026-10-30T13:20:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-18",
-      "body_id": "CAR-TC-09",
-      "defect_type": "dust_inclusion",
-      "model_confidence": 0.6,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 55.0, "airflow_m_s": 2.1},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "dust_inclusion",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-001"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P09",
+   "note": "Batch signal; no runs history",
+   "booth_id": "BOOTH-05",
+   "defect_type": "runs_sags",
+   "model_confidence": 0.88,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "process": [
+     "viscosity",
+     "batch"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-004",
+    "SOP-PAINT-001",
+    "SOP-PAINT-006"
+   ]
   },
   {
-    "case_id": "TC-10",
-    "input_event": {
-      "event_id": "EV-TC-10",
-      "timestamp": "2026-10-30T13:30:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-19",
-      "body_id": "CAR-TC-10",
-      "defect_type": "orange_peel",
-      "model_confidence": 0.91,
-      "telemetry": {"booth_temperature_c": 24.0, "humidity_pct": 70.0, "airflow_m_s": 1.7},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "orange_peel",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-002", "SOP-PAINT-003"],
-    "expected_severity_band": ["medium", "high"]
+   "case_id": "P10",
+   "note": "Same line as the new batch, but BOOTH-04 is primer: no batch signal",
+   "booth_id": "BOOTH-04",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.9,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
   },
   {
-    "case_id": "TC-11",
-    "input_event": {
-      "event_id": "EV-TC-11",
-      "timestamp": "2026-10-30T13:40:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-20",
-      "body_id": "CAR-TC-11",
-      "defect_type": "runs_sags",
-      "model_confidence": 0.55,
-      "telemetry": {"booth_temperature_c": 22.0, "humidity_pct": 50.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "runs_sags",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-004"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P11",
+   "note": "Scenario booth07_dust: filter overdue, pressure climbing",
+   "booth_id": "BOOTH-07",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.9,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "filter",
+     "pressure"
+    ],
+    "equipment": [
+     "filter"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
   },
   {
-    "case_id": "TC-12",
-    "input_event": {
-      "event_id": "EV-TC-12",
-      "timestamp": "2026-10-30T13:50:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-21",
-      "body_id": "CAR-TC-12",
-      "defect_type": "uneven_coverage",
-      "model_confidence": 0.85,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 51.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 2,
-    "expected_defect_category": "uneven_coverage",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-005"],
-    "expected_severity_band": ["medium", "high"]
+   "case_id": "P12",
+   "note": "Same, 0.96 dust is high by policy",
+   "booth_id": "BOOTH-07",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.96,
+   "minutes_before_end": 5,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "filter",
+     "pressure"
+    ],
+    "equipment": [
+     "filter"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
   },
   {
-    "case_id": "TC-13",
-    "input_event": {
-      "event_id": "EV-TC-13",
-      "timestamp": "2026-10-30T14:00:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-22",
-      "body_id": "CAR-TC-13",
-      "defect_type": "dust_inclusion",
-      "model_confidence": 0.88,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 54.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 1,
-    "expected_defect_category": "dust_inclusion",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-001"],
-    "expected_severity_band": ["medium", "high"]
+   "case_id": "P13",
+   "note": "Overdue filter relates to fisheye",
+   "booth_id": "BOOTH-07",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.85,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "filter"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
   },
   {
-    "case_id": "TC-14",
-    "input_event": {
-      "event_id": "EV-TC-14",
-      "timestamp": "2026-10-30T14:10:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-23",
-      "body_id": "CAR-TC-14",
-      "defect_type": "orange_peel",
-      "model_confidence": 0.93,
-      "telemetry": {"booth_temperature_c": 24.2, "humidity_pct": 71.0, "airflow_m_s": 1.75},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 2,
-    "expected_defect_category": "orange_peel",
-    "expected_route": "action_required",
-    "expected_sop_ids": ["SOP-PAINT-002"],
-    "expected_severity_band": ["medium", "high", "critical"]
+   "case_id": "P14",
+   "note": "Pressure drift; nozzle and HVAC in date",
+   "booth_id": "BOOTH-07",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.7,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low",
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "filter",
+     "pressure"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
   },
   {
-    "case_id": "TC-15",
-    "input_event": {
-      "event_id": "EV-TC-15",
-      "timestamp": "2026-10-30T14:20:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-01",
-      "booth_id": "BOOTH-24",
-      "body_id": "CAR-TC-15",
-      "defect_type": "runs_sags",
-      "model_confidence": 0.75,
-      "telemetry": {"booth_temperature_c": 22.5, "humidity_pct": 49.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "runs_sags",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-004", "SOP-PAINT-006"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "P15",
+   "note": "3 h before the end: drift half-way, no recurrence yet",
+   "booth_id": "BOOTH-03",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.94,
+   "minutes_before_end": 180,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "humidity",
+     "airflow"
+    ],
+    "equipment": [
+     "nozzle"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
   },
   {
-    "case_id": "TC-16",
-    "input_event": {
-      "event_id": "EV-TC-16",
-      "timestamp": "2026-10-30T14:30:00Z",
-      "plant_id": "PLANT-01",
-      "production_line": "PAINT-LINE-02",
-      "booth_id": "BOOTH-25",
-      "body_id": "CAR-TC-16",
-      "defect_type": "uneven_coverage",
-      "model_confidence": 0.7,
-      "telemetry": {"booth_temperature_c": 23.0, "humidity_pct": 50.0, "airflow_m_s": 2.0},
-      "source": "synthetic_cv_inspection"
-    },
-    "prior_same_booth_defect": 0,
-    "expected_defect_category": "uneven_coverage",
-    "expected_route": "monitor",
-    "expected_sop_ids": ["SOP-PAINT-005"],
-    "expected_severity_band": ["low", "medium"]
+   "case_id": "T01",
+   "note": "A day earlier: nozzle already overdue, no drift",
+   "booth_id": "BOOTH-03",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.8,
+   "minutes_before_end": 1440,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low",
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "nozzle"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
+  },
+  {
+   "case_id": "T02",
+   "note": "A day earlier: old batch in band, no fisheye cluster",
+   "booth_id": "BOOTH-05",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.9,
+   "minutes_before_end": 1440,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
+  },
+  {
+   "case_id": "T03",
+   "note": "A day earlier: filter overdue; the pressure ramp starts 36 h before the end, already ~40 Pa up",
+   "booth_id": "BOOTH-07",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.85,
+   "minutes_before_end": 1440,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "environment": [
+     "filter",
+     "pressure"
+    ],
+    "equipment": [
+     "filter"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
+  },
+  {
+   "case_id": "H01",
+   "note": "Healthy, low confidence",
+   "booth_id": "BOOTH-01",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.7,
+   "minutes_before_end": 30,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
+  },
+  {
+   "case_id": "H02",
+   "note": "Healthy, low confidence",
+   "booth_id": "BOOTH-02",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.6,
+   "minutes_before_end": 60,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
+  },
+  {
+   "case_id": "H03",
+   "note": "0.97 runs is high by policy",
+   "booth_id": "BOOTH-04",
+   "defect_type": "runs_sags",
+   "model_confidence": 0.97,
+   "minutes_before_end": 90,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-004",
+    "SOP-PAINT-001",
+    "SOP-PAINT-006"
+   ]
+  },
+  {
+   "case_id": "H04",
+   "note": "0.99 uneven is critical by policy",
+   "booth_id": "BOOTH-06",
+   "defect_type": "uneven_coverage",
+   "model_confidence": 0.99,
+   "minutes_before_end": 20,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-005",
+    "SOP-PAINT-004"
+   ]
+  },
+  {
+   "case_id": "H05",
+   "note": "Scenario booth08_minor",
+   "booth_id": "BOOTH-08",
+   "defect_type": "runs_sags",
+   "model_confidence": 0.65,
+   "minutes_before_end": 5,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-004",
+    "SOP-PAINT-001",
+    "SOP-PAINT-006"
+   ]
+  },
+  {
+   "case_id": "H06",
+   "note": "0.95 is high",
+   "booth_id": "BOOTH-09",
+   "defect_type": "color_mismatch",
+   "model_confidence": 0.95,
+   "minutes_before_end": 120,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-008"
+   ]
+  },
+  {
+   "case_id": "H07",
+   "note": "0.86 is medium",
+   "booth_id": "BOOTH-01",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.86,
+   "minutes_before_end": 200,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
+  },
+  {
+   "case_id": "H08",
+   "note": "Healthy",
+   "booth_id": "BOOTH-02",
+   "defect_type": "uneven_coverage",
+   "model_confidence": 0.75,
+   "minutes_before_end": 45,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-005",
+    "SOP-PAINT-004"
+   ]
+  },
+  {
+   "case_id": "H09",
+   "note": "0.98 dust is critical by policy",
+   "booth_id": "BOOTH-08",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.98,
+   "minutes_before_end": 10,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
+  },
+  {
+   "case_id": "H10",
+   "note": "0.88 is medium",
+   "booth_id": "BOOTH-09",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.88,
+   "minutes_before_end": 150,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
+  },
+  {
+   "case_id": "H11",
+   "note": "Seeded colour mismatch 10 min earlier: recurrence 2",
+   "booth_id": "BOOTH-06",
+   "defect_type": "color_mismatch",
+   "model_confidence": 0.78,
+   "minutes_before_end": 190,
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-008"
+   ]
+  },
+  {
+   "case_id": "H12",
+   "note": "0.95 is high",
+   "booth_id": "BOOTH-04",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.95,
+   "minutes_before_end": 300,
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
+  },
+  {
+   "case_id": "R01",
+   "note": "3 in the hour",
+   "booth_id": "BOOTH-01",
+   "defect_type": "runs_sags",
+   "model_confidence": 0.7,
+   "minutes_before_end": 30,
+   "prior_same_defect_minutes": [
+    10,
+    20
+   ],
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-004",
+    "SOP-PAINT-001",
+    "SOP-PAINT-006"
+   ]
+  },
+  {
+   "case_id": "R02",
+   "note": "2 in the hour: medium, still monitor; with a seeded background one, 3 in 24 h",
+   "booth_id": "BOOTH-02",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.7,
+   "minutes_before_end": 30,
+   "prior_same_defect_minutes": [
+    15
+   ],
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-002",
+    "SOP-PAINT-003"
+   ]
+  },
+  {
+   "case_id": "R03",
+   "note": "Earlier ones are outside the 60 min window, inside 24 h",
+   "booth_id": "BOOTH-08",
+   "defect_type": "uneven_coverage",
+   "model_confidence": 0.6,
+   "minutes_before_end": 60,
+   "prior_same_defect_minutes": [
+    70,
+    90
+   ],
+   "expected_route": "monitor",
+   "expected_severity": [
+    "low",
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-005",
+    "SOP-PAINT-004"
+   ]
+  },
+  {
+   "case_id": "R04",
+   "note": "5 in the hour",
+   "booth_id": "BOOTH-09",
+   "defect_type": "dust_inclusion",
+   "model_confidence": 0.65,
+   "minutes_before_end": 60,
+   "prior_same_defect_minutes": [
+    5,
+    10,
+    15,
+    20
+   ],
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {
+    "equipment": [
+     "defects"
+    ]
+   },
+   "expected_sop_ids": [
+    "SOP-PAINT-001",
+    "SOP-PAINT-003",
+    "SOP-PAINT-009"
+   ]
+  },
+  {
+   "case_id": "R05",
+   "note": "Prior just outside the window",
+   "booth_id": "BOOTH-04",
+   "defect_type": "fisheye_craters",
+   "model_confidence": 0.9,
+   "minutes_before_end": 30,
+   "prior_same_defect_minutes": [
+    61
+   ],
+   "expected_route": "monitor",
+   "expected_severity": [
+    "medium"
+   ],
+   "expected_specialists": [
+    "equipment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-007"
+   ]
+  },
+  {
+   "case_id": "R06",
+   "note": "3 in the hour; equipment not planned for colour",
+   "booth_id": "BOOTH-06",
+   "defect_type": "color_mismatch",
+   "model_confidence": 0.7,
+   "minutes_before_end": 300,
+   "prior_same_defect_minutes": [
+    30,
+    50
+   ],
+   "expected_route": "action_required",
+   "expected_severity": [
+    "high",
+    "critical"
+   ],
+   "expected_specialists": [
+    "environment",
+    "process"
+   ],
+   "expected_signals": {},
+   "expected_sop_ids": [
+    "SOP-PAINT-008"
+   ]
+  },
+  {
+   "case_id": "I01",
+   "note": "Unsupported defect type",
+   "booth_id": "BOOTH-01",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.9,
+   "minutes_before_end": 30,
+   "invalid": true,
+   "event_overrides": {
+    "defect_type": "scratch"
+   },
+   "expected_route": "invalid"
+  },
+  {
+   "case_id": "I02",
+   "note": "Confidence above 1",
+   "booth_id": "BOOTH-01",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.9,
+   "minutes_before_end": 30,
+   "invalid": true,
+   "event_overrides": {
+    "model_confidence": 1.4
+   },
+   "expected_route": "invalid"
+  },
+  {
+   "case_id": "I03",
+   "note": "Empty booth id",
+   "booth_id": "BOOTH-01",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.9,
+   "minutes_before_end": 30,
+   "invalid": true,
+   "event_overrides": {
+    "booth_id": ""
+   },
+   "expected_route": "invalid"
+  },
+  {
+   "case_id": "I04",
+   "note": "Unreadable timestamp",
+   "booth_id": "BOOTH-01",
+   "defect_type": "orange_peel",
+   "model_confidence": 0.9,
+   "minutes_before_end": 30,
+   "invalid": true,
+   "event_overrides": {
+    "timestamp": "not-a-time"
+   },
+   "expected_route": "invalid"
   }
-]
+ ]
+}
