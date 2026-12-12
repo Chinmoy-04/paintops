@@ -7,12 +7,13 @@ records always match what the graph has done.
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from langchain_core.runnables import RunnableConfig
+from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.errors import GraphBubbleUp
 from langgraph.types import interrupt
 
@@ -153,6 +154,27 @@ def plan_investigation(state: PaintOpsState) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
+def _finish_specialist(name: str, state: SpecialistInput, finding: dict[str, Any]) -> dict[str, Any]:
+    """Audit-log a specialist's finding and hand it to the parent graph."""
+    _record(
+        state.get("investigation_id"),
+        f"{name}_agent",
+        "specialist_finished",
+        {
+            "status": finding["status"],
+            "confidence": finding["confidence"],
+            "tool_calls": [t["name"] for t in finding.get("tool_calls") or []],
+            "error": finding.get("error"),
+        },
+    )
+    return {"findings": [finding]}
+
+
+def _failed(name: str, exc: Exception) -> dict[str, Any]:
+    logger.exception("%s specialist failed", name)
+    return Finding.failed(name, f"{type(exc).__name__}: {exc}", provider_name()).model_dump(mode="json")  # type: ignore[arg-type]
+
+
 def make_specialist_node(name: str) -> Callable[[SpecialistInput, RunnableConfig], dict[str, Any]]:
     """Wrap a specialist subgraph so that its failure becomes a `failed` Finding.
 
@@ -170,24 +192,36 @@ def make_specialist_node(name: str) -> Callable[[SpecialistInput, RunnableConfig
         except GraphBubbleUp:
             raise  # interrupts and other control flow must reach the parent
         except Exception as exc:  # noqa: BLE001
-            logger.exception("%s specialist failed", name)
-            finding = Finding.failed(name, f"{type(exc).__name__}: {exc}", provider_name()).model_dump(mode="json")  # type: ignore[arg-type]
-
-        _record(
-            state.get("investigation_id"),
-            f"{name}_agent",
-            "specialist_finished",
-            {
-                "status": finding["status"],
-                "confidence": finding["confidence"],
-                "tool_calls": [t["name"] for t in finding.get("tool_calls") or []],
-                "error": finding.get("error"),
-            },
-        )
-        return {"findings": [finding]}
+            finding = _failed(name, exc)
+        return _finish_specialist(name, state, finding)
 
     run_specialist.__name__ = f"{name}_agent"
     return run_specialist
+
+
+def make_remote_specialist_node(
+    name: str, investigate: Callable[[SpecialistInput], Awaitable[dict[str, Any]]]
+) -> RunnableLambda:
+    """A specialist that runs elsewhere (Phase 7A: over A2A), with the same failure handling.
+
+    `investigate` is async. Under `astream` (the API) the node runs it on the event loop;
+    under plain `invoke` (tests, the evaluation) the sync half runs it with asyncio.run,
+    which is safe because LangGraph runs sync nodes outside any event loop.
+    """
+
+    async def arun(state: SpecialistInput, config: RunnableConfig) -> dict[str, Any]:
+        try:
+            finding = await investigate(state)
+        except GraphBubbleUp:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            finding = _failed(name, exc)
+        return _finish_specialist(name, state, finding)
+
+    def run(state: SpecialistInput, config: RunnableConfig) -> dict[str, Any]:
+        return asyncio.run(arun(state, config))
+
+    return RunnableLambda(run, afunc=arun, name=f"{name}_agent")
 
 
 def synthesise(state: PaintOpsState) -> dict[str, Any]:

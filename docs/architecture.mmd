@@ -26,5 +26,8 @@ flowchart TD
     NO -.-> N8N["n8n: emails to Mailpit, escalation"]
     RM -.->|"SSE steps"| UI["React control room: 2D/3D floor, live graph, review"]
     ENV -.->|"DEMO_MODE=false"| LLM["vLLM: Qwen2.5-3B-Instruct AWQ"]
+    EQ -.->|"EQUIPMENT_MODE=a2a: A2A"| MAF["equipment-agent: Microsoft Agent Framework"]
+    MAF -.->|"X-PaintOps-Key: maintenance, defect mix"| API
     EQ -.-> LLM
+    MAF -.-> LLM
     PR -.-> LLM

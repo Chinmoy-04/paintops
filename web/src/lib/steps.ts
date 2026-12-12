@@ -16,9 +16,12 @@ export function describeStep(s: Step): string {
     case "interrupt":
       return "Paused for human review"
     case "tool_call":
-      return `${who}: calls ${String(s.payload.tool)}`
+      return `${who}: calls ${String(s.payload.tool)}${s.payload.via === "a2a" ? " (remote agent, A2A)" : ""}`
     case "tool_result":
-      return `${who}: ${String(s.payload.tool)} ${s.payload.ok ? "returned" : "failed"} in ${String(s.payload.duration_ms)} ms`
+      // A remote agent's results arrive after its call returns, without per-tool timing.
+      return `${who}: ${String(s.payload.tool)} ${s.payload.ok ? "returned" : "failed"}${
+        s.payload.duration_ms == null ? (s.payload.via === "a2a" ? " (via A2A)" : "") : ` in ${String(s.payload.duration_ms)} ms`
+      }`
     case "node":
       return who ? `${who}: ${nodeLabel(s.node).toLowerCase()} step` : `${nodeLabel(s.node)} done`
     default:

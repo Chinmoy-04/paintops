@@ -50,3 +50,21 @@ def test_ungrounded_identifier_is_caught() -> None:
         "tool_calls": [{"name": "get_active_material_batch", "result": {"batch": {"batch_id": "BC-SILVER-455-L02-B"}}}],
     }
     assert ev.ungrounded_identifiers(finding, event) == ["BC-SILVER-455-L02-C"]
+
+
+def test_demo_scores_are_the_same_with_the_equipment_agent_over_a2a(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, a2a_stack_url: str
+) -> None:
+    db = tmp_path / "eval.db"
+    monkeypatch.setattr(ev, "EVAL_DB", db)
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db.as_posix()}")
+    monkeypatch.setenv("EQUIPMENT_A2A_URL", a2a_stack_url)
+    # The equipment specialist runs in all four: it finds a signal in P01, P06, R01 and none in H05.
+    cases = [c for c in ev.load_cases() if c["case_id"] in {"P01", "P06", "H05", "R01"}]
+
+    def summary(mode: str) -> dict:
+        monkeypatch.setenv("EQUIPMENT_MODE", mode)
+        s = dict(ev.evaluate("demo", cases)["summary"])
+        return {k: v for k, v in s.items() if not k.startswith("seconds")}
+
+    assert summary("a2a") == summary("local")

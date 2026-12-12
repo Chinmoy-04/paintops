@@ -308,7 +308,11 @@ METRIC_LABELS = [
 def write_report() -> Path:
     """Rewrite RESULTS.md from the result files present, one column per mode."""
     results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS_DIR.glob("*.json"))]
-    head = "| Metric | " + " | ".join(f"{r['mode']} (`{r['model']}`)" for r in results) + " |"
+    def column(r: dict[str, Any]) -> str:
+        via = ", equipment over A2A" if r.get("equipment_mode") == "a2a" else ""
+        return f"{r['mode']} (`{r['model']}`{via})"
+
+    head = "| Metric | " + " | ".join(column(r) for r in results) + " |"
     lines = [
         "# Evaluation results",
         "",
@@ -326,7 +330,7 @@ def write_report() -> Path:
             cells.append("—" if value is None else f"{value:.0%}" if isinstance(value, float) and key.endswith(
                 ("accuracy", "rate", "band", "complete", "review", "recall")) else str(value))
         lines.append(f"| {label} | " + " | ".join(cells) + " |")
-    lines += ["", "Runs: " + "; ".join(f"{r['mode']} at {r['ran_at']}" for r in results), ""]
+    lines += ["", "Runs: " + "; ".join(f"{column(r)} at {r['ran_at']}" for r in results), ""]
     out = HERE / "RESULTS.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     return out
@@ -357,7 +361,17 @@ def main() -> None:
     cases = load_cases()
     if args.only:
         cases = [c for c in cases if c["case_id"] in set(args.only)]
-    result = evaluate(args.mode, cases)
+    equipment_mode = os.environ.get("EQUIPMENT_MODE", "local")
+    if equipment_mode == "a2a":
+        # Phase 7A: the MAF equipment agent and the data endpoints it reads, in this
+        # process, so they follow the fresh database of every case.
+        from agents.equipment_maf.local_stack import local_a2a_stack
+
+        with local_a2a_stack():
+            result = evaluate(args.mode, cases)
+    else:
+        result = evaluate(args.mode, cases)
+    result["equipment_mode"] = equipment_mode
     print(json.dumps(result["summary"], indent=2))
     if args.only:
         print("Partial run (--only): result files not written.")

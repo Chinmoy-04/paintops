@@ -126,7 +126,12 @@ class RunManager:
                 ns = "|".join(namespace)
                 if stream_mode == "custom":
                     kind = str(chunk.get("type", "custom")) if isinstance(chunk, dict) else "custom"
-                    await self._emit(investigation_id, ns, _node_of(namespace), kind, to_jsonable(chunk))
+                    node = _node_of(namespace)
+                    if not ns and isinstance(chunk, dict) and chunk.get("specialist"):
+                        # A remote specialist (Phase 7A) emits from its parent-graph node,
+                        # not from a subgraph: file the step under that node.
+                        node = ns = f"{chunk['specialist']}_agent"
+                    await self._emit(investigation_id, ns, node, kind, to_jsonable(chunk))
                     continue
                 for node, update in chunk.items():
                     if node == "__interrupt__":

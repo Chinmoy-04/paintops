@@ -90,3 +90,22 @@ def sample_event_payload() -> dict:
         },
         "source": "synthetic_cv_inspection",
     }
+
+
+@pytest.fixture(scope="session")
+def a2a_stack_url() -> Generator[str, None, None]:
+    """The MAF equipment agent and the data endpoints, served in this process (Phase 7A)."""
+    from agents.equipment_maf.local_stack import local_a2a_stack
+
+    with local_a2a_stack() as url:
+        yield url
+
+
+@pytest.fixture(params=["local", "a2a"])
+def equipment_mode(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
+    """Run a graph test with the equipment specialist local, then over A2A."""
+    if request.param == "a2a":
+        monkeypatch.setenv("EQUIPMENT_A2A_URL", request.getfixturevalue("a2a_stack_url"))
+    monkeypatch.setenv("EQUIPMENT_MODE", request.param)
+    get_settings.cache_clear()
+    return request.param

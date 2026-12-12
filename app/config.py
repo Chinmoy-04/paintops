@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -39,6 +40,11 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.0
     openai_api_key: str | None = None
     google_api_key: str | None = None
+
+    # Phase 7A: where the equipment specialist runs. "local" is the LangGraph subgraph;
+    # "a2a" sends the event to the Microsoft Agent Framework service at EQUIPMENT_A2A_URL.
+    equipment_mode: Literal["local", "a2a"] = "local"
+    equipment_a2a_url: str = "http://localhost:8010"
 
     sop_dir: str = str(ROOT_DIR / "data" / "sops")
     chroma_dir: str = str(ROOT_DIR / "data" / "chroma")

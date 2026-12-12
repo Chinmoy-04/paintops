@@ -18,6 +18,9 @@ from app.database.session import get_session_factory
 from app.graph.builder import build_graph
 from app.schemas.event import InspectionEventCreate
 
+# Every path here runs with the equipment specialist local and over A2A (Phase 7A).
+pytestmark = pytest.mark.usefixtures("equipment_mode")
+
 
 def _seed_event(payload: dict, *, with_history: int = 0):
     session = get_session_factory()()

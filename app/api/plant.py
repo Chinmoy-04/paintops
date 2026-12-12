@@ -1,19 +1,22 @@
-"""Read-only plant views: graph structure, tickets, stats, booths."""
+"""Read-only plant views: graph structure, tickets, stats, booths, and the equipment tools' data."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.security import require_api_key
 from app.database.models import ActionTicket, InspectionEvent, Investigation, TelemetryReading
 from app.database.repository import list_booths, list_tickets
 from app.database.session import get_session
 from app.graph.builder import build_graph
 from app.graph.specialists import SPECS, specialist_graph
+from app.schemas.event import event_timestamp
 from app.services.run_manager import get_run_manager
+from app.tools import plant_context
 
 router = APIRouter(prefix="/api", tags=["plant"])
 
@@ -140,3 +143,37 @@ def get_booths(session: Session = Depends(get_session)) -> list[dict[str, Any]]:
             }
         )
     return out
+
+
+# The remote equipment agent (Phase 7A) calls these two instead of touching the database.
+# They return exactly what the local equipment tools return, as of the event's time.
+
+
+def _as_of(as_of: str):
+    try:
+        return event_timestamp({"timestamp": as_of})
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"as_of is not an ISO date-time: {as_of!r}") from exc
+
+
+@router.get("/booths/{booth_id}/maintenance", dependencies=[Depends(require_api_key)])
+def get_booth_maintenance(
+    booth_id: str,
+    as_of: str = Query(..., description="ISO date-time; only maintenance before it counts."),
+    limit: int = Query(default=10, ge=1, le=100),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Recent maintenance and components overdue against the demo interval (equipment tool)."""
+    return plant_context.maintenance_history(session, booth_id=booth_id, as_of=_as_of(as_of), limit=limit)
+
+
+@router.get("/booths/{booth_id}/defect-mix", dependencies=[Depends(require_api_key)])
+def get_booth_defect_mix(
+    booth_id: str,
+    as_of: str = Query(..., description="ISO date-time; the window ends here."),
+    # float, like the local tool's argument, so the result reads the same in both modes.
+    hours: float = Query(default=24, gt=0, le=24 * 30),
+    session: Session = Depends(get_session),
+) -> dict[str, Any]:
+    """Count of each defect type in the booth over the last `hours` (equipment tool)."""
+    return plant_context.booth_defect_mix(session, booth_id=booth_id, as_of=_as_of(as_of), hours=hours)
