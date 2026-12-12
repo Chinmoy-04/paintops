@@ -19,9 +19,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 5 | vLLM and real tool-calling agents | ✅ merged | [#13](https://github.com/Chinmoy-04/paintops/pull/13) |
 | 5A | Real 3D models (added 2026-12-09) | ✅ merged | [#15](https://github.com/Chinmoy-04/paintops/pull/15) |
 | 6 | n8n workflows | ✅ merged | [#17](https://github.com/Chinmoy-04/paintops/pull/17) |
-| 7 | v2 milestone: evaluation, docs, demo | ✅ PR open | branch `v2/07-polish`; tag `v2.0` after merge |
-| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ⏭ next | — |
-| 8–15 | See `MASTER_PLAN.md` | not started | — |
+| 7 | v2 milestone: evaluation, docs, demo | ✅ merged | [#18](https://github.com/Chinmoy-04/paintops/pull/18) · tag `v2.0` |
+| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ PR open | branch `v2/07a-a2a-equipment` |
+| 8 | Observability and continuous evaluation | ⏭ next | — |
+| 9–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -496,6 +497,8 @@ Decisions (within the plan, no new libraries or services):
 
 ## Phase 7 — v2 milestone: evaluation, docs, demo ✅
 
+Tag `v2.0` is on the merge commit `76ef960` (pushed 2026-12-12, at the start of the 7A chat).
+
 PR: branch `v2/07-polish` · no lab (none in the plan) · lesson `learn/07-evaluation.md`
 (local only) · tag `v2.0` on `main` after the merge (commands in "Next phase: start here")
 
@@ -553,6 +556,86 @@ Decisions (within the plan, no new libraries or services):
 - The false-alarm and SOP-query problems were measured and recorded, not fixed: fixing
   them changes the agents, which belongs to later phases (see known gaps).
 
+## Phase 7A — Equipment specialist on Microsoft Agent Framework, over A2A ✅
+
+Branch `v2/07a-a2a-equipment` · lab [`L7A`](learn/labs/07a-a2a-basics/README.md) (local
+only) · lesson [`learn/07a-a2a-equipment.md`](learn/07a-a2a-equipment.md) (local only)
+
+Built:
+- Lab L7A: an a2a-sdk 1.x server (agent card, executor, task with text and data
+  artifacts, a failed task) and a client that reads the card and sends messages. No
+  framework, no PaintOps code.
+- **`agents/equipment_maf/`** (new service, own image `paintops-equipment-agent`, 348 MB):
+  an MAF `Agent` with the equipment specialist's system prompt and its two tools. The tools
+  call two new read-only endpoints, `GET /api/booths/{id}/maintenance` and
+  `GET /api/booths/{id}/defect-mix` (`app/api/plant.py`, behind `X-PaintOps-Key`), which
+  return exactly what the local tools return. `as_of` reaches the tools as an MAF
+  function-invocation kwarg (allowlisted in the executor), not as a model argument. Served
+  with a2a-sdk Starlette routes; card at `/.well-known/agent-card.json`, `/health` for
+  Compose. `ToolLogExecutor` subclasses `A2AExecutor` and overrides `handle_events` (the
+  stock executor drops function calls and results) to send the tool log as JSON parts.
+  Demo mode uses `ScriptedChatClient`, a real MAF chat client that asks for the tools in
+  `equipment.demo_script()`'s order. Real model: `OpenAIChatCompletionClient` against
+  vLLM. The function loop is capped like the local one (4 model turns, tools in order).
+- **`app/graph/specialists/remote.py`**: builds the request (the local brief plus
+  metadata), sends it with a 30 s hard timeout, checks the task completed, validates the
+  log (allowed tools only, call/result pairs as `ToolCallRecord`, a call with no result
+  counts as not run), runs `equipment.assess()`, and re-emits `tool_call` / `tool_result`
+  stream events (`via: "a2a"`, no per-tool timing). Provider label `a2a:<provider>`.
+- **Switch:** `EQUIPMENT_MODE=local|a2a` and `EQUIPMENT_A2A_URL` in `app/config.py`;
+  `builder.py` registers the remote node as `equipment_agent`. `make_remote_specialist_node`
+  shares the existing failure handling (`_failed` and `_finish_specialist`, split out of
+  `make_specialist_node`).
+- **Compose:** `equipment-agent` service (no published port); the API gets
+  `EQUIPMENT_MODE=a2a` (default, overridable) and waits for the agent to be healthy.
+- `RunManager`: a top-level custom event naming a `specialist` is filed under
+  `<specialist>_agent`, so the remote steps land on the Equipment node in the UI. The UI
+  labels them "(remote agent, A2A)" and "returned (via A2A)".
+- `agents/equipment_maf/local_stack.py`: serves the agent and the data endpoints in this
+  process (threads, real HTTP) for the tests and the evaluation's a2a mode.
+- Evaluation: `EQUIPMENT_MODE=a2a python evaluation/evaluate.py --mode demo` runs with the
+  remote agent; results record `equipment_mode`, and `RESULTS.md` names it in the column
+  header. `results/demo-a2a.json` added. **All 40 cases score the same in both modes**
+  (every metric except seconds: 0.63 s vs 0.68 s per case).
+- README, `docs/architecture.mmd` and `.env.example` updated; CI installs
+  `agents/equipment_maf/requirements.txt`.
+
+Tests: 95 passing (66 before). The graph tests in `test_multi_agent.py` and
+`test_graph_approval.py` run in both modes (fixture `equipment_mode`), except the three
+that test local-subgraph internals (dispatch, model retry, round cap). New
+`tests/test_a2a_equipment.py` (16): prompt and demo order match the local specialist; the
+endpoints equal the local tools, need the key and refuse a bad date; the agent card is
+served; the whole equipment finding is equal across modes; agent down → `failed` finding
+and the run still decides; garbage HTTP reply → `failed`; slow agent → timeout `failed`;
+six invalid tool logs refused; skipped tool → "Not checked"; a call without a result →
+not run; live SSE steps under `equipment_agent`. Plus one evaluation test: four cases
+score the same in both modes. Checked by hand: the Docker stack (scenario → equipment
+finding `a2a:demo_scripted`, the four remote steps in the Equipment node panel); the MAF
+agent against vLLM (Qwen2.5-3B) on three events, 7–20 s each, sensible calls and findings.
+`npm run lint` and `npm run build` clean.
+
+Risks checked first (from the plan):
+- `agent-framework-a2a` is beta-only: pinned `1.0.0b261112`, with `agent-framework-core
+  1.27.0`, `agent-framework-openai 1.18.2` and `a2a-sdk 1.4.1` (no conflicts with the
+  API's dependencies).
+- MAF's OpenAI-compatible client works against vLLM (tool calls through the hermes parser).
+- a2a-sdk 1.x has protobuf types and plain Starlette routes; imports were taken from the
+  installed sources.
+
+Decisions (within the plan, no new libraries or services):
+- The tool log travels as JSON text parts (`media_type: application/json`), not A2A `data`
+  parts: those are protobuf Values, which turn every int into a float (`7` became `7.0`
+  and changed the finding's wording).
+- The remote node has a sync and an async half (`RunnableLambda`): async under `astream`
+  (the API), `asyncio.run` under `invoke` (tests, evaluation).
+- The data endpoint takes `hours` as a float, like the local tool, so results read the
+  same in both modes.
+- A separate API process can't follow the evaluation's per-case database, so the
+  evaluation and tests run the agent and the data endpoints in-process
+  (`local_a2a_stack`); Compose runs the real services.
+- `a2a-sdk` is an API dependency (`pyproject.toml`, client only); the agent's packages are
+  in its own `requirements.txt`, which the tests and CI also install.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -596,6 +679,10 @@ Decisions (within the plan, no new libraries or services):
 | Anyone who can open the UI can start demo scenarios (the proxy adds the key) | Phase 14 (public read-only demo mode) |
 | `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
 | The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
+| Remote tool steps arrive together after the A2A call returns, with no per-tool timing (the stock MAF executor does not stream function calls) | Phase 8 (tracing gives per-tool spans) |
+| The Workflows page still draws the equipment specialist's local subgraph in `a2a` mode | Ask if wanted |
+| The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
+| With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode | Phase 10 (dynamic planning) |
 
 ## Decisions and deviations
 
@@ -641,37 +728,35 @@ Decisions (within the plan, no new libraries or services):
 - Phase 6: no plan deviations. Details chosen in the phase (n8n 3.5.5 and its start-up
   order, the browser key proxy, the simulator off by default) are in the Phase 6 entry.
 - Phase 7: no plan deviations. Details chosen in the phase (graph state rather than the API, SQLite per case, the demo column as a wiring check, no score gate yet) are in the Phase 7 entry.
+- Phase 7A: no plan deviations. Details chosen in the phase (JSON text parts for the tool log, the sync/async node, the in-process stack for tests and the evaluation) are in the Phase 7A entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 7A, equipment specialist on Microsoft Agent Framework over A2A
+## Next phase: start here — Phase 8, observability and continuous evaluation
 
-- **First, tag v2.0** (once the `v2/07-polish` PR is merged; you run these, or ask the 7A
-  chat to). The tag goes on the merge commit on `main`:
-  ```bash
-  git checkout main
-  git pull
-  git log --oneline -1          # must be "Merge pull request … from Chinmoy-04/v2/07-polish"
-  git tag -a v2.0 -m "PaintOps v2.0: multi-agent graph, control room, Docker, vLLM, n8n, evaluation"
-  git push origin v2.0
-  ```
-  Check: `git ls-remote --tags origin v2.0` prints one line.
-- **Before starting:** check that `main` contains Phase 7 (the `v2/07-polish` PR) and that
-  its CI passed, then confirm the Phase 7A scope in one short message.
-- **Branch:** `v2/07a-a2a-equipment` from an up-to-date `main`.
-- **Lab first:** L7A A2A basics (`docs/learn/labs/07a-a2a-basics/`): an agent card, a tiny
-  A2A server and client, sending a message and reading the task result.
-- **Scope:** `MASTER_PLAN.md`, Phase 7A. Its "done when" includes "the evaluation suite
-  gives the same scores in both modes in demo mode": run
-  `evaluation/evaluate.py --mode demo` with `EQUIPMENT_MODE=local` and `a2a` and compare
-  `evaluation/results/demo.json` (rename one run's file first; `RESULTS.md` adds a column
-  per result file).
-- **Risks to check first** (from the plan): `agent-framework-a2a` is beta-only, so pin one
-  exact version; check that Microsoft Agent Framework's OpenAI-compatible client works
-  against vLLM; `a2a-sdk` 1.x differs from 0.x tutorials.
-- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop`; add
-  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH. Demo mode is the default.
-  Real model: `docker compose --profile gpu up -d vllm`, wait for
-  `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api`.
-  The LLM evaluation runs from the venv against `localhost:8001` (about 6 minutes).
-- **GPU memory:** vLLM holds about 5.7 GB while running; `docker compose stop vllm` after.
-- **After Phase 7A:** Phase 8 (observability and continuous evaluation).
+- **Before starting:** check that `main` contains Phase 7A (the `v2/07a-a2a-equipment` PR)
+  and that its CI passed, then confirm the Phase 8 scope in one short message.
+- **Branch:** `v3/08-observability` from an up-to-date `main`.
+- **Lab first:** L8 (`docs/learn/labs/08-…/`), as named in `MASTER_PLAN.md`.
+- **Scope:** `MASTER_PLAN.md`, Phase 8: self-hosted Langfuse in Compose with LangGraph
+  traced (one trace per investigation; spans per node, specialist, tool and model call),
+  `/metrics` with Prometheus and two Grafana dashboards, structured JSON logs with
+  `investigation_id` and trace id, the evaluation as a suite with an LLM judge (scores to
+  Langfuse), an Observability page in the UI. Done when one investigation can be followed
+  UI → trace → metrics → logs by id.
+- **Phase 7A things Phase 8 touches:** the equipment specialist can run in the
+  `equipment-agent` container (`EQUIPMENT_MODE=a2a`, the Compose default). Its trace has
+  to cover the A2A call; MAF emits OpenTelemetry spans of its own (`agent_framework`
+  telemetry), so check whether they can join the investigation's trace. The remote steps
+  currently have no per-tool timing (known gap). `/health` still does not check the
+  database (known gap assigned to Phase 8), and the n8n error workflow emails once per
+  failed run (alerting, Phase 8).
+- **Evaluation:** `evaluation/results/` now has `demo.json`, `demo-a2a.json` and
+  `llm.json`; `RESULTS.md` adds one column per file.
+- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start
+  `Docker Desktop.exe` if `docker info` fails); add `/d/Docker/DockerDesktop/resources/bin`
+  to Git Bash's PATH. Demo mode is the default. Real model:
+  `docker compose --profile gpu up -d vllm`, wait for `curl localhost:8001/v1/models`,
+  then `DEMO_MODE=false docker compose --profile gpu up -d api equipment-agent`.
+  `docker compose stop vllm` afterwards (it holds about 5.7 GB of GPU memory).
+- **Venv:** `pip install -e ".[dev]"` and `pip install -r agents/equipment_maf/requirements.txt`.
+- **After Phase 8:** Phase 9 (advanced RAG and a knowledge graph).
