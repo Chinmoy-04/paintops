@@ -1,0 +1,8 @@
+# Equipment agent service (Phase 7A). Exact pins: agent-framework-a2a is beta-only, and
+# a2a-sdk 1.x is not 0.x. Tests and the evaluation's a2a mode install this file too.
+agent-framework-core==1.27.0
+agent-framework-a2a==1.0.0b261112
+agent-framework-openai==1.18.2
+a2a-sdk[http-server]==1.4.1
+uvicorn[standard]==0.54.0
+httpx==0.28.1

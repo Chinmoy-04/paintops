@@ -19,7 +19,7 @@ from app.graph.routing import (
     route_from_state,
     validation_route,
 )
-from app.graph.specialists import SPECS
+from app.graph.specialists import SPECS, remote
 from app.graph.specialists.base import SpecialistInput
 from app.graph.state import PaintOpsState
 
@@ -45,7 +45,11 @@ def build_graph(checkpointer: Any | None = None):
     graph.add_node("triage", nodes.triage)
     graph.add_node("plan_investigation", nodes.plan_investigation)
     for name in SPECS:
-        graph.add_node(f"{name}_agent", nodes.make_specialist_node(name), input_schema=SpecialistInput)
+        node: Any = nodes.make_specialist_node(name)
+        if name == "equipment" and get_settings().equipment_mode == "a2a":
+            # Phase 7A: same node name, so routing, streaming and the UI are unchanged.
+            node = nodes.make_remote_specialist_node(name, remote.investigate_equipment)
+        graph.add_node(f"{name}_agent", node, input_schema=SpecialistInput)
     graph.add_node("synthesise", nodes.synthesise)
     graph.add_node("route_decision", nodes.route_decision)
     graph.add_node("draft_ticket", nodes.draft_ticket)

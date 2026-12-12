@@ -21,6 +21,10 @@ x-api-env: &api-env
   LLM_BASE_URL: ${LLM_BASE_URL:-http://vllm:8000/v1}
   LLM_MODEL: ${LLM_MODEL:-${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  # Phase 7A: the equipment specialist runs on the equipment-agent service, over A2A.
+  # EQUIPMENT_MODE=local docker compose up   puts it back in the API process.
+  EQUIPMENT_MODE: ${EQUIPMENT_MODE:-a2a}
+  EQUIPMENT_A2A_URL: http://equipment-agent:8010
 
 services:
   postgres:
@@ -64,6 +68,26 @@ services:
     depends_on:
       init:
         condition: service_completed_successfully
+      equipment-agent:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The equipment specialist on Microsoft Agent Framework, served over A2A
+  # (agents/equipment_maf/). It reads plant data only through the API, with the same key.
+  # No published port: only the API calls it. DEMO_MODE=false uses the vllm service.
+  equipment-agent:
+    build:
+      context: .
+      dockerfile: agents/equipment_maf/Dockerfile
+    image: paintops-equipment-agent
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-true}
+      PAINTOPS_API_BASE: http://api:8000
+      PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
+      EQUIPMENT_AGENT_PUBLIC_URL: http://equipment-agent:8010/
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://vllm:8000/v1}
+      LLM_MODEL: ${LLM_MODEL:-${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     restart: unless-stopped
 
   web:

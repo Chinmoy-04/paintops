@@ -24,7 +24,7 @@ flowchart TD
     IN -->|"valid"| TR["triage: SQL recurrence count"]
     TR --> PL["plan_investigation"]
     PL -->|"Send, in parallel"| ENV["environment agent"]
-    PL -->|"Send"| EQ["equipment agent"]
+    PL -->|"Send"| EQ["equipment agent (local, or over A2A on Microsoft Agent Framework)"]
     PL -->|"Send"| PR["process agent"]
     ENV --> SY["synthesise: findings + deterministic severity"]
     EQ --> SY
@@ -50,6 +50,7 @@ Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`
 `intake` → `triage` → `plan_investigation` → specialists in parallel → `synthesise` → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
 
 - **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOPs and checks the active material batch. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
+- **The equipment specialist can run elsewhere** (Phase 7A): `agents/equipment_maf/` is the same specialist built on Microsoft Agent Framework and served over the A2A protocol. With `EQUIPMENT_MODE=a2a` (the Compose default) the graph sends the event to it, gets back its tool log (which tools, which arguments, what PaintOps' read-only API returned), validates it, and writes the finding itself with the same rules as the local specialist. The remote agent's own words never become the finding. If it is down, slow (30 s limit) or answers nonsense, the finding is `failed` and the run goes on. `EQUIPMENT_MODE=local` puts it back in the API process; demo results are identical either way.
 - **The model** chooses the tool calls and writes each finding as JSON, validated with one repair attempt. In `DEMO_MODE` a scripted model plays back fixed tool calls and deterministic rules write the finding.
 - **Routing is deterministic Python** (`app/graph/routing.py`): action required when the same defect recurs at least `RECURRENCE_ACTION_THRESHOLD` times in the window, or severity is high/critical. Severity comes from the camera's confidence and recurrence; a finding can raise it from low to medium, never higher, so the model cannot push an event into a ticket.
 - **A person approves every ticket**: `human_review` is a LangGraph `interrupt()`; the run is checkpointed and resumes when the reviewer decides.
@@ -139,6 +140,7 @@ Read the LLM column, not the demo one: in demo mode the tool calls are scripted 
 cp .env.example .env
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install -r agents\equipment_maf\requirements.txt
 .\.venv\Scripts\python.exe scripts\seed_db.py
 .\.venv\Scripts\python.exe scripts\build_sop_index.py
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
@@ -167,6 +169,7 @@ docker compose up --build
 |---|---|---|
 | `web` | React control room, built and served by nginx | http://localhost:8080 |
 | `api` | FastAPI + LangGraph | http://localhost:8000/docs |
+| `equipment-agent` | The equipment specialist on Microsoft Agent Framework, over A2A; reads plant data only through the API | inside the network only |
 | `postgres` | Business data **and** LangGraph checkpoints | inside the network only |
 | `init` | One-shot: creates tables, seeds the synthetic plant, builds the SOP index | exits when done |
 | `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
@@ -185,7 +188,9 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 
 `DEMO_MODE=true` (the default) runs the specialists on a scripted model (`provider: demo_scripted`): no GPU and no keys. The real graph, tools, SQL, RAG, routing, checkpointing, and approval flow still execute.
 
-`DEMO_MODE=false` runs the specialists on a real model through any OpenAI-compatible server at `LLM_BASE_URL`: `docker compose --profile gpu up -d vllm` (Qwen2.5-3B-Instruct AWQ on an NVIDIA GPU), then `DEMO_MODE=false docker compose --profile gpu up -d api`. Without a GPU, point `LLM_BASE_URL` at Ollama's `/v1` and set `LLM_MODEL`. The model picks the tool calls and writes each finding as JSON, which is validated with one repair attempt; severity and routing stay deterministic.
+`EQUIPMENT_MODE=local docker compose up -d api` runs the equipment specialist inside the API again instead of on `equipment-agent`.
+
+`DEMO_MODE=false` runs the specialists (the remote equipment agent too) on a real model through any OpenAI-compatible server at `LLM_BASE_URL`: `docker compose --profile gpu up -d vllm` (Qwen2.5-3B-Instruct AWQ on an NVIDIA GPU), then `DEMO_MODE=false docker compose --profile gpu up -d api`. Without a GPU, point `LLM_BASE_URL` at Ollama's `/v1` and set `LLM_MODEL`. The model picks the tool calls and writes each finding as JSON, which is validated with one repair attempt; severity and routing stay deterministic.
 
 ### Example requests
 
@@ -212,6 +217,8 @@ curl -X POST http://localhost:5678/webhook/paintops-event ^
 ```bash
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
+# The same with the equipment specialist over A2A (agent and data endpoints start in-process):
+$env:EQUIPMENT_MODE="a2a"; .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
 .\.venv\Scripts\python.exe scripts\seed_db.py
 .\.venv\Scripts\python.exe scripts\build_sop_index.py
 .\.venv\Scripts\python.exe scripts\make_demo_gif.py
@@ -235,7 +242,7 @@ Reset local demo DBs (destructive):
 
 ## What comes next
 
-The plan continues after v2.0 with an equipment agent on Microsoft Agent Framework over A2A, observability, advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
+The plan continues with observability, advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
 
 ## Spec
 

@@ -116,6 +116,7 @@ def test_dispatch_specialists_sends_one_task_per_planned_specialist() -> None:
         ("color_mismatch", {"environment", "process"}),
     ],
 )
+@pytest.mark.usefixtures("equipment_mode")
 def test_fan_out_runs_only_the_mapped_specialists(
     sample_event_payload: dict, defect: str, expected: set[str]
 ) -> None:
@@ -129,6 +130,7 @@ def test_fan_out_runs_only_the_mapped_specialists(
     assert finished == {f"{name}_agent" for name in expected}
 
 
+@pytest.mark.usefixtures("equipment_mode")
 def test_specialists_find_the_planted_booth_03_pattern(sample_event_payload: dict) -> None:
     sample_event_payload.update(
         event_id="QC-PLANT-1",
@@ -158,6 +160,7 @@ def test_specialists_find_the_planted_booth_03_pattern(sample_event_payload: dic
         session.close()
 
 
+@pytest.mark.usefixtures("equipment_mode")
 def test_failed_specialist_does_not_block_the_investigation(
     sample_event_payload: dict, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -199,6 +202,7 @@ def test_agent_node_retries_a_flaky_model_call(
     assert calls["n"] > len(findings)  # at least one extra call: the retry
 
 
+@pytest.mark.usefixtures("equipment_mode")
 def test_revise_loop_is_capped_and_no_ticket_exists_before_approval(sample_event_payload: dict) -> None:
     sample_event_payload.update(event_id="QC-REV-1", model_confidence=0.94)
     graph, config, inv_id = _start(sample_event_payload, history=2)
@@ -247,6 +251,7 @@ def test_revise_loop_is_capped_and_no_ticket_exists_before_approval(sample_event
     assert ticket_count() == 1
 
 
+@pytest.mark.usefixtures("equipment_mode")
 def test_rejection_queues_a_rejection_notification(sample_event_payload: dict) -> None:
     sample_event_payload.update(event_id="QC-REJ-N", model_confidence=0.97, defect_type="runs_sags")
     graph, config, inv_id = _start(sample_event_payload)
@@ -263,6 +268,7 @@ def test_rejection_queues_a_rejection_notification(sample_event_payload: dict) -
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("equipment_mode")
 async def test_decision_replay_through_the_service_is_idempotent(sample_event_payload: dict) -> None:
     graph = build_graph(checkpointer=MemorySaver())
     manager = RunManager(graph_getter=lambda: graph)
