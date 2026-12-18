@@ -1,3 +1,10 @@
+---
+doc_id: SOP-PAINT-010
+doc_type: procedure
+defects: fisheye_craters, color_mismatch, runs_sags
+booth_types: all
+---
+
 # SOP-PAINT-010 — Material Batch Handling (Synthetic)
 
 **Document ID:** SOP-PAINT-010  

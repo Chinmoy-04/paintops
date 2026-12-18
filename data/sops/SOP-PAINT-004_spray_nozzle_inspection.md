@@ -1,3 +1,11 @@
+---
+doc_id: SOP-PAINT-004
+doc_type: procedure
+defects: orange_peel, uneven_coverage, runs_sags
+booth_types: all
+equipment: spray_nozzle
+---
+
 # SOP-PAINT-004 — Spray Nozzle Inspection (Synthetic)
 
 **Document ID:** SOP-PAINT-004  

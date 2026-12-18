@@ -30,7 +30,9 @@
    },
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -55,9 +57,9 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-004",
-    "SOP-PAINT-001",
-    "SOP-PAINT-006"
+    "SOP-PAINT-011",
+    "TSG-PAINT-004",
+    "INC-PAINT-005"
    ]
   },
   {
@@ -81,8 +83,9 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-005",
-    "SOP-PAINT-004"
+    "SOP-PAINT-013",
+    "TSG-PAINT-006",
+    "INC-PAINT-006"
    ]
   },
   {
@@ -107,7 +110,10 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-008"
+    "SOP-PAINT-008",
+    "TSG-PAINT-005",
+    "SOP-PAINT-023",
+    "INC-PAINT-004"
    ]
   },
   {
@@ -133,9 +139,12 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -163,7 +172,11 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -192,7 +205,11 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -217,7 +234,10 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-008"
+    "SOP-PAINT-008",
+    "TSG-PAINT-005",
+    "SOP-PAINT-023",
+    "INC-PAINT-004"
    ]
   },
   {
@@ -242,9 +262,9 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-004",
-    "SOP-PAINT-001",
-    "SOP-PAINT-006"
+    "SOP-PAINT-011",
+    "TSG-PAINT-004",
+    "INC-PAINT-005"
    ]
   },
   {
@@ -264,7 +284,11 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -293,9 +317,12 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -325,9 +352,12 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -351,7 +381,11 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -379,7 +413,9 @@
    },
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -409,7 +445,9 @@
    },
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -436,7 +474,9 @@
    },
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -456,7 +496,11 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -485,9 +529,12 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -509,7 +556,9 @@
    "expected_signals": {},
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -530,9 +579,12 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -553,9 +605,9 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-004",
-    "SOP-PAINT-001",
-    "SOP-PAINT-006"
+    "SOP-PAINT-011",
+    "TSG-PAINT-004",
+    "INC-PAINT-005"
    ]
   },
   {
@@ -576,8 +628,9 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-005",
-    "SOP-PAINT-004"
+    "SOP-PAINT-013",
+    "TSG-PAINT-006",
+    "INC-PAINT-006"
    ]
   },
   {
@@ -597,9 +650,9 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-004",
-    "SOP-PAINT-001",
-    "SOP-PAINT-006"
+    "SOP-PAINT-011",
+    "TSG-PAINT-004",
+    "INC-PAINT-005"
    ]
   },
   {
@@ -620,7 +673,10 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-008"
+    "SOP-PAINT-008",
+    "TSG-PAINT-005",
+    "SOP-PAINT-023",
+    "INC-PAINT-004"
    ]
   },
   {
@@ -640,7 +696,11 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -660,8 +720,9 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-005",
-    "SOP-PAINT-004"
+    "SOP-PAINT-013",
+    "TSG-PAINT-006",
+    "INC-PAINT-006"
    ]
   },
   {
@@ -683,9 +744,12 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -707,7 +771,9 @@
    "expected_signals": {},
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -727,7 +793,10 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-008"
+    "SOP-PAINT-008",
+    "TSG-PAINT-005",
+    "SOP-PAINT-023",
+    "INC-PAINT-004"
    ]
   },
   {
@@ -750,7 +819,9 @@
    "expected_signals": {},
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -779,9 +850,9 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-004",
-    "SOP-PAINT-001",
-    "SOP-PAINT-006"
+    "SOP-PAINT-011",
+    "TSG-PAINT-004",
+    "INC-PAINT-005"
    ]
   },
   {
@@ -810,7 +881,9 @@
    },
    "expected_sop_ids": [
     "SOP-PAINT-002",
-    "SOP-PAINT-003"
+    "TSG-PAINT-001",
+    "TSG-PAINT-007",
+    "INC-PAINT-001"
    ]
   },
   {
@@ -839,8 +912,9 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-005",
-    "SOP-PAINT-004"
+    "SOP-PAINT-013",
+    "TSG-PAINT-006",
+    "INC-PAINT-006"
    ]
   },
   {
@@ -872,9 +946,12 @@
     ]
    },
    "expected_sop_ids": [
-    "SOP-PAINT-001",
-    "SOP-PAINT-003",
-    "SOP-PAINT-009"
+    "SOP-PAINT-009",
+    "SOP-PAINT-012",
+    "TSG-PAINT-003",
+    "TSG-PAINT-008",
+    "INC-PAINT-003",
+    "INC-PAINT-008"
    ]
   },
   {
@@ -897,7 +974,11 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-007"
+    "SOP-PAINT-007",
+    "TSG-PAINT-002",
+    "SOP-PAINT-016",
+    "INC-PAINT-002",
+    "INC-PAINT-007"
    ]
   },
   {
@@ -922,7 +1003,10 @@
    ],
    "expected_signals": {},
    "expected_sop_ids": [
-    "SOP-PAINT-008"
+    "SOP-PAINT-008",
+    "TSG-PAINT-005",
+    "SOP-PAINT-023",
+    "INC-PAINT-004"
    ]
   },
   {

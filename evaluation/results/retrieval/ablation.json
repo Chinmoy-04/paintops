@@ -1,0 +1,4870 @@
+{
+  "ran_at": "2026-12-18T20:57:34+00:00",
+  "configs": [
+    {
+      "name": "1. vectors, raw query (Phases 1-8)",
+      "config": {
+        "vector": true,
+        "bm25": false,
+        "rewrite": false,
+        "filters": false,
+        "rerank": false,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.576,
+        "recall@5": 0.601,
+        "mrr": 0.606,
+        "citation_accuracy": 0.323,
+        "citation_accuracy_checked": 0.354,
+        "citations_removed": 18,
+        "citation_ceiling": 0.717,
+        "context_chars": 508,
+        "context_recall": 0.65,
+        "mrr_agent": 0.083,
+        "recall@3_agent": 0.042,
+        "mrr_question": 0.905,
+        "recall@3_question": 0.881
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.5,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-001",
+            "SOP-PAINT-005",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.5,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-013",
+            "INC-PAINT-003",
+            "SOP-PAINT-025"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 384,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "TSG-PAINT-008",
+            "INC-PAINT-003",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 472,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-020",
+            "SOP-PAINT-010",
+            "TSG-PAINT-004",
+            "SOP-PAINT-007",
+            "SOP-PAINT-017"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 455,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "INC-PAINT-007",
+            "SOP-PAINT-020",
+            "TSG-PAINT-002",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 761,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-005",
+            "SOP-PAINT-017",
+            "TSG-PAINT-007",
+            "SOP-PAINT-005",
+            "SOP-PAINT-024"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 496,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "TSG-PAINT-007",
+            "SOP-PAINT-013"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 794,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-024",
+            "TSG-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 790,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "TSG-PAINT-007",
+            "INC-PAINT-001",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 646,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "INC-PAINT-002",
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-006"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 576,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "SOP-PAINT-024",
+            "SOP-PAINT-022",
+            "SOP-PAINT-016",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 497,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-011",
+            "TSG-PAINT-004",
+            "SOP-PAINT-013",
+            "TSG-PAINT-007",
+            "INC-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 1,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 342,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-006",
+            "SOP-PAINT-018",
+            "SOP-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 234
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "INC-PAINT-003",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "SOP-PAINT-025"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 726,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-017",
+            "INC-PAINT-004",
+            "TSG-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 1,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 961,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 687,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-006",
+            "SOP-PAINT-011",
+            "SOP-PAINT-003",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 500,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-002",
+            "TSG-PAINT-002",
+            "INC-PAINT-007",
+            "SOP-PAINT-007",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 651,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-003",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "SOP-PAINT-012",
+            "TSG-PAINT-008"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.5,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 593,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-006",
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "INC-PAINT-005",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 514,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 392,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "SOP-PAINT-012",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003",
+            "TSG-PAINT-008"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 394,
+          "answer_in_context": false
+        }
+      ]
+    },
+    {
+      "name": "2. + BM25, rank fusion (hybrid)",
+      "config": {
+        "vector": true,
+        "bm25": true,
+        "rewrite": false,
+        "filters": false,
+        "rerank": false,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.571,
+        "recall@5": 0.616,
+        "mrr": 0.599,
+        "citation_accuracy": 0.323,
+        "citation_accuracy_checked": 0.343,
+        "citations_removed": 17,
+        "citation_ceiling": 0.717,
+        "context_chars": 478,
+        "context_recall": 0.65,
+        "mrr_agent": 0.089,
+        "recall@3_agent": 0.042,
+        "mrr_question": 0.89,
+        "recall@3_question": 0.873
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.25,
+          "rr": 0.2,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.25,
+          "rr": 0.2,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.5,
+          "rr": 0.3333333333333333,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.5,
+          "rr": 0.3333333333333333,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 409
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "SOP-PAINT-013"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 307,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-010",
+            "SOP-PAINT-020",
+            "SOP-PAINT-007",
+            "TSG-PAINT-004",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 453,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "SOP-PAINT-016",
+            "TSG-PAINT-002",
+            "SOP-PAINT-020",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 364,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "INC-PAINT-005",
+            "SOP-PAINT-005",
+            "SOP-PAINT-013",
+            "TSG-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 430,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-013",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 663,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "SOP-PAINT-019"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 402,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007",
+            "INC-PAINT-001",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 617,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "TSG-PAINT-002",
+            "INC-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-006"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 599,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "SOP-PAINT-016",
+            "TSG-PAINT-003",
+            "SOP-PAINT-024",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 473,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "INC-PAINT-005",
+            "SOP-PAINT-015",
+            "SOP-PAINT-013"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 410,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-006",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "SOP-PAINT-018",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 298
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-025"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 697,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-017",
+            "SOP-PAINT-023",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 1,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 961,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-010",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 788,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-006",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 515,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "INC-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-007",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 649,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "TSG-PAINT-008",
+            "SOP-PAINT-012",
+            "TSG-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.5,
+          "rr": 0.2,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 377,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-006",
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-024"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 563,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "SOP-PAINT-003",
+            "SOP-PAINT-022"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 423,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 409,
+          "answer_in_context": false
+        }
+      ]
+    },
+    {
+      "name": "3. + query rewriting",
+      "config": {
+        "vector": true,
+        "bm25": true,
+        "rewrite": true,
+        "filters": false,
+        "rerank": false,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.774,
+        "recall@5": 0.905,
+        "mrr": 0.886,
+        "citation_accuracy": 0.616,
+        "citation_accuracy_checked": 0.616,
+        "citations_removed": 0,
+        "citation_ceiling": 0.717,
+        "context_chars": 493,
+        "context_recall": 0.65,
+        "mrr_agent": 1.0,
+        "recall@3_agent": 0.642,
+        "mrr_question": 0.821,
+        "recall@3_question": 0.849
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "TSG-PAINT-007",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 461
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "SOP-PAINT-020",
+            "SOP-PAINT-024"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 0.75,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 391
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002",
+            "SOP-PAINT-021"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 413
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002",
+            "SOP-PAINT-021"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 413
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-004",
+            "SOP-PAINT-020",
+            "TSG-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 0.3333333333333333,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 487
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004",
+            "SOP-PAINT-020",
+            "INC-PAINT-005"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 439
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-005",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-005",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-023",
+            "TSG-PAINT-005"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 438
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-023",
+            "TSG-PAINT-005"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 438
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "SOP-PAINT-013"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 307,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-010",
+            "SOP-PAINT-020",
+            "SOP-PAINT-007",
+            "TSG-PAINT-004",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 453,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "SOP-PAINT-016",
+            "TSG-PAINT-002",
+            "SOP-PAINT-020",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 364,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "INC-PAINT-005",
+            "SOP-PAINT-005",
+            "SOP-PAINT-013",
+            "TSG-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 430,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-013",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 663,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "SOP-PAINT-019"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 402,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007",
+            "INC-PAINT-001",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 617,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "INC-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 578,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "SOP-PAINT-016",
+            "TSG-PAINT-003",
+            "SOP-PAINT-024",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 473,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "SOP-PAINT-017",
+            "SOP-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 628,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-006",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "SOP-PAINT-018",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 298
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "TSG-PAINT-008",
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 520,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "INC-PAINT-004",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 882,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 783,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-006",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 515,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 654,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "TSG-PAINT-008"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.5,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 468,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 563,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 413,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-012",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "rr": 0.25,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 420,
+          "answer_in_context": false
+        }
+      ]
+    },
+    {
+      "name": "4. + metadata filters",
+      "config": {
+        "vector": true,
+        "bm25": true,
+        "rewrite": true,
+        "filters": true,
+        "rerank": false,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.781,
+        "recall@5": 0.902,
+        "mrr": 0.886,
+        "citation_accuracy": 0.626,
+        "citation_accuracy_checked": 0.626,
+        "citations_removed": 0,
+        "citation_ceiling": 0.717,
+        "context_chars": 503,
+        "context_recall": 0.65,
+        "mrr_agent": 1.0,
+        "recall@3_agent": 0.662,
+        "mrr_question": 0.821,
+        "recall@3_question": 0.849
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "INC-PAINT-001",
+            "SOP-PAINT-002",
+            "TSG-PAINT-007",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 461
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "SOP-PAINT-020",
+            "SOP-PAINT-024"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 0.75,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 391
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002",
+            "SOP-PAINT-021"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 413
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002",
+            "SOP-PAINT-021"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 413
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "INC-PAINT-008"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.8333333333333334,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-004",
+            "SOP-PAINT-020",
+            "TSG-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 0.3333333333333333,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 487
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004",
+            "SOP-PAINT-020",
+            "INC-PAINT-005"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 439
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "TSG-PAINT-005"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 0.75,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 756
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-023",
+            "TSG-PAINT-005"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 438
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "INC-PAINT-001",
+            "SOP-PAINT-013"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 307,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-010",
+            "SOP-PAINT-020",
+            "SOP-PAINT-007",
+            "TSG-PAINT-004",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 453,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "SOP-PAINT-016",
+            "TSG-PAINT-002",
+            "SOP-PAINT-020",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 364,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "INC-PAINT-005",
+            "SOP-PAINT-005",
+            "SOP-PAINT-013",
+            "TSG-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 430,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-013",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 663,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "SOP-PAINT-019"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 402,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007",
+            "INC-PAINT-001",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 617,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "INC-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 578,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "SOP-PAINT-016",
+            "TSG-PAINT-003",
+            "SOP-PAINT-024",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 473,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "SOP-PAINT-017",
+            "SOP-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 628,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-006",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "SOP-PAINT-018",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 298
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "TSG-PAINT-008",
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 520,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "INC-PAINT-004",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 882,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 783,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-006",
+            "SOP-PAINT-001",
+            "SOP-PAINT-008",
+            "SOP-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 515,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 654,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "TSG-PAINT-008"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.5,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 468,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 563,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 413,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-012",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "rr": 0.25,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 420,
+          "answer_in_context": false
+        }
+      ]
+    },
+    {
+      "name": "5. + cross-encoder reranker",
+      "config": {
+        "vector": true,
+        "bm25": true,
+        "rewrite": true,
+        "filters": true,
+        "rerank": true,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.819,
+        "recall@5": 0.92,
+        "mrr": 0.947,
+        "citation_accuracy": 0.636,
+        "citation_accuracy_checked": 0.636,
+        "citations_removed": 0,
+        "citation_ceiling": 0.717,
+        "context_chars": 565,
+        "context_recall": 0.8,
+        "mrr_agent": 1.0,
+        "recall@3_agent": 0.642,
+        "mrr_question": 0.917,
+        "recall@3_question": 0.921
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "TSG-PAINT-007",
+            "SOP-PAINT-002",
+            "INC-PAINT-001"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 400
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.5,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 222
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 426
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 426
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 468
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-020",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 0.3333333333333333,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 487
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-020",
+            "INC-PAINT-005",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 527
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 0.75,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 756
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "INC-PAINT-004",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 757
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 322,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 484,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-020",
+            "TSG-PAINT-004",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011",
+            "SOP-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 392,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "INC-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 629,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "INC-PAINT-005",
+            "SOP-PAINT-013",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 433,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "TSG-PAINT-005",
+            "SOP-PAINT-019",
+            "TSG-PAINT-007",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 881,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 698,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 643,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 458,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "TSG-PAINT-003",
+            "SOP-PAINT-024",
+            "SOP-PAINT-022",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 492,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "SOP-PAINT-017",
+            "SOP-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 644,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "SOP-PAINT-006",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 418
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 756,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 882,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-019"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 895,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-001",
+            "SOP-PAINT-006",
+            "SOP-PAINT-011",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 515,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "INC-PAINT-002",
+            "SOP-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 649,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012",
+            "TSG-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.5,
+          "rr": 0.25,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 707,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-006",
+            "SOP-PAINT-013",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 537,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 568,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-012",
+            "SOP-PAINT-025",
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-009"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 759,
+          "answer_in_context": false
+        }
+      ]
+    },
+    {
+      "name": "6. + parent-document expansion (full)",
+      "config": {
+        "vector": true,
+        "bm25": true,
+        "rewrite": true,
+        "filters": true,
+        "rerank": true,
+        "parent": true
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.819,
+        "recall@5": 0.92,
+        "mrr": 0.947,
+        "citation_accuracy": 0.636,
+        "citation_accuracy_checked": 0.636,
+        "citations_removed": 0,
+        "citation_ceiling": 0.717,
+        "context_chars": 755,
+        "context_recall": 0.9,
+        "mrr_agent": 1.0,
+        "recall@3_agent": 0.642,
+        "mrr_question": 0.917,
+        "recall@3_question": 0.921
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "TSG-PAINT-007",
+            "SOP-PAINT-002",
+            "INC-PAINT-001"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 1046
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "TSG-PAINT-001",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.5,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 962
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 611
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "INC-PAINT-002"
+          ],
+          "recall@3": 0.6,
+          "recall@5": 0.8,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 611
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 656
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-012",
+            "TSG-PAINT-003",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 656
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-020",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 0.3333333333333333,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 538
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-011",
+            "SOP-PAINT-020",
+            "INC-PAINT-005",
+            "SOP-PAINT-004",
+            "TSG-PAINT-004"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 600
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 500
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-013",
+            "INC-PAINT-006",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 500
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 0.75,
+          "recall@5": 0.75,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 842
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "INC-PAINT-004",
+            "SOP-PAINT-023"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 826
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "SOP-PAINT-004",
+            "SOP-PAINT-002"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 543,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "INC-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 674,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-020",
+            "TSG-PAINT-004",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011",
+            "SOP-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 461,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "INC-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 693,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "INC-PAINT-005",
+            "SOP-PAINT-013",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 813,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "TSG-PAINT-005",
+            "SOP-PAINT-019",
+            "TSG-PAINT-007",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 937,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 720,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 716,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "INC-PAINT-007",
+            "INC-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 909,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "TSG-PAINT-003",
+            "SOP-PAINT-024",
+            "SOP-PAINT-022",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 751,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "SOP-PAINT-017",
+            "SOP-PAINT-004",
+            "SOP-PAINT-015"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 1091,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "SOP-PAINT-006",
+            "SOP-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 484
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 817,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "INC-PAINT-004"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 939,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "TSG-PAINT-005",
+            "SOP-PAINT-008",
+            "SOP-PAINT-023",
+            "SOP-PAINT-019"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 943,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-001",
+            "SOP-PAINT-006",
+            "SOP-PAINT-011",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 573,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "INC-PAINT-002",
+            "SOP-PAINT-007"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 845,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-012",
+            "TSG-PAINT-003"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.5,
+          "rr": 0.25,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 840,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-006",
+            "SOP-PAINT-013",
+            "TSG-PAINT-006",
+            "SOP-PAINT-004",
+            "SOP-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 923,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 785,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-012",
+            "SOP-PAINT-025",
+            "TSG-PAINT-003",
+            "INC-PAINT-003",
+            "SOP-PAINT-009"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 1103,
+          "answer_in_context": true
+        }
+      ]
+    },
+    {
+      "name": "BM25 alone (reference)",
+      "config": {
+        "vector": false,
+        "bm25": true,
+        "rewrite": false,
+        "filters": false,
+        "rerank": false,
+        "parent": false
+      },
+      "summary": {
+        "cases": 33,
+        "recall@3": 0.576,
+        "recall@5": 0.646,
+        "mrr": 0.636,
+        "citation_accuracy": 0.313,
+        "citation_accuracy_checked": 0.323,
+        "citations_removed": 18,
+        "citation_ceiling": 0.717,
+        "context_chars": 454,
+        "context_recall": 0.65,
+        "mrr_agent": 0.117,
+        "recall@3_agent": 0.042,
+        "mrr_question": 0.933,
+        "recall@3_question": 0.881
+      },
+      "cases": [
+        {
+          "id": "A01",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.25,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A02",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.25,
+          "recall@5": 0.25,
+          "rr": 0.5,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A03",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A04",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A05",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A06",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A07",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.3333333333333333,
+          "rr": 0.2,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A08",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.3333333333333333,
+          "rr": 0.2,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A09",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A10",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A11",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "A12",
+          "kind": "agent",
+          "top5": [
+            "SOP-PAINT-004",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001",
+            "SOP-PAINT-010",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "rr": 0.0,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 2,
+          "citation_ceiling": 1.0,
+          "context_chars": 365
+        },
+        {
+          "id": "Q01",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-024",
+            "INC-PAINT-001",
+            "SOP-PAINT-004",
+            "SOP-PAINT-021",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 387,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q02",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-025",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "SOP-PAINT-018"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 1.0,
+          "citation_accuracy_checked": 1.0,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 474,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q03",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-010",
+            "SOP-PAINT-020",
+            "TSG-PAINT-004",
+            "SOP-PAINT-007",
+            "SOP-PAINT-011"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 370,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q04",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-007",
+            "TSG-PAINT-002",
+            "SOP-PAINT-016",
+            "SOP-PAINT-007",
+            "SOP-PAINT-024"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 0.3333333333333333,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 364,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q05",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-017",
+            "TSG-PAINT-004",
+            "SOP-PAINT-005",
+            "SOP-PAINT-013",
+            "INC-PAINT-005"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 450,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q06",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-015",
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "INC-PAINT-006",
+            "SOP-PAINT-020"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 663,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q07",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-023",
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "SOP-PAINT-019",
+            "SOP-PAINT-021"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 402,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q08",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-014",
+            "SOP-PAINT-003",
+            "TSG-PAINT-007",
+            "INC-PAINT-004",
+            "TSG-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 643,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q09",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "SOP-PAINT-007",
+            "TSG-PAINT-008",
+            "SOP-PAINT-016",
+            "INC-PAINT-007"
+          ],
+          "recall@3": 0.3333333333333333,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 1.0,
+          "context_chars": 468,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q10",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-021",
+            "TSG-PAINT-003",
+            "SOP-PAINT-012",
+            "SOP-PAINT-011",
+            "SOP-PAINT-025"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 429,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q11",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-004",
+            "SOP-PAINT-011",
+            "INC-PAINT-005",
+            "INC-PAINT-002",
+            "SOP-PAINT-016"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 410,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q12",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-016",
+            "TSG-PAINT-002",
+            "INC-PAINT-007",
+            "SOP-PAINT-018",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 471
+        },
+        {
+          "id": "Q13",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "TSG-PAINT-003",
+            "SOP-PAINT-025",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 697,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q14",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-019",
+            "TSG-PAINT-005",
+            "SOP-PAINT-020",
+            "SOP-PAINT-023",
+            "SOP-PAINT-017"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 907,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q15",
+          "kind": "question",
+          "top5": [
+            "INC-PAINT-004",
+            "SOP-PAINT-008",
+            "TSG-PAINT-005",
+            "INC-PAINT-002",
+            "SOP-PAINT-010"
+          ],
+          "recall@3": 0.6666666666666666,
+          "recall@5": 0.6666666666666666,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 1.0,
+          "context_chars": 732,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q16",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-022",
+            "SOP-PAINT-006",
+            "SOP-PAINT-008",
+            "SOP-PAINT-002",
+            "SOP-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 490,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q17",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-002",
+            "INC-PAINT-002",
+            "SOP-PAINT-010",
+            "SOP-PAINT-007",
+            "TSG-PAINT-001"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 696,
+          "answer_in_context": true
+        },
+        {
+          "id": "Q18",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-009",
+            "TSG-PAINT-008",
+            "INC-PAINT-003",
+            "INC-PAINT-008",
+            "SOP-PAINT-012"
+          ],
+          "recall@3": 0.0,
+          "recall@5": 0.5,
+          "rr": 0.25,
+          "citation_accuracy": 0.0,
+          "citation_accuracy_checked": 0.0,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 377,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q19",
+          "kind": "question",
+          "top5": [
+            "TSG-PAINT-006",
+            "SOP-PAINT-024",
+            "SOP-PAINT-013",
+            "SOP-PAINT-006",
+            "INC-PAINT-006"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.6666666666666666,
+          "citation_accuracy_checked": 0.6666666666666666,
+          "citations_removed": 0,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 406,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q20",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-007",
+            "SOP-PAINT-003",
+            "SOP-PAINT-022",
+            "SOP-PAINT-016",
+            "TSG-PAINT-002"
+          ],
+          "recall@3": 0.5,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.5,
+          "citations_removed": 1,
+          "citation_ceiling": 0.6666666666666666,
+          "context_chars": 377,
+          "answer_in_context": false
+        },
+        {
+          "id": "Q21",
+          "kind": "question",
+          "top5": [
+            "SOP-PAINT-025",
+            "TSG-PAINT-008",
+            "SOP-PAINT-009",
+            "INC-PAINT-003",
+            "TSG-PAINT-003"
+          ],
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "rr": 1.0,
+          "citation_accuracy": 0.3333333333333333,
+          "citation_accuracy_checked": 0.3333333333333333,
+          "citations_removed": 0,
+          "citation_ceiling": 0.3333333333333333,
+          "context_chars": 402,
+          "answer_in_context": false
+        }
+      ]
+    }
+  ],
+  "graph": {
+    "summary": {
+      "cases": 8,
+      "plain_retrieval_recall@5": 0.625,
+      "graph_lookup_recall": 1.0,
+      "graph_lookup_precision": 0.938
+    },
+    "cases": [
+      {
+        "id": "G01",
+        "entity": "BOOTH-05",
+        "plain_top5": [
+          "TSG-PAINT-002",
+          "SOP-PAINT-007",
+          "SOP-PAINT-016"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-007",
+          "INC-PAINT-002"
+        ],
+        "plain_recall": 0.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-007": [
+            "INC-PAINT-007 --involved--> BOOTH-05"
+          ],
+          "INC-PAINT-002": [
+            "BC-SILVER-455-L02-A --used_in--> BOOTH-05",
+            "BC-SILVER-455-L02-A --of_material--> BC-SILVER-455",
+            "INC-PAINT-002 --involved--> BC-SILVER-455"
+          ]
+        }
+      },
+      {
+        "id": "G02",
+        "entity": "BOOTH-03",
+        "plain_top5": [
+          "INC-PAINT-001",
+          "SOP-PAINT-002",
+          "TSG-PAINT-001",
+          "TSG-PAINT-007"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-001"
+        ],
+        "plain_recall": 1.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-001": [
+            "INC-PAINT-001 --involved--> BOOTH-03"
+          ]
+        }
+      },
+      {
+        "id": "G03",
+        "entity": "BOOTH-07",
+        "plain_top5": [
+          "SOP-PAINT-012",
+          "SOP-PAINT-009",
+          "INC-PAINT-003",
+          "TSG-PAINT-003"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-003"
+        ],
+        "plain_recall": 1.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-003": [
+            "INC-PAINT-003 --involved--> BOOTH-07"
+          ]
+        }
+      },
+      {
+        "id": "G04",
+        "entity": "BOOTH-06",
+        "plain_top5": [
+          "TSG-PAINT-002",
+          "SOP-PAINT-007",
+          "SOP-PAINT-016"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-007"
+        ],
+        "plain_recall": 0.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-007": [
+            "INC-PAINT-007 --involved--> BOOTH-06"
+          ]
+        }
+      },
+      {
+        "id": "G05",
+        "entity": "BC-SILVER-455-L02-B",
+        "plain_top5": [
+          "INC-PAINT-002",
+          "SOP-PAINT-007",
+          "TSG-PAINT-002",
+          "SOP-PAINT-016"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-002",
+          "INC-PAINT-007"
+        ],
+        "plain_recall": 1.0,
+        "graph_recall": 1.0,
+        "graph_precision": 0.5,
+        "paths": {
+          "INC-PAINT-002": [
+            "BC-SILVER-455-L02-B --of_material--> BC-SILVER-455",
+            "INC-PAINT-002 --involved--> BC-SILVER-455"
+          ]
+        }
+      },
+      {
+        "id": "G06",
+        "entity": "BOOTH-09",
+        "plain_top5": [
+          "SOP-PAINT-020",
+          "SOP-PAINT-011",
+          "SOP-PAINT-017",
+          "SOP-PAINT-004",
+          "TSG-PAINT-004"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-005"
+        ],
+        "plain_recall": 0.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-005": [
+            "INC-PAINT-005 --involved--> BOOTH-09"
+          ]
+        }
+      },
+      {
+        "id": "G07",
+        "entity": "BOOTH-04",
+        "plain_top5": [
+          "INC-PAINT-006",
+          "TSG-PAINT-006",
+          "SOP-PAINT-013",
+          "SOP-PAINT-001",
+          "SOP-PAINT-005"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-006"
+        ],
+        "plain_recall": 1.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-006": [
+            "INC-PAINT-006 --involved--> BOOTH-04"
+          ]
+        }
+      },
+      {
+        "id": "G08",
+        "entity": "BOOTH-01",
+        "plain_top5": [
+          "SOP-PAINT-012",
+          "SOP-PAINT-009",
+          "INC-PAINT-003",
+          "INC-PAINT-008",
+          "TSG-PAINT-003"
+        ],
+        "graph_incidents": [
+          "INC-PAINT-008"
+        ],
+        "plain_recall": 1.0,
+        "graph_recall": 1.0,
+        "graph_precision": 1.0,
+        "paths": {
+          "INC-PAINT-008": [
+            "INC-PAINT-008 --involved--> BOOTH-01"
+          ]
+        }
+      }
+    ]
+  }
+}

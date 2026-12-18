@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     chroma_dir: str = str(ROOT_DIR / "data" / "chroma")
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     sop_top_k: int = 3
+    # Phase 9: candidates each retriever (BM25, vectors) passes to fusion, and the
+    # cross-encoder that reranks the fused list.
+    sop_candidates: int = 20
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
     paintops_api_base: str = "http://localhost:8000"
     # Where people open the web UI; notification emails link to investigations there.

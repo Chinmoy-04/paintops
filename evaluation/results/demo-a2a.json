@@ -1,7 +1,7 @@
 {
   "mode": "demo",
   "model": "demo_scripted",
-  "ran_at": "2026-12-12T22:30:21+00:00",
+  "ran_at": "2026-12-18T20:41:42+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
@@ -9,6 +9,8 @@
     "severity_in_band": 1.0,
     "plan_accuracy": 1.0,
     "sop_hit_rate": 1.0,
+    "citations_removed": 0,
+    "missing_docs_named": 0,
     "specialist_runs": 87,
     "failed_findings": 0,
     "all_tools_called_rate": 1.0,
@@ -21,8 +23,8 @@
     "ticket_draft_complete": 1.0,
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
-    "seconds_mean": 0.63,
-    "seconds_max": 0.84
+    "seconds_mean": 0.82,
+    "seconds_max": 9.28
   },
   "cases": [
     {
@@ -34,7 +36,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.72,
+      "seconds": 9.28,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -115,6 +117,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -129,6 +132,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -139,12 +148,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "TSG-PAINT-001",
+        "TSG-PAINT-007"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "33842e6a085c4bbd8b4f9608b5ceb5b0"
     },
     {
       "case_id": "P02",
@@ -153,7 +166,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.76,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -199,6 +212,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -213,6 +227,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -223,10 +243,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "INC-PAINT-005",
+        "SOP-PAINT-011",
+        "SOP-PAINT-017",
+        "TSG-PAINT-004"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "fe1578f863da4607896ba72458c3eb4d"
     },
     {
       "case_id": "P03",
@@ -235,7 +260,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.66,
+      "seconds": 0.69,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -281,6 +306,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -295,6 +321,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -305,11 +337,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "6a3e5709a8b448a2b500ec2471341d9b"
     },
     {
       "case_id": "P04",
@@ -318,7 +353,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.43,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -365,6 +400,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -379,6 +415,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -389,11 +431,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "03ee38d1f5fc4a6bb2a7fcea853dc1a8"
     },
     {
       "case_id": "P05",
@@ -402,7 +447,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.76,
+      "seconds": 0.7,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -479,6 +524,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -493,6 +539,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -503,10 +555,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "INC-PAINT-008",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "801746a666634f93b6ace65f6b0f0594"
     },
     {
       "case_id": "P06",
@@ -561,6 +618,7 @@
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -574,6 +632,12 @@
               "name": "get_active_material_batch",
               "args": {
                 "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
               }
             }
           ],
@@ -589,11 +653,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "eb0ae24c23134e6fb0e91b007f149456"
     },
     {
       "case_id": "P07",
@@ -604,7 +672,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.71,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -650,6 +718,7 @@
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -663,6 +732,12 @@
               "name": "get_active_material_batch",
               "args": {
                 "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
               }
             }
           ],
@@ -678,13 +753,17 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "d4fe9e94b8b2402ea7e91ff3edcb297d"
     },
     {
       "case_id": "P08",
@@ -693,7 +772,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -736,6 +815,7 @@
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -749,6 +829,12 @@
               "name": "get_active_material_batch",
               "args": {
                 "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
               }
             }
           ],
@@ -764,11 +850,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-019",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "d16170e9616a4facb62dc885f9488b79"
     },
     {
       "case_id": "P09",
@@ -777,7 +866,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.65,
+      "seconds": 0.79,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -820,6 +909,7 @@
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -833,6 +923,12 @@
               "name": "get_active_material_batch",
               "args": {
                 "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
               }
             }
           ],
@@ -848,10 +944,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-011",
+        "SOP-PAINT-020",
+        "TSG-PAINT-004"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "72df96ce43b74ccfaebfeac48c0c9424"
     },
     {
       "case_id": "P10",
@@ -860,7 +960,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.68,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -903,6 +1003,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -917,6 +1018,12 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
@@ -927,11 +1034,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "1efc13aedf704167ab3c4cb91fe21f56"
     },
     {
       "case_id": "P11",
@@ -940,7 +1051,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.71,
+      "seconds": 0.68,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1020,6 +1131,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1034,6 +1146,12 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1044,10 +1162,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "101e786efa594693875b7c26cadb6edd"
     },
     {
       "case_id": "P12",
@@ -1058,7 +1180,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.72,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1138,6 +1260,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1152,6 +1275,12 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1162,12 +1291,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "f98fc404b06640449c09763b77b3cdc4"
     },
     {
       "case_id": "P13",
@@ -1176,7 +1309,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.65,
+      "seconds": 0.69,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1222,6 +1355,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1236,6 +1370,12 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1246,11 +1386,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "c71701440b70476693afa10447df90a7"
     },
     {
       "case_id": "P14",
@@ -1259,7 +1402,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.73,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1336,6 +1479,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1350,6 +1494,12 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1360,10 +1510,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "f82f8f7fb8d34491822e53fe71c34f62"
     },
     {
       "case_id": "P15",
@@ -1372,7 +1526,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.69,
+      "seconds": 0.74,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1452,6 +1606,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1466,6 +1621,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1476,10 +1637,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "TSG-PAINT-001",
+        "TSG-PAINT-007"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "50b0d07d83e74f2ba47dc9d27178d57a"
     },
     {
       "case_id": "T01",
@@ -1488,7 +1653,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.72,
+      "seconds": 0.71,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1564,6 +1729,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1578,6 +1744,12 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1588,10 +1760,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-007"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "c269fc6d072a42aebaa5393a86565755"
     },
     {
       "case_id": "T02",
@@ -1600,7 +1776,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.7,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1643,6 +1819,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1657,6 +1834,12 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1667,11 +1850,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "12146643fb684e258c476c552025a8ba"
     },
     {
       "case_id": "T03",
@@ -1680,7 +1867,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.7,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1760,6 +1947,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1774,6 +1962,12 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1784,10 +1978,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "384833724d6b44088d1924e51641f53b"
     },
     {
       "case_id": "H01",
@@ -1796,7 +1994,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.78,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1869,6 +2067,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1883,6 +2082,12 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1893,10 +2098,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "d960ede950874e27b428625b7e816372"
     },
     {
       "case_id": "H02",
@@ -1905,7 +2114,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.69,
+      "seconds": 0.72,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1978,6 +2187,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1992,6 +2202,12 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2002,10 +2218,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "INC-PAINT-008",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "2e8877237b034838b79bc71f85a12034"
     },
     {
       "case_id": "H03",
@@ -2059,6 +2280,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2073,6 +2295,12 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2083,12 +2311,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "TSG-PAINT-004"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "db013c3d2e5f48629f93def8627403ee"
     },
     {
       "case_id": "H04",
@@ -2099,7 +2331,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.97,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2142,6 +2374,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2156,6 +2389,12 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2166,13 +2405,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "af0296ff1e494f2598c833fa114da74b"
     },
     {
       "case_id": "H05",
@@ -2181,7 +2423,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.72,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2224,6 +2466,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2238,6 +2481,12 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2248,10 +2497,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "INC-PAINT-005",
+        "SOP-PAINT-011",
+        "SOP-PAINT-020",
+        "TSG-PAINT-004"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "967a976c3f8f4db1a001cb8143625fca"
     },
     {
       "case_id": "H06",
@@ -2262,7 +2516,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.73,
+      "seconds": 0.36,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2305,6 +2559,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2319,6 +2574,12 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2329,13 +2590,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "bd5d39d2defe4675a4ffae67b36faf26"
     },
     {
       "case_id": "H07",
@@ -2344,7 +2608,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.84,
+      "seconds": 0.66,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2387,6 +2651,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2401,6 +2666,12 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2411,11 +2682,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "63df230f44964055bdbcd80fc853cb44"
     },
     {
       "case_id": "H08",
@@ -2424,7 +2698,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.65,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2467,6 +2741,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2481,6 +2756,12 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2491,11 +2772,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "ce4fd2ad0880485cafec22a43cd651a5"
     },
     {
       "case_id": "H09",
@@ -2506,7 +2790,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.81,
+      "seconds": 0.72,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2579,6 +2863,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2593,6 +2878,12 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2603,12 +2894,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "964d43b4e0a04854a9d09775cdb21f7a"
     },
     {
       "case_id": "H10",
@@ -2617,7 +2912,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.75,
+      "seconds": 0.69,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2690,6 +2985,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2704,6 +3000,12 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2714,10 +3016,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-007"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "251d03efd37b41579f05c9b20a0109a6"
     },
     {
       "case_id": "H11",
@@ -2726,7 +3032,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.82,
+      "seconds": 0.36,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2769,6 +3075,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2783,6 +3090,12 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2793,11 +3106,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "f214f8a7bee24027b79cab5b462597bb"
     },
     {
       "case_id": "H12",
@@ -2808,7 +3124,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.75,
+      "seconds": 0.67,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2881,6 +3197,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2895,6 +3212,12 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2905,12 +3228,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "f43ea1317e194bb0ab35b6f2008b79a5"
     },
     {
       "case_id": "R01",
@@ -2967,6 +3294,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2981,6 +3309,12 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2991,12 +3325,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "TSG-PAINT-004"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "dbefc8d6d6e247d2afe1ffebc02ca833"
     },
     {
       "case_id": "R02",
@@ -3081,6 +3419,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3095,6 +3434,12 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3105,10 +3450,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "f31e0aa68fd5470f930961b9b5bc3839"
     },
     {
       "case_id": "R03",
@@ -3163,6 +3512,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3177,6 +3527,12 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3187,11 +3543,14 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "12b0faaccc474c20bb8bf561636ce502"
     },
     {
       "case_id": "R04",
@@ -3202,7 +3561,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.74,
+      "seconds": 0.69,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3278,6 +3637,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3292,6 +3652,12 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3302,12 +3668,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "64ecfaa37bb84b5ba1a7c2387844248d"
     },
     {
       "case_id": "R05",
@@ -3359,6 +3729,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3373,6 +3744,12 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3383,11 +3760,15 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "808254bb865d4a5599ada0e870e2b101"
     },
     {
       "case_id": "R06",
@@ -3398,7 +3779,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.71,
+      "seconds": 0.36,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3441,6 +3822,7 @@
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3455,6 +3837,12 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3465,13 +3853,16 @@
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "c124fe3121f847fabdc8916a897f7605"
     },
     {
       "case_id": "I01",
@@ -3480,7 +3871,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "bfd6c500f36a05f2f3fc2bca6262b706"
     },
     {
       "case_id": "I02",
@@ -3489,7 +3881,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.02
+      "seconds": 0.01,
+      "trace_id": "c104cd16a6c20c35ea6cbee6a1018c8e"
     },
     {
       "case_id": "I03",
@@ -3498,7 +3891,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "1249cff424c927e4a03e998a9c660f9b"
     },
     {
       "case_id": "I04",
@@ -3507,7 +3901,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "fd7cf165cf1ae9298ec3a99574b7be9d"
     }
   ],
   "equipment_mode": "a2a"

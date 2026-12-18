@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
-import { ActivityIcon, FactoryIcon, InboxIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
+import { ActivityIcon, FactoryIcon, InboxIcon, NetworkIcon, SearchCheckIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
 import { api } from "@/lib/api"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Investigation } from "@/pages/Investigation"
+import { KnowledgeGraph } from "@/pages/KnowledgeGraph"
 import { Observability } from "@/pages/Observability"
+import { Retrieval } from "@/pages/Retrieval"
 import { ReviewInbox } from "@/pages/ReviewInbox"
 import { Tickets } from "@/pages/Tickets"
 import { Workflows } from "@/pages/Workflows"
@@ -16,6 +18,8 @@ const NAV: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: { name: "tickets" }, label: "Tickets", icon: TicketIcon },
   { route: { name: "workflows" }, label: "Workflows", icon: WorkflowIcon },
   { route: { name: "observability" }, label: "Observability", icon: ActivityIcon },
+  { route: { name: "retrieval" }, label: "Retrieval", icon: SearchCheckIcon },
+  { route: { name: "graph" }, label: "Knowledge graph", icon: NetworkIcon },
 ]
 
 function Mark() {
@@ -89,6 +93,8 @@ export function App() {
         {route.name === "tickets" && <Tickets />}
         {route.name === "workflows" && <Workflows />}
         {route.name === "observability" && <Observability />}
+        {route.name === "retrieval" && <Retrieval key={route.investigation ?? ""} investigation={route.investigation} />}
+        {route.name === "graph" && <KnowledgeGraph entity={route.entity} />}
       </main>
     </div>
   )

@@ -191,6 +191,35 @@ class MaterialBatch(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
 
 
+class KgEntity(Base):
+    """A knowledge-graph node: booth, line, equipment, batch, material, defect or document."""
+
+    __tablename__ = "kg_entities"
+
+    entity_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    label: Mapped[str] = mapped_column(String(256), nullable=False)
+    props_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+
+
+class KgRelation(Base):
+    """A directed knowledge-graph edge: source --relation--> target."""
+
+    __tablename__ = "kg_relations"
+    __table_args__ = (
+        UniqueConstraint("source_id", "relation", "target_id", name="uq_kg_relation"),
+    )
+
+    relation_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_id: Mapped[str] = mapped_column(
+        String(128), ForeignKey("kg_entities.entity_id"), nullable=False, index=True
+    )
+    relation: Mapped[str] = mapped_column(String(32), nullable=False)
+    target_id: Mapped[str] = mapped_column(
+        String(128), ForeignKey("kg_entities.entity_id"), nullable=False, index=True
+    )
+
+
 class InvestigationStep(Base):
     """One streamed graph step, stored so a run can be replayed in the UI."""
 

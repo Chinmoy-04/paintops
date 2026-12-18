@@ -1,3 +1,11 @@
+---
+doc_id: SOP-PAINT-009
+doc_type: procedure
+defects: dust_inclusion
+booth_types: all
+equipment: exhaust_filter
+---
+
 # SOP-PAINT-009 — Booth Filter Maintenance (Synthetic)
 
 **Document ID:** SOP-PAINT-009  

@@ -11,8 +11,11 @@ the API runs it, up to its first stop: `human_review` (paused for a person),
     python evaluation/evaluate.py --mode llm --judge   # plus the LLM judge (judge.py)
 
 The suite (Phase 8) has two layers:
-  deterministic checks   route, severity, plan, SOP retrieved, tools called, planted signal
-                         found, false alarms, identifiers no tool returned, review pause
+  deterministic checks   route, severity, plan, SOP retrieved, citation check, tools called,
+                         planted signal found, false alarms, identifiers no tool returned,
+                         review pause
+  retrieval (Phase 9)    evaluation/retrieval.py: recall@k, MRR, citation accuracy per
+                         technique, and the knowledge graph on multi-hop cases
   LLM judge (--judge)    is each finding's hypothesis grounded in its tool results? 0 to 1
 
 With LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY set, every case is traced to Langfuse
@@ -243,6 +246,9 @@ def score_case(case: dict[str, Any], event: dict[str, Any], state: dict[str, Any
     refs = {r.get("doc_id") for r in state.get("sop_results") or []}
     out["sop_ids"] = sorted(str(r) for r in refs if r)
     out["sop_hit"] = bool(refs & set(case["expected_sop_ids"]))
+    flags = (state.get("analysis") or {}).get("citation_flags") or []
+    out["citations_removed"] = sum(bool(f.get("removed")) for f in flags)
+    out["missing_docs_named"] = sum(not f.get("removed") for f in flags)
 
     if route == "action_required":
         draft = state.get("ticket_draft") or {}
@@ -269,6 +275,8 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "severity_in_band": _rate([r["severity_ok"] for r in valid]),
         "plan_accuracy": _rate([r["plan_ok"] for r in valid]),
         "sop_hit_rate": _rate([r["sop_hit"] for r in valid]),
+        "citations_removed": sum(r["citations_removed"] for r in valid),
+        "missing_docs_named": sum(r["missing_docs_named"] for r in valid),
         "specialist_runs": len(specs),
         "failed_findings": sum(s["status"] == "failed" for s in specs),
         "all_tools_called_rate": _rate([s["all_tools_called"] for s in specs]),
@@ -379,6 +387,8 @@ METRIC_LABELS = [
     ("severity_in_band", "Severity in expected band"),
     ("plan_accuracy", "Specialist plan correct"),
     ("sop_hit_rate", "Expected SOP retrieved"),
+    ("citations_removed", "Citations removed by the citation check"),
+    ("missing_docs_named", "Findings naming a document that does not exist"),
     ("specialist_runs", "Specialist runs"),
     ("failed_findings", "Failed findings"),
     ("all_tools_called_rate", "Specialist called all its tools"),
