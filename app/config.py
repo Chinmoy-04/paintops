@@ -62,6 +62,20 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API (the Vite dev server from Phase 3).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+    # Phase 8: Langfuse tracing, off unless both keys are set (Compose sets them).
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+    # Where this process sends spans, and where a person's browser opens a trace.
+    langfuse_base_url: str = "http://localhost:3000"
+    langfuse_public_url: str = "http://localhost:3000"
+    # The project Compose creates at Langfuse's first start (LANGFUSE_INIT_PROJECT_ID).
+    langfuse_project_id: str = "paintops"
+    langfuse_environment: str = "development"
+    # Links on the Observability page.
+    grafana_url: str = "http://localhost:3001"
+    # The local model costs nothing per token; set a price to estimate a hosted one.
+    llm_cost_per_1k_tokens: float = 0.0
+
     @property
     def database_path(self) -> Path:
         """Filesystem path for the business SQLite database when using a file URL."""

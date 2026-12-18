@@ -6,6 +6,7 @@ import type {
   GraphStructure,
   InvestigationDetail,
   InvestigationSummary,
+  Observability,
   Stats,
   Step,
   Ticket,
@@ -50,6 +51,7 @@ export const api = {
   investigation: (id: string) => request<InvestigationDetail>(`/api/investigations/${id}`),
   steps: (id: string) => request<Step[]>(`/api/investigations/${id}/steps`),
   tickets: () => request<Ticket[]>("/api/tickets"),
+  observability: () => request<Observability>("/api/observability"),
   // Creating work needs the shared key; reads and decisions do not (see lesson 02). The
   // key is not in the browser: this goes to the page's own origin, where nginx (or the
   // Vite dev server) adds it and forwards to the API.

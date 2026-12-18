@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, OctagonXIcon } from "lucide-react"
+import { ArrowLeftIcon, ExternalLinkIcon, OctagonXIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DecisionPanel } from "@/components/investigation/DecisionPanel"
 import { FindingsPanel } from "@/components/investigation/FindingsPanel"
@@ -70,6 +70,12 @@ export function Investigation({ id }: { id: string }) {
                 <span className="tabular">
                   {d.event.event_id}, body {d.event.body_id}, model confidence {d.event.model_confidence.toFixed(2)}, recurrence {d.recurrence_count ?? "-"}
                 </span>
+              )}
+              {d.trace_url && (
+                <a href={d.trace_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-foreground">
+                  Trace
+                  <ExternalLinkIcon className="size-3" aria-hidden />
+                </a>
               )}
               <SyntheticStamp />
             </>

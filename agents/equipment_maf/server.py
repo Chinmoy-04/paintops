@@ -4,6 +4,11 @@
     POST /                              A2A JSON-RPC (SendMessage)
     GET  /health                        liveness for Compose
 
+Tracing (Phase 8): with LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_BASE_URL set,
+Microsoft Agent Framework's own OpenTelemetry spans (invoke_agent, chat, execute_tool)
+go to Langfuse over OTLP/HTTP. A request's W3C `traceparent` header makes them children
+of the caller's span, so they appear inside the PaintOps investigation's trace.
+
 What goes over the wire:
   request   one user message: a text brief (the event as JSON plus a `booth_id:` line)
             and, in the request metadata, {"agent_framework": {"function_invocation_kwargs":
@@ -22,6 +27,7 @@ What goes over the wire:
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
@@ -34,7 +40,9 @@ from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
 from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, Part
 from agent_framework import AgentResponseUpdate, Message
 from agent_framework.a2a import A2AExecutor
+from opentelemetry import context, propagate, trace
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -125,6 +133,46 @@ class ToolLogExecutor(A2AExecutor):
         await super().handle_events(item, updater, streamed_artifact_ids, default_artifact_id)
 
 
+def setup_tracing() -> bool:
+    """Export this process's OpenTelemetry spans to Langfuse, if its keys are set."""
+    public_key, secret_key = os.environ.get("LANGFUSE_PUBLIC_KEY"), os.environ.get("LANGFUSE_SECRET_KEY")
+    base_url = os.environ.get("LANGFUSE_BASE_URL")
+    if not (public_key and secret_key and base_url):
+        return False
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+    auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode()
+    exporter = OTLPSpanExporter(
+        endpoint=f"{base_url.rstrip('/')}/api/public/otel/v1/traces", headers={"Authorization": f"Basic {auth}"}
+    )
+    provider = TracerProvider(resource=Resource.create({"service.name": "paintops-equipment-agent"}))
+    provider.add_span_processor(BatchSpanProcessor(exporter))
+    trace.set_tracer_provider(provider)
+    logger.info("tracing to Langfuse at %s", base_url)
+    return True
+
+
+class TraceContextMiddleware:
+    """Make the caller's span (W3C `traceparent` header) the parent of this request's spans."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        carrier = {k.decode("latin-1"): v.decode("latin-1") for k, v in scope.get("headers") or []}
+        token = context.attach(propagate.extract(carrier))
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            context.detach(token)
+
+
 def build_app(url: str = PUBLIC_URL) -> Starlette:
     card = agent_card(url)
     handler = DefaultRequestHandler(
@@ -138,10 +186,12 @@ def build_app(url: str = PUBLIC_URL) -> Starlette:
         return JSONResponse({"status": "ok"})
 
     return Starlette(
-        routes=[*create_agent_card_routes(card), *create_jsonrpc_routes(handler, "/"), Route("/health", health)]
+        routes=[*create_agent_card_routes(card), *create_jsonrpc_routes(handler, "/"), Route("/health", health)],
+        middleware=[Middleware(TraceContextMiddleware)],
     )
 
 
 if __name__ == "__main__":
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
+    setup_tracing()
     uvicorn.run(build_app(), host="0.0.0.0", port=PORT)

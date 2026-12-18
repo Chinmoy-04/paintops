@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -34,6 +35,10 @@ from app.database.models import InvestigationStep
 from app.database.repository import add_audit_event, add_investigation_step, get_investigation, update_investigation
 from app.database.session import get_session_factory
 from app.graph.builder import get_compiled_graph
+from app.observability.ids import bind_investigation, trace_id_for
+from app.observability.metrics import RUN_SECONDS, RUNS, TOOL_CALLS, RunMetrics, exemplar
+from app.observability.tracing import run_callbacks, run_metadata
+from app.services.llm import provider_name
 
 logger = logging.getLogger(__name__)
 
@@ -116,9 +121,23 @@ class RunManager:
     async def _run(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> str:
         """Stream one run to the end. Returns the investigation's final status. Never raises
         (except on cancellation): a failure is recorded and published as `run_failed`."""
-        config = {"configurable": {"thread_id": thread_id}}
+        with bind_investigation(investigation_id):
+            return await self._run_observed(investigation_id, thread_id, graph_input, mode)
+
+    async def _run_observed(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> str:
+        trace_id = trace_id_for(investigation_id)
+        usage = RunMetrics(model=provider_name(), trace_id=trace_id)
+        config = {
+            "configurable": {"thread_id": thread_id},
+            # Phase 8: Langfuse spans (when tracing is on) and Prometheus timings.
+            "callbacks": [*run_callbacks(investigation_id), usage],
+            "metadata": run_metadata(investigation_id, mode=mode),
+            "run_name": "investigation",
+        }
+        started = time.perf_counter()
+        logger.info("run started", extra={"mode": mode})
         try:
-            await self._emit(investigation_id, "", "run", "run_started", {"mode": mode})
+            await self._emit(investigation_id, "", "run", "run_started", {"mode": mode, "trace_id": trace_id})
             graph = self._graph_getter()
             async for namespace, stream_mode, chunk in graph.astream(
                 graph_input, config, stream_mode=["updates", "custom"], subgraphs=True
@@ -131,6 +150,12 @@ class RunManager:
                         # A remote specialist (Phase 7A) emits from its parent-graph node,
                         # not from a subgraph: file the step under that node.
                         node = ns = f"{chunk['specialist']}_agent"
+                    if kind == "tool_result":
+                        TOOL_CALLS.labels(
+                            specialist=str(chunk.get("specialist")),
+                            tool=str(chunk.get("tool")),
+                            outcome="ok" if chunk.get("ok") else "error",
+                        ).inc()
                     await self._emit(investigation_id, ns, node, kind, to_jsonable(chunk))
                     continue
                 for node, update in chunk.items():
@@ -140,12 +165,19 @@ class RunManager:
                         # Inside a specialist subgraph, name the step after the inner node.
                         await self._emit(investigation_id, ns, node, "node", to_jsonable(update or {}))
             status = await asyncio.to_thread(self._status, investigation_id)
-            await self._emit(investigation_id, "", "run", "run_finished", {"mode": mode, "status": status})
+            seconds = time.perf_counter() - started
+            RUNS.labels(mode=mode, status=status).inc()
+            RUN_SECONDS.labels(mode=mode).observe(seconds, exemplar=exemplar(trace_id))
+            # Stored with the step, so the Observability page works from the database.
+            summary = {"mode": mode, "status": status, "duration_s": round(seconds, 3), "trace_id": trace_id, **usage.summary()}
+            await self._emit(investigation_id, "", "run", "run_finished", summary)
+            logger.info("run finished", extra={k: v for k, v in summary.items() if k != "trace_id"})
             return status
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001
             logger.exception("Run (%s) failed for %s", mode, investigation_id)
+            RUNS.labels(mode=mode, status="failed").inc()
             action = "investigation_failed" if mode == "start" else "resume_failed"
             await asyncio.to_thread(self._mark_failed, investigation_id, action, exc)
             try:

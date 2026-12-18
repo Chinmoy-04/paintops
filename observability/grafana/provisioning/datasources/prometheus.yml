@@ -1,0 +1,17 @@
+# Grafana data source (Phase 8), loaded at start. An exemplar's trace_id becomes a link
+# to that investigation's trace in Langfuse (project "paintops", created by Compose).
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          url: ${LANGFUSE_PUBLIC_URL}/project/paintops/traces/$${__value.raw}
+          urlDisplayLabel: Open trace in Langfuse

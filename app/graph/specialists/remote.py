@@ -28,6 +28,7 @@ from a2a.helpers import get_text_parts
 from a2a.types import Message, Part, Role, SendMessageRequest, Task, TaskState
 from google.protobuf.struct_pb2 import Struct
 from langgraph.config import get_stream_writer
+from opentelemetry import propagate
 from pydantic import ValidationError
 
 from app.config import get_settings
@@ -97,7 +98,11 @@ def parse_tool_log(task: Task) -> list[ToolCallRecord]:
 
 async def _send(state: SpecialistInput) -> Task:
     url = get_settings().equipment_a2a_url
-    async with httpx.AsyncClient(timeout=TIMEOUT_S) as http:
+    # Phase 8: the W3C `traceparent` header names the current span (this node's span in
+    # Langfuse), so the remote agent's OpenTelemetry spans join the investigation's trace.
+    headers: dict[str, str] = {}
+    propagate.inject(headers)
+    async with httpx.AsyncClient(timeout=TIMEOUT_S, headers=headers) as http:
         client = await create_client(url, ClientConfig(streaming=False, httpx_client=http))
         async for response in client.send_message(build_request(state)):
             if response.HasField("task"):

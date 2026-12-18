@@ -1,0 +1,17 @@
+# Prometheus (Phase 8): scrapes the API's /metrics every 15 s and keeps 7 days.
+# The API also serves exemplars (a trace id on latency samples) when asked for the
+# OpenMetrics format, which Prometheus 3 asks for first; storing them needs the
+# --enable-feature=exemplar-storage flag set in docker-compose.yml.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: paintops-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

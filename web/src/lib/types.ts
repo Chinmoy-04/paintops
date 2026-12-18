@@ -65,6 +65,8 @@ export type TicketDraft = {
 export type InvestigationDetail = {
   investigation_id: string
   thread_id: string
+  trace_id: string
+  trace_url: string | null
   status: InvestigationStatus
   recurrence_count: number | null
   severity: string | null
@@ -117,6 +119,31 @@ export type Stats = {
   investigations_by_defect: Record<string, number>
   tickets_by_status: Record<string, number>
   active_runs: number
+}
+
+export type ObservabilityRow = {
+  investigation_id: string
+  status: InvestigationStatus | "unknown"
+  booth_id: string | null
+  defect_type: string | null
+  trace_id: string
+  trace_url: string | null
+  runs: number
+  duration_s: number
+  model_calls: number
+  tokens: number
+  last_run_at: string | null
+}
+
+export type Observability = {
+  tracing: boolean
+  links: { langfuse: string | null; grafana: string }
+  runs_measured: number
+  runs_in_progress: number
+  latency: { start_runs: number; p50_s: number | null; p95_s: number | null; mean_s: number | null }
+  model: { name: string; calls: number; prompt_tokens: number; completion_tokens: number }
+  cost: { per_1k_tokens: number; estimated: number }
+  investigations: ObservabilityRow[]
 }
 
 export type Booth = {
