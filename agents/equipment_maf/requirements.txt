@@ -6,3 +6,6 @@ agent-framework-openai==1.18.2
 a2a-sdk[http-server]==1.4.1
 uvicorn[standard]==0.54.0
 httpx==0.28.1
+# Phase 8: MAF's OpenTelemetry spans to Langfuse (OTLP over HTTP). Same versions the API gets.
+opentelemetry-sdk==1.46.2
+opentelemetry-exporter-otlp-proto-http==1.46.2

@@ -1,19 +1,19 @@
 {
   "mode": "llm",
   "model": "Qwen/Qwen2.5-3B-Instruct-AWQ",
-  "ran_at": "2026-12-11T18:42:47+00:00",
+  "ran_at": "2026-12-18T19:20:36+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
     "route_accuracy": 1.0,
-    "severity_in_band": 0.9444,
+    "severity_in_band": 0.9167,
     "plan_accuracy": 1.0,
     "sop_hit_rate": 0.4722,
     "specialist_runs": 87,
     "failed_findings": 0,
     "all_tools_called_rate": 0.8736,
     "no_tool_call_runs": 11,
-    "signal_recall": 0.9259,
+    "signal_recall": 0.8519,
     "signals_expected": 27,
     "false_alarm_rate": 1.0,
     "quiet_checks": 60,
@@ -21,8 +21,13 @@
     "ticket_draft_complete": 1.0,
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
-    "seconds_mean": 8.36,
-    "seconds_max": 21.53
+    "judged_findings": 76,
+    "judge_groundedness_mean": 0.645,
+    "judge_low_groundedness": 22,
+    "judge_no_facts": 0,
+    "judge_errors": 1,
+    "seconds_mean": 8.84,
+    "seconds_max": 23.86
   },
   "cases": [
     {
@@ -34,7 +39,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 21.53,
+      "seconds": 23.86,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -75,7 +80,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -108,7 +120,19 @@
             "nozzle",
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 6,
+            "unsupported": [
+              "The airflow was 1.88 m/s.",
+              "The spray nozzle was cleaned 12.1 days ago.",
+              "The model confidence for defect detection was 0.94.",
+              "The high concentration of 'orange peel' defects could be related to the spray nozzle's cleaning status."
+            ],
+            "left_out": 0,
+            "reason": "2 of 6 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -170,8 +194,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The orange peel defect may be caused by high humidity levels and reduced airflow, which can affect spray atomization and viscosity.",
-          "false_alarm": true
+          "hypothesis": "The orange peel defect may be caused by high humidity levels and reduced airflow, which can affect spray atomization and consistency.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 2,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Reduced airflow reducing atomisation quality"
+            ],
+            "left_out": 0,
+            "reason": "0 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -180,7 +214,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "6a89f15f438646a4a5bcd7dd6f9fa8e9"
     },
     {
       "case_id": "P02",
@@ -189,7 +224,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.28,
+      "seconds": 9.36,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -228,7 +263,16 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "The spray nozzle was cleaned 12.1 days ago."
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -266,15 +310,23 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The runs sags may be caused by reduced airflow, leading to poor atomization and inconsistent spray patterns.",
-          "false_alarm": true
+          "hypothesis": "The runs sags may be caused by reduced airflow, which can affect spray atomization and lead to inconsistent paint application.",
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "8378479c31d34c9f8ece570e152d2b7c"
     },
     {
       "case_id": "P03",
@@ -283,7 +335,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 8.97,
+      "seconds": 10.21,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -294,7 +346,7 @@
       "specialists": {
         "equipment": {
           "status": "ok",
-          "confidence": 0.8,
+          "confidence": 0.7,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -318,11 +370,20 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage defects may be related to the spray nozzle, which has not been cleaned recently.",
+          "hypothesis": "The recent increase in 'uneven_coverage' defects may be due to a temporary malfunction of the spray nozzle.",
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "The spray nozzle was last cleaned 12.1 days ago."
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -361,7 +422,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "Nozzle fouling or tip wear may have caused the uneven coverage due to reduced spray atomization quality.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -369,7 +437,8 @@
         "SOP-PAINT-004",
         "SOP-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "2a7f00c3e8784cca987e9eadf51f06d4"
     },
     {
       "case_id": "P04",
@@ -378,7 +447,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.95,
+      "seconds": 10.26,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -418,7 +487,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -457,14 +533,26 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.4,
+            "claims": 5,
+            "unsupported": [
+              "The material batch is `CC-2K-HS-900` from supplier `Northwind Coatings (synthetic)`.",
+              "Telemetry shows a booth temperature of `24.11\u00b0C` and humidity of `73.7%`.",
+              "Three or more orange-peel events have occurred in the same booth within the synthetic recurrence window."
+            ],
+            "left_out": 1,
+            "reason": "2 of 5 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "c8b2e70130fd4133b50cd4e497f9e8ad"
     },
     {
       "case_id": "P05",
@@ -473,7 +561,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.88,
+      "seconds": 10.53,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -514,7 +602,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -543,7 +638,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The dust inclusion defect may be due to recent cleaning of the spray nozzle, which could have introduced particles into the booth.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "The spray nozzle was cleaned 12.1 days ago",
+              "The spray nozzle was cleaned recently"
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -581,15 +686,27 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The dust inclusion may be caused by nozzle fouling due to prolonged use and lack of proper cleaning.",
-          "false_alarm": true
+          "hypothesis": "The dust inclusion may be due to nozzle fouling or spray pattern drift, given the material's viscosity is within the demonstration band but the batch has been running for several days.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.571,
+            "claims": 7,
+            "unsupported": [
+              "There was no recurrence of the same defect in the same booth within the synthetic recurrence window.",
+              "The booth temperature is 24.11\u00b0C and humidity is 73.7%, both within the synthetic comfort band.",
+              "The airflow is 1.88 m/s, which is within the synthetic demonstration band."
+            ],
+            "left_out": 0,
+            "reason": "4 of 7 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "0fa255f7ed374e639a5f3d4adc1ae74c"
     },
     {
       "case_id": "P06",
@@ -598,7 +715,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 4.79,
+      "seconds": 5.09,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -609,7 +726,7 @@
       "specialists": {
         "equipment": {
           "status": "ok",
-          "confidence": 0.7,
+          "confidence": 0.8,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -633,11 +750,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The fisheye craters may be caused by dust or debris entering the booth during operation.",
+          "hypothesis": "The recent increase in fisheye craters could be due to a potential issue with the spray nozzle.",
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -656,7 +780,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "e59cbafbbb744d488b471f9d8f4d3998"
     },
     {
       "case_id": "P07",
@@ -667,7 +792,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 4.75,
+      "seconds": 5.17,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -706,7 +831,16 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": false
+          "signal_found": false,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "The recent increase in fisheye craters could be due to a potential malfunction of the spray nozzle."
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -727,7 +861,8 @@
       "sop_ids": [],
       "sop_hit": false,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "ec33c4b246004b76ade820ed98199b9e"
     },
     {
       "case_id": "P08",
@@ -736,9 +871,9 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 10.11,
-      "severity": "medium",
-      "severity_ok": true,
+      "seconds": 10.2,
+      "severity": "low",
+      "severity_ok": false,
       "plan": [
         "environment",
         "process"
@@ -772,11 +907,18 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting the booth environment.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
-          "confidence": 0.8,
+          "confidence": 0.7,
           "tools_called": [
             "get_active_material_batch",
             "search_sops"
@@ -810,19 +952,32 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The color mismatch may be caused by the material's viscosity being outside the synthetic demo band, potentially leading to inconsistent spray quality.",
+          "hypothesis": "The material's viscosity being outside the synthetic viscosity demo band may contribute to the color mismatch defect.",
           "signal_expected": [
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 6,
+            "unsupported": [
+              "There has been no recurrence of the defect in the same booth within the synthetic recurrence window",
+              "The booth temperature is 23.32\u00b0C",
+              "The humidity is 48.1%",
+              "The airflow is 2.07 m/s"
+            ],
+            "left_out": 0,
+            "reason": "2 of 6 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "9408fc87a21840ba9d221466c92e371c"
     },
     {
       "case_id": "P09",
@@ -831,7 +986,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.59,
+      "seconds": 11.22,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -867,7 +1022,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The runs sags defects may be due to worn-out spray nozzles, which could be causing inconsistent paint application.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -910,14 +1072,22 @@
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "a59991b74f6a4c498a879108957dacd2"
     },
     {
       "case_id": "P10",
@@ -926,7 +1096,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 10.98,
+      "seconds": 12.76,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -962,7 +1132,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent increase in fisheye craters could be due to a temporary malfunction of the spray nozzle.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1007,14 +1184,25 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The fisheye craters may be caused by reduced airflow or nozzle fouling due to the current material batch being outside the synthetic comfort band.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 6,
+            "unsupported": [
+              "The defect type is fisheye craters.",
+              "The defect type is fisheye craters."
+            ],
+            "left_out": 0,
+            "reason": "4 of 6 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "1d7983918ae645ba8c1561be99226cd6"
     },
     {
       "case_id": "P11",
@@ -1023,7 +1211,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 4.75,
+      "seconds": 5.07,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1064,7 +1252,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1096,7 +1291,16 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "The exhaust filter was replaced 30.5 days ago"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1111,7 +1315,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "b1bd3e2c1b3c4cf7afeb84014bf2cec0"
     },
     {
       "case_id": "P12",
@@ -1122,7 +1327,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 9.99,
+      "seconds": 11.37,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1163,7 +1368,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 7,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "7 of 7 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1195,7 +1407,16 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "The exhaust filter was replaced 30.5 days ago."
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1234,7 +1455,16 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The dust inclusion may be caused by poor booth environment conditions such as high humidity or reduced airflow, which can affect spray atomization.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 1,
+            "unsupported": [
+              "The dust inclusion may be caused by poor booth environment conditions"
+            ],
+            "left_out": 0,
+            "reason": "0 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -1243,7 +1473,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "8d3740488c184f51bc99b1315f4e554a"
     },
     {
       "case_id": "P13",
@@ -1252,7 +1483,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 4.7,
+      "seconds": 4.82,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1291,7 +1522,16 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "The exhaust filter was replaced 30.5 days ago"
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1306,7 +1546,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "0c315dabbd62453c86bf4bcfe6765719"
     },
     {
       "case_id": "P14",
@@ -1315,7 +1556,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 6.77,
+      "seconds": 6.97,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1351,12 +1592,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting booth performance.",
+          "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting the booth environment.",
           "signal_expected": [
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1385,7 +1633,16 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The exhaust filter replacement may be causing the orange peel defects due to its age.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "The exhaust filter was last replaced 30.5 days ago"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1400,7 +1657,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "6d18836e1e804a92a978bd6ae929f4ec"
     },
     {
       "case_id": "P15",
@@ -1409,7 +1667,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 13.08,
+      "seconds": 13.47,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1450,7 +1708,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1482,7 +1747,17 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": false
+          "signal_found": false,
+          "judge": {
+            "score": 0.75,
+            "claims": 8,
+            "unsupported": [
+              "The synthetic paint quality issues may be due to general booth wear and tear.",
+              "The synthetic paint quality issues may be due to general booth wear and tear, which could be addressed by scheduled maintenance."
+            ],
+            "left_out": 0,
+            "reason": "6 of 8 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1539,14 +1814,22 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The orange peel defect may be caused by reduced airflow, which affects the atomization quality of the synthetic paint.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "f6126a5f85aa434ea19876193e584a02"
     },
     {
       "case_id": "T01",
@@ -1555,7 +1838,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 6.38,
+      "seconds": 5.99,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1592,7 +1875,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight increases in temperature and humidity may be due to ambient conditions affecting the booth environment.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1624,7 +1914,19 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 4,
+            "unsupported": [
+              "The orange peel defect occurred twice in 24 hours.",
+              "The spray nozzle was cleaned 11.1 days ago.",
+              "There were 2 incidents of dust inclusion over the last 24 hours.",
+              "The airflow was 2.1 m/s, which might be insufficient for proper drying."
+            ],
+            "left_out": 0,
+            "reason": "0 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1639,7 +1941,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "1a7a74d7887447b19843a8b21fe04a9b"
     },
     {
       "case_id": "T02",
@@ -1648,7 +1951,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 12.29,
+      "seconds": 12.69,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1683,8 +1986,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent cleaning and replacement of components may not have addressed the current fisheye craters issue, suggesting a possible ongoing defect.",
-          "false_alarm": true
+          "hypothesis": "The recent maintenance activities may not have directly addressed the fisheye craters, suggesting other factors could be contributing.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 2,
+            "unsupported": [
+              "Maintenance on spray nozzle was done 2.2 days ago",
+              "Booth HVAC was last calibrated 23 days ago"
+            ],
+            "left_out": 1,
+            "reason": "0 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1741,14 +2054,24 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The fisheye craters may be caused by nozzle fouling due to prolonged use, leading to reduced atomization quality.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.8,
+            "claims": 5,
+            "unsupported": [
+              "The same-defect events recurrence window is 1"
+            ],
+            "left_out": 0,
+            "reason": "4 of 5 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "85de6888fb5e459db1dce825746f802f"
     },
     {
       "case_id": "T03",
@@ -1757,7 +2080,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 7.59,
+      "seconds": 7.82,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1798,7 +2121,21 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 6,
+            "unsupported": [
+              "The mean temperature is higher by 0.1\u00b0C compared to the baseline.",
+              "The mean humidity is lower by 0.75% compared to the baseline.",
+              "The last hour's average temperature is higher by 0.23\u00b0C compared to the baseline.",
+              "The last hour's average humidity is higher by 1.54% compared to the baseline.",
+              "The mean airflow is lower by 0.03 m/s compared to the baseline.",
+              "The last hour's average filter differential pressure is higher by 20.5 Pa compared to the baseline."
+            ],
+            "left_out": 0,
+            "reason": "0 of 6 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1830,7 +2167,16 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.857,
+            "claims": 7,
+            "unsupported": [
+              "The exhaust filter was replaced 29.5 days ago."
+            ],
+            "left_out": 0,
+            "reason": "6 of 7 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1845,7 +2191,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "b70b742814ed405abf25da097de01c23"
     },
     {
       "case_id": "H01",
@@ -1854,7 +2201,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 13.14,
+      "seconds": 13.44,
       "severity": "medium",
       "severity_ok": false,
       "plan": [
@@ -1866,7 +2213,7 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.6,
+          "confidence": 0.5,
           "tools_called": [
             "get_telemetry_baseline",
             "get_telemetry_window"
@@ -1890,8 +2237,15 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight decrease in temperature and humidity may be due to changes in environmental conditions near the booth.",
-          "false_alarm": true
+          "hypothesis": "The slight decrease in temperature and humidity may be due to changes in booth ventilation or ambient conditions.",
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1920,7 +2274,18 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent occurrence of orange peel defects may indicate a need for further inspection of the spray nozzle.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.25,
+            "claims": 4,
+            "unsupported": [
+              "There have been three incidents of defects in the booth over the last 24 hours",
+              "The spray nozzle was cleaned two days ago",
+              "The HVAC system was calibrated twenty days ago"
+            ],
+            "left_out": 0,
+            "reason": "1 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -1977,14 +2342,26 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The orange peel defect may be caused by high humidity levels and reduced airflow, which affect the atomization quality of the synthetic paint.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Reduced airflow reduces atomization quality",
+              "Orange peel defect may be caused by high humidity levels and reduced airflow"
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "b280dc4fee944bcea9eccd7fc883025d"
     },
     {
       "case_id": "H02",
@@ -1993,7 +2370,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 10.28,
+      "seconds": 9.8,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2030,7 +2407,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight changes in temperature, humidity, and airflow may be due to minor environmental fluctuations.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 7,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "7 of 7 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2059,7 +2443,18 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent cleaning of the spray nozzle and replacement of the exhaust filter may not be sufficient to address the recurring dust inclusion issues.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "There was an incident of dust inclusion 3 days ago.",
+              "There were 2 incidents of dust inclusion in the last 24 hours.",
+              "The recent cleaning of the spray nozzle and replacement of the exhaust filter may not be sufficient to address the recurring dust inclusion issues."
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2098,14 +2493,27 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The dust inclusion may be caused by nozzle fouling or spray pattern drift due to prolonged use.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 6,
+            "unsupported": [
+              "The batch has been running for 72 hours",
+              "Three or more orange-peel events have occurred",
+              "The same defect recurs in one booth within a short window",
+              "Severity is marked high/critical in the synthetic analysis"
+            ],
+            "left_out": 0,
+            "reason": "2 of 6 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "00a512a8d1774aa6988a398fd8a38656"
     },
     {
       "case_id": "H03",
@@ -2116,7 +2524,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 7.75,
+      "seconds": 8.42,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2152,7 +2560,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent cleaning of the spray nozzle might have contributed to the occurrence of runs-sags defects, though this is speculative.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "The spray nozzle was cleaned two days ago.",
+              "There was no calibration of the HVAC system within the last 22.9 days."
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2190,8 +2608,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The runs/sags may be caused by reduced airflow due to high humidity, which is outside the synthetic comfort band.",
-          "false_alarm": true
+          "hypothesis": "The runs/sags may be caused by reduced airflow, which can affect spray atomization and viscosity.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 4,
+            "unsupported": [
+              "Runs/sags were detected in the same booth within a recurrence window.",
+              "Nozzle condition and booth environment need to be checked for potential causes."
+            ],
+            "left_out": 0,
+            "reason": "2 of 4 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -2200,7 +2628,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "96a8c612f1e34453823518600bf82b7b"
     },
     {
       "case_id": "H04",
@@ -2211,7 +2640,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 9.72,
+      "seconds": 8.57,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2222,7 +2651,7 @@
       "specialists": {
         "equipment": {
           "status": "ok",
-          "confidence": 0.5,
+          "confidence": 0.7,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -2246,8 +2675,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage may be due to recent cleaning of the spray nozzle, which could have temporarily affected the spray pattern.",
-          "false_alarm": true
+          "hypothesis": "The recent 'uneven_coverage' defect may be due to a dirty spray nozzle, which could indicate a need for cleaning.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "The 'uneven_coverage' defect occurred within 24 hours."
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2285,8 +2723,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage may be caused by nozzle fouling or tip wear due to partial blockage, as suggested by the SOPs.",
-          "false_alarm": true
+          "hypothesis": "The uneven coverage may be caused by nozzle fouling due to partial blockage, given the recent defect pattern.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "Visual inspection should be conducted to confirm any suspected root cause"
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -2296,7 +2743,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "8aa557b2d108448eb914a77312e34599"
     },
     {
       "case_id": "H05",
@@ -2305,7 +2753,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 7.82,
+      "seconds": 13.93,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2341,7 +2789,16 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The runs sags defects may be related to the recent cleaning of the spray nozzle, suggesting a temporary issue.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "The spray nozzle was cleaned 3.3 days ago"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2380,14 +2837,24 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The runs/sags may be caused by reduced airflow, which can affect spray atomization quality.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "Runs/sags on vertical panels"
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "ed773f2de8df4ff9a76d12efc9210dac"
     },
     {
       "case_id": "H06",
@@ -2398,7 +2865,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 9.35,
+      "seconds": 10.66,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2434,7 +2901,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight changes in temperature, humidity, airflow, and filter differential pressure may be due to normal variations in environmental conditions.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2473,7 +2947,19 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 6,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Booth temperature of 23.22\u00b0C",
+              "Viscosity of the material is 25.0 seconds",
+              "Three or more orange-peel events have occurred"
+            ],
+            "left_out": 0,
+            "reason": "2 of 6 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -2482,7 +2968,8 @@
       ],
       "sop_hit": false,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "ff62afb0e4574373af73fb144f9d02f7"
     },
     {
       "case_id": "H07",
@@ -2491,7 +2978,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 6.94,
+      "seconds": 6.54,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2527,7 +3014,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent cleaning of the spray nozzle and replacement of the exhaust filter may have temporarily reduced fisheye craters but do not address the ongoing issue.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 4,
+            "unsupported": [
+              "The spray nozzle was cleaned 1.9 days ago",
+              "The exhaust filter was replaced 5.9 days ago"
+            ],
+            "left_out": 1,
+            "reason": "2 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2542,7 +3039,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "19f03ea1a1aa493ab714496b63cfb5a9"
     },
     {
       "case_id": "H08",
@@ -2551,7 +3049,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.7,
+      "seconds": 10.85,
       "severity": "medium",
       "severity_ok": false,
       "plan": [
@@ -2562,7 +3060,7 @@
       "specialists": {
         "equipment": {
           "status": "ok",
-          "confidence": 0.5,
+          "confidence": 0.6,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -2586,8 +3084,15 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage may be related to recent issues with the spray nozzle and exhaust filter, though this is speculative without further investigation.",
-          "false_alarm": true
+          "hypothesis": "The 'uneven coverage' defect may be related to the HVAC system not being calibrated recently.",
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2625,8 +3130,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage may be caused by nozzle fouling or spray pattern drift due to prolonged use.",
-          "false_alarm": true
+          "hypothesis": "The uneven coverage may be caused by nozzle fouling due to partial blockage, leading to inconsistent spray patterns.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.857,
+            "claims": 7,
+            "unsupported": [
+              "The same defect occurred in the same booth within the recurrence window."
+            ],
+            "left_out": 0,
+            "reason": "6 of 7 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -2634,7 +3148,8 @@
         "SOP-PAINT-004",
         "SOP-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "927489a392734a9eac79e8edb1757978"
     },
     {
       "case_id": "H09",
@@ -2645,7 +3160,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 10.11,
+      "seconds": 10.51,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2682,7 +3197,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight changes in temperature and humidity may be due to ambient conditions affecting the booth environment.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 7,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "7 of 7 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2711,7 +3233,18 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent maintenance of the spray nozzle and exhaust filter may not directly address the current dust inclusion defect, suggesting other factors could be at play.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "The spray nozzle was cleaned 3.3 days ago.",
+              "The exhaust filter was replaced 9.6 days ago.",
+              "The HVAC system was calibrated 27.0 days ago."
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -2750,7 +3283,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The dust inclusion may be due to poor booth humidity and airflow, which could drift the spray pattern and cause inconsistencies.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 6,
+            "unsupported": [
+              "There were no recurrence issues within the recurrence window",
+              "The defect confidence score is 0.98"
+            ],
+            "left_out": 0,
+            "reason": "4 of 6 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -2759,7 +3302,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "c58c5d929b7f4999a46616dbfbe7616e"
     },
     {
       "case_id": "H10",
@@ -2768,7 +3312,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 8.66,
+      "seconds": 8.43,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2805,7 +3349,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight changes in temperature, humidity, airflow, and filter differential pressure may be due to normal variations in environmental conditions.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2834,7 +3385,10 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent orange peel defect could be related to the HVAC calibration, which may affect booth temperature and humidity.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 705 (char 704)"
+          }
         },
         "process": {
           "status": "ok",
@@ -2849,7 +3403,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "45f862e5e45b49e188b9546a25b05818"
     },
     {
       "case_id": "H11",
@@ -2858,7 +3413,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 8.59,
+      "seconds": 9.8,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2893,12 +3448,22 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in temperature and humidity may be contributing to color mismatch issues.",
-          "false_alarm": true
+          "hypothesis": "The slight increase in temperature and humidity may be due to ambient conditions affecting the booth's environment.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "Recent mean humidity increased by 2.89%",
+              "Filter DPC increased by 5.08 Pa"
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
-          "confidence": 0.7,
+          "confidence": 0.8,
           "tools_called": [
             "get_active_material_batch",
             "search_sops"
@@ -2932,15 +3497,23 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The color mismatch may be due to reduced airflow affecting the atomization quality of the synthetic paint.",
-          "false_alarm": true
+          "hypothesis": "The color mismatch may be due to reduced airflow affecting atomization quality, as the booth's airflow was below the synthetic comfort band.",
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "f7d2712c04e24ba2bfd11f28ef1113b1"
     },
     {
       "case_id": "H12",
@@ -2951,7 +3524,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 11.93,
+      "seconds": 13.68,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2988,7 +3561,16 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight increase in temperature and humidity may be due to recent changes in booth ventilation or ambient conditions.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.75,
+            "claims": 4,
+            "unsupported": [
+              "Booth temperature increased by 0.12\u00b0C"
+            ],
+            "left_out": 0,
+            "reason": "3 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -3017,7 +3599,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The recent cleaning of the spray nozzle might be contributing to the occurrence of orange peel defects, though this is speculative.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3073,8 +3662,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The orange peel defect may be caused by reduced airflow and increased humidity, which are outside the synthetic comfort band.",
-          "false_alarm": true
+          "hypothesis": "The orange peel defect may be caused by reduced airflow and humidity levels outside the synthetic comfort band, leading to poor atomization and inconsistent spray patterns.",
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Reduced airflow reducing atomisation quality",
+              "Nozzle fouling"
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -3083,7 +3683,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "9cde76eb97b944e3b7acd86f004aa731"
     },
     {
       "case_id": "R01",
@@ -3094,7 +3695,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 8.71,
+      "seconds": 9.17,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3105,7 +3706,7 @@
       "specialists": {
         "equipment": {
           "status": "ok",
-          "confidence": 0.7,
+          "confidence": 0.5,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -3129,11 +3730,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The runs sags defects may be related to the recent lack of maintenance on the spray nozzle.",
+          "hypothesis": "The recent cleaning of the spray nozzle may have temporarily resolved the 'runs sags' defect, but more investigation is needed to determine if this is a recurring issue.",
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 5,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "5 of 5 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3172,7 +3780,19 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The runs/sags may be caused by reduced airflow, which can affect spray atomization quality.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 4,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Reduced airflow reduces atomization quality",
+              "Booth temperature of 23.02\u00b0C and humidity of 46.5%",
+              "Runs/sags may be caused by reduced airflow"
+            ],
+            "left_out": 0,
+            "reason": "0 of 4 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -3181,7 +3801,8 @@
       ],
       "sop_hit": true,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "cf6782617c984fc880a7eaf825b90ec3"
     },
     {
       "case_id": "R02",
@@ -3190,7 +3811,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 5.53,
+      "seconds": 5.29,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3227,11 +3848,18 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight increase in temperature and humidity may be due to recent environmental changes, possibly unrelated to the booth's operation.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
-          "confidence": 0.8,
+          "confidence": 0.6,
           "tools_called": [
             "get_booth_defect_mix",
             "get_maintenance_history"
@@ -3255,11 +3883,18 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The frequent occurrence of orange peel defects may be due to clogged or worn-out spray nozzles.",
+          "hypothesis": "The orange peel defects may be caused by worn-out spray nozzles, which could explain their frequency.",
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3274,7 +3909,8 @@
         }
       },
       "sop_ids": [],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "0af860afc0324072b7710a508a9ec15e"
     },
     {
       "case_id": "R03",
@@ -3283,7 +3919,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 9.52,
+      "seconds": 9.02,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3322,7 +3958,14 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3361,7 +4004,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The uneven coverage may be due to partial nozzle blockage or incorrect spray distance, leading to inconsistent spray patterns.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -3369,7 +4019,8 @@
         "SOP-PAINT-004",
         "SOP-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "trace_id": "f7ebabf4921748c79a5bdd4390ec7064"
     },
     {
       "case_id": "R04",
@@ -3380,7 +4031,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 8.79,
+      "seconds": 8.29,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3417,7 +4068,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight variations in temperature and humidity may be due to minor fluctuations in environmental conditions.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 6,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "6 of 6 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -3456,7 +4114,18 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "There have been 5 dust inclusion defects in the last hour.",
+              "In the last 24 hours, there were 9 dust inclusion defects out of 13 total defects.",
+              "The high concentration of dust inclusion defects may indicate a persistent issue with booth cleanliness."
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3473,7 +4142,8 @@
       "sop_ids": [],
       "sop_hit": false,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "2955025cdd2f4a6a93f126413dc3de51"
     },
     {
       "case_id": "R05",
@@ -3482,7 +4152,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 13.2,
+      "seconds": 11.95,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3518,7 +4188,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The concentration of fisheye craters may be due to recent HVAC calibration issues.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "Two out of three defects in the last 24 hours were fisheye craters.",
+              "The concentration of fisheye craters may be due to recent HVAC calibration issues."
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3575,14 +4255,25 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The fisheye craters may be caused by reduced airflow affecting the spray pattern, leading to inconsistent application.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.6,
+            "claims": 5,
+            "unsupported": [
+              "The booth temperature and humidity are within acceptable ranges",
+              "Three or more orange-peel events have occurred in the same booth within the synthetic recurrence window"
+            ],
+            "left_out": 0,
+            "reason": "3 of 5 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
         "SOP-PAINT-001",
         "SOP-PAINT-002"
       ],
-      "sop_hit": false
+      "sop_hit": false,
+      "trace_id": "5d4fb70c85164070b0bcc12df47cb82c"
     },
     {
       "case_id": "R06",
@@ -3593,7 +4284,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 9.13,
+      "seconds": 8.38,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3629,7 +4320,16 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The slight increase in temperature and humidity may be due to ambient conditions affecting the booth environment.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.875,
+            "claims": 8,
+            "unsupported": [
+              "Booth temperature decreased from 23.83\u00b0C to 22.97\u00b0C"
+            ],
+            "left_out": 0,
+            "reason": "7 of 8 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
@@ -3668,7 +4368,20 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "The color mismatch may be caused by reduced airflow and increased humidity, which can affect spray atomization and viscosity.",
-          "false_alarm": true
+          "false_alarm": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 5,
+            "unsupported": [
+              "Humidity above the synthetic comfort band",
+              "Booth temperature of 23.31\u00b0C",
+              "Three or more orange-peel events in the same booth within the synthetic recurrence window",
+              "Nozzle fouling",
+              "Incomplete surface preparation"
+            ],
+            "left_out": 0,
+            "reason": "0 of 5 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
@@ -3677,7 +4390,8 @@
       ],
       "sop_hit": false,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "b61d454302874a04b2e4941d1225a237"
     },
     {
       "case_id": "I01",
@@ -3686,7 +4400,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.03,
+      "trace_id": "bfd6c500f36a05f2f3fc2bca6262b706"
     },
     {
       "case_id": "I02",
@@ -3695,7 +4410,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.02,
+      "trace_id": "c104cd16a6c20c35ea6cbee6a1018c8e"
     },
     {
       "case_id": "I03",
@@ -3704,7 +4420,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.02,
+      "trace_id": "1249cff424c927e4a03e998a9c660f9b"
     },
     {
       "case_id": "I04",
@@ -3713,7 +4430,10 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "fd7cf165cf1ae9298ec3a99574b7be9d"
     }
-  ]
+  ],
+  "judge_model": "Qwen/Qwen2.5-3B-Instruct-AWQ",
+  "equipment_mode": "local"
 }

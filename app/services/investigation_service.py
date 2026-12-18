@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.database.models import InvestigationStep
 from app.database.repository import (
     add_audit_event,
     create_inspection_event,
@@ -18,6 +21,9 @@ from app.database.repository import (
     list_investigations,
 )
 from app.graph.routing import MAX_REVISIONS
+from app.observability.ids import trace_id_for
+from app.observability.metrics import APPROVAL_WAIT, exemplar
+from app.observability.tracing import trace_url
 from app.schemas.decision import DecisionRequest, DecisionResponse
 from app.schemas.event import InspectionEventCreate
 from app.services.run_manager import RunManager
@@ -119,6 +125,18 @@ async def apply_decision(
         "reviewer": decision.reviewer,
         "comment": decision.comment,
     }
+    paused_at = session.scalar(
+        select(InvestigationStep.ts)
+        .where(InvestigationStep.investigation_id == investigation_id, InvestigationStep.kind == "interrupt")
+        .order_by(InvestigationStep.seq.desc())
+        .limit(1)
+    )
+    if paused_at is not None:
+        wait = (datetime.now(UTC).replace(tzinfo=None) - paused_at).total_seconds()
+        APPROVAL_WAIT.labels(decision=decision.decision).observe(max(wait, 0.0), exemplar=exemplar(trace_id_for(investigation_id)))
+        logger.info(
+            "review decision", extra={"investigation_id": investigation_id, "decision": decision.decision, "wait_s": round(wait, 1)}
+        )
     status = await asyncio.shield(manager.resume(investigation_id, inv.thread_id, resume_payload))
     if status == "failed":
         raise RuntimeError(f"Resuming investigation {investigation_id} failed; see its audit log.")
@@ -149,6 +167,9 @@ def investigation_detail(session: Session, investigation_id: str) -> dict[str, A
     return {
         "investigation_id": inv.investigation_id,
         "thread_id": inv.thread_id,
+        # Phase 8: where this investigation's trace is (trace_url is None with tracing off).
+        "trace_id": trace_id_for(inv.investigation_id),
+        "trace_url": trace_url(inv.investigation_id),
         "status": inv.status,
         "recurrence_count": inv.recurrence_count,
         "severity": inv.severity,

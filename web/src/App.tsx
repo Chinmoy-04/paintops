@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
-import { FactoryIcon, InboxIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
+import { ActivityIcon, FactoryIcon, InboxIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
 import { api } from "@/lib/api"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Investigation } from "@/pages/Investigation"
+import { Observability } from "@/pages/Observability"
 import { ReviewInbox } from "@/pages/ReviewInbox"
 import { Tickets } from "@/pages/Tickets"
 import { Workflows } from "@/pages/Workflows"
@@ -14,6 +15,7 @@ const NAV: { route: Route; label: string; icon: LucideIcon }[] = [
   { route: { name: "review" }, label: "Review inbox", icon: InboxIcon },
   { route: { name: "tickets" }, label: "Tickets", icon: TicketIcon },
   { route: { name: "workflows" }, label: "Workflows", icon: WorkflowIcon },
+  { route: { name: "observability" }, label: "Observability", icon: ActivityIcon },
 ]
 
 function Mark() {
@@ -86,6 +88,7 @@ export function App() {
         {route.name === "review" && <ReviewInbox />}
         {route.name === "tickets" && <Tickets />}
         {route.name === "workflows" && <Workflows />}
+        {route.name === "observability" && <Observability />}
       </main>
     </div>
   )

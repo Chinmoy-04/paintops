@@ -114,6 +114,20 @@ All email lands in Mailpit (http://localhost:8025); nothing leaves your machine.
 files in `n8n/` are the source of truth: an edit made only in the n8n editor is replaced
 at the next start, so export it back into `n8n/workflows/` to keep it.
 
+## Observability
+
+One investigation id joins everything. Its Langfuse trace id is the same UUID without dashes, so you can follow one investigation from the UI to its trace, its metrics and its log lines without a lookup table.
+
+| Where | What you see |
+|---|---|
+| **Langfuse** (http://localhost:3000, self-hosted) | One trace per investigation: a span per node, specialist subgraph node, tool call and model call (with tokens and latency). A resume after a review decision joins the same trace. The remote equipment agent's own Microsoft Agent Framework spans (`invoke_agent`, each tool) arrive over OTLP with the W3C `traceparent` header and sit inside the PaintOps equipment span. |
+| **Prometheus** `/metrics` (scraped at http://localhost:9190) | Runs by mode and status, run and node latency, tool calls by outcome, model calls and tokens, approval wait, runs in progress; investigations, inspection events, tickets and the latest booth readings, read from the database at each scrape. Latency samples carry the trace id as an exemplar. |
+| **Grafana** (http://localhost:3001) | Two provisioned dashboards: *agent health* and *plant quality*. A dot on a latency panel is one run: its exemplar opens that trace in Langfuse. |
+| **Logs** | One JSON object per line; every line written during a run carries `investigation_id` and `trace_id`: `docker compose logs api \| grep <investigation id>`. |
+| **UI** (Observability page) | Run-time p50/p95, model calls, tokens and an estimated cost (`LLM_COST_PER_1K_TOKENS`, 0 for the local model), and each recent investigation with its trace link. The investigation screen links to its trace too. |
+
+Tracing is off unless `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set; Docker Compose sets them, and Langfuse creates that project, its keys and a user (`admin@paintops.local` / `paintops-dev`) at first start.
+
 ## Evaluation
 
 The evaluation runs the **real graph**, not a copy of its rules. Each of the 40 labelled cases in [`evaluation/test_cases.json`](evaluation/test_cases.json) gets a fresh database with the seeded plant (plus any extra history the case needs), then its event runs through the compiled graph up to its first stop: paused for review, monitored, or rejected as invalid. Nobody approves anything.
@@ -121,9 +135,14 @@ The evaluation runs the **real graph**, not a copy of its rules. Each of the 40 
 ```bash
 .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo   # scripted model, no GPU
 .\.venv\Scripts\python.exe evaluation\evaluate.py --mode llm    # the model at LLM_BASE_URL (start vLLM first)
+.\.venv\Scripts\python.exe evaluation\evaluate.py --mode llm --judge   # plus the LLM judge
 ```
 
 Each mode writes `evaluation/results/<mode>.json` (summary and every case) and rewrites [`evaluation/RESULTS.md`](evaluation/RESULTS.md) with one column per mode, so the two are reported side by side but never mixed. It measures route accuracy, severity band, the specialist plan, SOP retrieval, whether each specialist called its tools, whether it found the problem planted in the seed data (and did not raise one where none is planted), findings that name an id no tool returned, ticket drafts, and that no ticket exists without approval.
+
+**LLM judge** (`--judge`, [`evaluation/judge.py`](evaluation/judge.py)): code can check that a finding names only ids a tool returned, but not that "the nozzle was cleaned 12 days ago" is what the tool said. The judge model splits each finding into claims and copies, for each, 1 to 3 short pieces of the tool results that support it. Code then checks every claim: each quote must be found in the tool results (all its numbers, and most of its words), the quotes must share a word with the claim, and every number in the claim must be in the tool results or follow from the quoted numbers by a difference, sum, ratio or percent change ("humidity up 20.16%" is 70.32 - 50.16; code does the arithmetic, not the model; the same key's value in another tool result also counts). Conclusions ("no anomaly found") and advice are left out: no tool result states them. The score is the share of claims accepted. Asked for a plain 0-1 score instead, the local 3B model gave 1.0 to a finding that invented a robot-arm fault.
+
+With the Langfuse keys set, every case is traced (environment `evaluation`, one session per run) and its checks and judge scores are attached to its trace as Langfuse scores.
 
 Read the LLM column, not the demo one: in demo mode the tool calls are scripted and the findings come from the same rules the labels were checked against, so it mainly proves the graph's wiring. Limitations: synthetic data and labels, the defect type comes from the event (no vision model), the signal check matches keywords, and scores do not imply production readiness.
 
@@ -175,6 +194,10 @@ docker compose up --build
 | `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
 | `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
 | `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false` | http://localhost:8001 |
+| `langfuse-web`, `langfuse-worker` | Langfuse: traces of every investigation (UI and ingestion; background writer). Its tables live in the `langfuse` schema of the same Postgres | http://localhost:3000 |
+| `clickhouse`, `langfuse-redis`, `langfuse-minio` | Langfuse's trace store, queue and raw-event storage | inside the network only |
+| `prometheus` | Scrapes the API's `/metrics` every 15 s, keeps 7 days and the exemplars | http://localhost:9190 |
+| `grafana` | The agent health and plant quality dashboards; view without logging in | http://localhost:3001 |
 
 `docker compose down` keeps the data; `docker compose down -v` deletes it. Passwords and
 the API key have development defaults; set your own in `.env` (see `.env.example`).
@@ -242,7 +265,7 @@ Reset local demo DBs (destructive):
 
 ## What comes next
 
-The plan continues with observability, advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
+The plan continues with advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
 
 ## Spec
 

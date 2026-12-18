@@ -8,6 +8,16 @@ the API runs it, up to its first stop: `human_review` (paused for a person),
 
     python evaluation/evaluate.py --mode demo   # scripted model, no GPU
     python evaluation/evaluate.py --mode llm    # the model at LLM_BASE_URL (vLLM)
+    python evaluation/evaluate.py --mode llm --judge   # plus the LLM judge (judge.py)
+
+The suite (Phase 8) has two layers:
+  deterministic checks   route, severity, plan, SOP retrieved, tools called, planted signal
+                         found, false alarms, identifiers no tool returned, review pause
+  LLM judge (--judge)    is each finding's hypothesis grounded in its tool results? 0 to 1
+
+With LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY set, every case is traced to Langfuse
+(environment "evaluation", one session per run) and its checks and judge scores are
+attached to its trace as scores.
 
 Each mode writes `evaluation/results/<mode>.json`; `evaluation/RESULTS.md` is
 rewritten from whichever result files exist, so the two modes are reported side by
@@ -42,6 +52,8 @@ def _configure(mode: str) -> None:
     """Point the app at the throwaway evaluation database before it is imported."""
     os.environ["DEMO_MODE"] = "true" if mode == "demo" else "false"
     os.environ["DATABASE_URL"] = f"sqlite:///{EVAL_DB.as_posix()}"
+    # Keeps evaluation traces apart from the live ones in Langfuse.
+    os.environ.setdefault("LANGFUSE_ENVIRONMENT", "evaluation")
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
 
@@ -109,8 +121,11 @@ def _fresh_plant(case: dict[str, Any]) -> dict[str, Any]:
     return event
 
 
-def _run_graph(event: dict[str, Any], invalid: bool) -> tuple[dict[str, Any], tuple[str, ...], int]:
-    """Run the compiled graph to its first stop. Returns (state, next nodes, tickets in DB)."""
+def _run_graph(
+    event: dict[str, Any], invalid: bool, *, case_id: str = "", mode: str = "demo", session_id: str = ""
+) -> tuple[dict[str, Any], tuple[str, ...], int, str]:
+    """Run the compiled graph to its first stop. Returns (state, next nodes, tickets in DB,
+    trace id). The trace goes to Langfuse when tracing is on."""
     from langgraph.checkpoint.memory import MemorySaver
     from sqlalchemy import func, select
 
@@ -118,6 +133,8 @@ def _run_graph(event: dict[str, Any], invalid: bool) -> tuple[dict[str, Any], tu
     from app.database.repository import create_investigation
     from app.database.session import get_session_factory
     from app.graph.builder import build_graph
+    from app.observability.ids import trace_id_for
+    from app.observability.tracing import run_callbacks
 
     investigation_id = None
     thread_id = f"eval-{event['event_id']}"
@@ -131,7 +148,18 @@ def _run_graph(event: dict[str, Any], invalid: bool) -> tuple[dict[str, Any], tu
             session.close()
 
     graph = build_graph(checkpointer=MemorySaver())
-    config = {"configurable": {"thread_id": thread_id}}
+    # An invalid event has no investigation; its event id names the trace instead.
+    trace_key = investigation_id or event["event_id"]
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "callbacks": run_callbacks(trace_key),
+        "metadata": {
+            "langfuse_session_id": session_id,
+            "langfuse_trace_name": f"evaluation {case_id}",
+            "langfuse_tags": ["evaluation", f"mode:{mode}", f"case:{case_id}"],
+        },
+        "run_name": "investigation",
+    }
     graph.invoke(
         {"event": event, "investigation_id": investigation_id, "thread_id": thread_id, "errors": []},
         config=config,
@@ -142,7 +170,7 @@ def _run_graph(event: dict[str, Any], invalid: bool) -> tuple[dict[str, Any], tu
         tickets = session.scalar(select(func.count()).select_from(ActionTicket)) or 0
     finally:
         session.close()
-    return dict(snapshot.values), tuple(snapshot.next), tickets
+    return dict(snapshot.values), tuple(snapshot.next), tickets, trace_id_for(trace_key)
 
 
 def _text(finding: dict[str, Any]) -> str:
@@ -253,35 +281,96 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "ticket_draft_complete": _rate([r["ticket_draft_complete"] for r in action]),
         "paused_for_review": _rate([r["paused_for_review"] for r in action]),
         "tickets_created_without_approval": sum(r["tickets_in_db"] for r in rows),
+        **_judge_summary(specs),
         "seconds_mean": round(mean(seconds), 2) if seconds else None,
         "seconds_max": max(seconds) if seconds else None,
     }
 
 
-def evaluate(mode: str, cases: list[dict[str, Any]]) -> dict[str, Any]:
+def _judge_summary(specs: list[dict[str, Any]]) -> dict[str, Any]:
+    verdicts = [s["judge"] for s in specs if "judge" in s]
+    if not verdicts:
+        return {}
+    scores = [v["score"] for v in verdicts if v.get("score") is not None]
+    return {
+        "judged_findings": len(verdicts),
+        "judge_groundedness_mean": round(mean(scores), 3) if scores else None,
+        "judge_low_groundedness": sum(score < 0.5 for score in scores),
+        "judge_no_facts": sum("score" in v and v["score"] is None for v in verdicts),
+        "judge_errors": sum("error" in v for v in verdicts),
+    }
+
+
+def judge_case(row: dict[str, Any], state: dict[str, Any], model: Any) -> None:
+    """Add the judge's verdict to each judgeable finding of a scored case, in place."""
+    from evaluation.judge import judge_finding, judgeable
+
+    for finding in state.get("findings") or []:
+        name = finding["specialist"]
+        if name in row.get("specialists", {}) and judgeable(finding):
+            row["specialists"][name]["judge"] = judge_finding(finding, model)
+
+
+def push_scores(row: dict[str, Any], trace_id: str) -> None:
+    """Attach a case's checks and judge scores to its Langfuse trace (tracing must be on)."""
+    from app.observability.tracing import get_langfuse
+
+    client = get_langfuse()
+    if client is None:
+        return
+    checks = {k: row[k] for k in ("route_ok", "severity_ok", "plan_ok", "sop_hit", "paused_for_review") if k in row}
+    for name, ok in checks.items():
+        client.create_score(trace_id=trace_id, name=name, value=1 if ok else 0, data_type="BOOLEAN")
+    for specialist, s in (row.get("specialists") or {}).items():
+        if s["ungrounded_ids"]:
+            client.create_score(trace_id=trace_id, name="ungrounded_ids", value=len(s["ungrounded_ids"]),
+                                data_type="NUMERIC", comment=f"{specialist}: {', '.join(s['ungrounded_ids'])}")
+        verdict = s.get("judge") or {}
+        if verdict.get("score") is not None:
+            client.create_score(
+                trace_id=trace_id, name="groundedness", value=verdict["score"], data_type="NUMERIC",
+                comment=f"{specialist}: {verdict['reason']}",
+                metadata={"specialist": specialist, "unsupported": verdict["unsupported"]},
+            )
+
+
+def evaluate(mode: str, cases: list[dict[str, Any]], *, judge: bool = False) -> dict[str, Any]:
     """Run every case in `mode` and return {mode, model, summary, cases}. Configure first."""
     from app.config import get_settings
     from app.rag.index import build_sop_index
     from app.services.llm import provider_name
+    from evaluation.judge import make_judge_model
 
     get_settings.cache_clear()
     build_sop_index(force=False)
+    ran_at = datetime.now(UTC).replace(microsecond=0).isoformat()
+    session_id = f"evaluation {mode} {ran_at}"
+    judge_model = make_judge_model() if judge else None
     rows = []
     for case in cases:
         event = _fresh_plant(case)
         started = time.perf_counter()
-        state, nxt, tickets = _run_graph(event, bool(case.get("invalid")))
+        state, nxt, tickets, trace_id = _run_graph(
+            event, bool(case.get("invalid")), case_id=case["case_id"], mode=mode, session_id=session_id
+        )
         row = score_case(case, event, state, nxt, tickets, time.perf_counter() - started)
+        row["trace_id"] = trace_id
+        if judge_model is not None:
+            judge_case(row, state, judge_model)
+        push_scores(row, trace_id)
         rows.append(row)
         print(f"{case['case_id']:>6}  {row['route'] or '-':<16} {'ok' if row['route_ok'] else 'WRONG':<5} "
               f"{row['seconds']:>6.1f}s", flush=True)
-    return {
+    result = {
         "mode": mode,
         "model": provider_name(),
-        "ran_at": datetime.now(UTC).replace(microsecond=0).isoformat(),
+        "ran_at": ran_at,
         "summary": summarise(rows),
         "cases": rows,
     }
+    if judge:
+        result["judge_model"] = get_settings().llm_model
+    return result
 
 
 METRIC_LABELS = [
@@ -300,6 +389,11 @@ METRIC_LABELS = [
     ("ticket_draft_complete", "Ticket draft complete"),
     ("paused_for_review", "Paused for human review"),
     ("tickets_created_without_approval", "Tickets created without approval"),
+    ("judged_findings", "Findings judged (LLM judge)"),
+    ("judge_groundedness_mean", "Groundedness, judge's mean score (0-1)"),
+    ("judge_low_groundedness", "Findings the judge scored below 0.5"),
+    ("judge_no_facts", "Findings with no factual claim to judge"),
+    ("judge_errors", "Judge gave no valid verdict"),
     ("seconds_mean", "Seconds per case (mean)"),
     ("seconds_max", "Seconds per case (max)"),
 ]
@@ -310,13 +404,14 @@ def write_report() -> Path:
     results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS_DIR.glob("*.json"))]
     def column(r: dict[str, Any]) -> str:
         via = ", equipment over A2A" if r.get("equipment_mode") == "a2a" else ""
-        return f"{r['mode']} (`{r['model']}`{via})"
+        judged = f", judged by `{r['judge_model']}`" if r.get("judge_model") else ""
+        return f"{r['mode']} (`{r['model']}`{via}{judged})"
 
     head = "| Metric | " + " | ".join(column(r) for r in results) + " |"
     lines = [
         "# Evaluation results",
         "",
-        "Written by `python evaluation/evaluate.py --mode demo|llm`; do not edit by hand.",
+        "Written by `python evaluation/evaluate.py --mode demo|llm [--judge]`; do not edit by hand.",
         "Each mode is a separate run over the same labelled cases (`test_cases.json`).",
         "SYNTHETIC DATA ONLY: these numbers describe the demo plant, not a real paint shop.",
         "",
@@ -353,11 +448,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["demo", "llm"], default="demo")
     parser.add_argument("--only", nargs="*", help="Run only these case ids")
+    parser.add_argument("--judge", action="store_true", help="Score groundedness with the LLM judge (needs LLM_BASE_URL)")
     args = parser.parse_args()
 
     _configure(args.mode)
-    if args.mode == "llm" and (problem := _llm_reachable()):
+    if (args.mode == "llm" or args.judge) and (problem := _llm_reachable()):
         sys.exit(problem)
+    from app.observability.tracing import init_tracing, shutdown_tracing
+
+    if init_tracing():
+        print("Tracing every case to Langfuse (environment: evaluation).")
     cases = load_cases()
     if args.only:
         cases = [c for c in cases if c["case_id"] in set(args.only)]
@@ -368,9 +468,10 @@ def main() -> None:
         from agents.equipment_maf.local_stack import local_a2a_stack
 
         with local_a2a_stack():
-            result = evaluate(args.mode, cases)
+            result = evaluate(args.mode, cases, judge=args.judge)
     else:
-        result = evaluate(args.mode, cases)
+        result = evaluate(args.mode, cases, judge=args.judge)
+    shutdown_tracing()  # sends the buffered spans and scores
     result["equipment_mode"] = equipment_mode
     print(json.dumps(result["summary"], indent=2))
     if args.only:

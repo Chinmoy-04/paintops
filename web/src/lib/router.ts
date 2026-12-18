@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-// A tiny hash router: the plan's library list has no router, and five screens with
+// A tiny hash router: the plan's library list has no router, and six screens with
 // one parameter (an investigation id) do not need one. URLs look like #/review.
 
 export type Route =
@@ -9,6 +9,7 @@ export type Route =
   | { name: "review" }
   | { name: "tickets" }
   | { name: "workflows" }
+  | { name: "observability" }
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean)
@@ -21,6 +22,8 @@ export function parseHash(hash: string): Route {
       return { name: "tickets" }
     case "workflows":
       return { name: "workflows" }
+    case "observability":
+      return { name: "observability" }
     default:
       return { name: "control" }
   }

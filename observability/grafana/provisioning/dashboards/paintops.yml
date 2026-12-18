@@ -1,0 +1,11 @@
+# Grafana dashboards (Phase 8): every JSON file in /var/lib/grafana/dashboards, in the
+# "PaintOps" folder. Edits made in the Grafana UI are not saved back to the files.
+apiVersion: 1
+providers:
+  - name: paintops
+    folder: PaintOps
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

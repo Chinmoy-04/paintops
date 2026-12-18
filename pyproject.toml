@@ -31,6 +31,9 @@ dependencies = [
   # The A2A client for the remote equipment specialist (Phase 7A). Same pin as
   # agents/equipment_maf/requirements.txt, which the service and the tests install.
   "a2a-sdk==1.4.1",
+  # Phase 8: traces to Langfuse (v5 SDK, OpenTelemetry-based; v4 server) and /metrics.
+  "langfuse>=5.3.0,<6",
+  "prometheus-client>=0.27.0",
 ]
 
 [project.optional-dependencies]

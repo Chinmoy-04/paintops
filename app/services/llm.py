@@ -34,6 +34,8 @@ class ScriptedChatModel(BaseChatModel):
 
     script: list[dict[str, Any]] = Field(default_factory=list)
     final_text: str = "Finished gathering evidence."
+    # Phase 8: the name Langfuse records on each generation (it warns when there is none).
+    model_name: str = DEMO_PROVIDER
 
     @property
     def _llm_type(self) -> str:

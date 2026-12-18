@@ -1,6 +1,7 @@
 # PaintOps stack. From a clean clone:   docker compose up --build
 #   web UI   http://localhost:8080      API      http://localhost:8000/docs
 #   n8n      http://localhost:5678      Mailpit  http://localhost:8025
+#   Langfuse http://localhost:3000      Grafana  http://localhost:3001   Prometheus http://localhost:9190
 # The model server is opt-in (needs an NVIDIA GPU):   docker compose --profile gpu up
 # Development with live code sync:   docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 #
@@ -25,6 +26,46 @@ x-api-env: &api-env
   # EQUIPMENT_MODE=local docker compose up   puts it back in the API process.
   EQUIPMENT_MODE: ${EQUIPMENT_MODE:-a2a}
   EQUIPMENT_A2A_URL: http://equipment-agent:8010
+  # Phase 8: traces go to langfuse-web; the browser opens them on localhost:3000.
+  # The keys are the ones langfuse-web creates for the "paintops" project at first start.
+  LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-paintops-dev}
+  LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-paintops-dev}
+  LANGFUSE_BASE_URL: http://langfuse-web:3000
+  LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-http://localhost:3000}
+  GRAFANA_URL: ${GRAFANA_URL:-http://localhost:3001}
+
+# Phase 8: settings shared by langfuse-web and langfuse-worker. The defaults are for local
+# development only (like the Postgres password above); set your own in .env.
+x-langfuse-env: &langfuse-env
+  # Its own schema in the PaintOps database: no second Postgres container.
+  DATABASE_URL: postgresql://${POSTGRES_USER:-paintops}:${POSTGRES_PASSWORD:-paintops}@postgres:5432/${POSTGRES_DB:-paintops}?schema=langfuse
+  NEXTAUTH_URL: ${LANGFUSE_PUBLIC_URL:-http://localhost:3000}
+  SALT: ${LANGFUSE_SALT:-paintops-dev-salt}
+  # 64 hex characters. `openssl rand -hex 32` makes a real one.
+  ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${LANGFUSE_REDIS_AUTH:-paintops-dev-redis}
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:-paintops-dev-minio}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${LANGFUSE_MINIO_PASSWORD:-paintops-dev-minio}
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
 
 services:
   postgres:
@@ -88,6 +129,12 @@ services:
       LLM_BASE_URL: ${LLM_BASE_URL:-http://vllm:8000/v1}
       LLM_MODEL: ${LLM_MODEL:-${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Phase 8: MAF's spans join the investigation's trace in Langfuse.
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-paintops-dev}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-paintops-dev}
+      LANGFUSE_BASE_URL: http://langfuse-web:3000
+      # a2a-sdk traces its own queue internals (about 90 spans per call); keep only MAF's.
+      OTEL_INSTRUMENTATION_A2A_SDK_ENABLED: "false"
     restart: unless-stopped
 
   web:
@@ -144,6 +191,133 @@ services:
       - "8025:8025"
     restart: unless-stopped
 
+  # --- Phase 8: observability -------------------------------------------------------
+  # Langfuse (traces of every investigation): langfuse-web is the UI and the ingestion
+  # API, langfuse-worker writes what arrives into ClickHouse. Redis queues the work,
+  # MinIO keeps the raw events, Postgres (the PaintOps one, schema "langfuse") holds
+  # users, projects and keys. The first start runs migrations: give it a minute.
+  # Log in at http://localhost:3000 as LANGFUSE_INIT_USER_EMAIL / LANGFUSE_INIT_USER_PASSWORD.
+  langfuse-web:
+    image: langfuse/langfuse:4.101.0
+    environment:
+      <<: *langfuse-env
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-paintops-dev-nextauth}
+      HOSTNAME: 0.0.0.0
+      # Headless first start: organisation, project, API keys and one user.
+      LANGFUSE_INIT_ORG_ID: paintops
+      LANGFUSE_INIT_ORG_NAME: PaintOps
+      LANGFUSE_INIT_PROJECT_ID: paintops
+      LANGFUSE_INIT_PROJECT_NAME: PaintOps
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-paintops-dev}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-sk-lf-paintops-dev}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:-admin@paintops.local}
+      LANGFUSE_INIT_USER_NAME: PaintOps admin
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-paintops-dev}
+    ports:
+      - "3000:3000"
+    depends_on: &langfuse-deps
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      langfuse-redis:
+        condition: service_healthy
+      langfuse-minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:4.101.0
+    environment: *langfuse-env
+    depends_on: *langfuse-deps
+    restart: unless-stopped
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.3.62.3
+    user: "101:101"
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - clickhouse-logs:/var/log/clickhouse-server
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:8123/ping || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: redis:7
+    command: ["--requirepass", "${LANGFUSE_REDIS_AUTH:-paintops-dev-redis}", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${LANGFUSE_REDIS_AUTH:-paintops-dev-redis}", "ping"]
+      interval: 3s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: cgr.dev/chainguard/minio
+    entrypoint: sh
+    # Creates the "langfuse" bucket before the server starts.
+    command: -c 'mkdir -p /data/langfuse && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: ${LANGFUSE_MINIO_PASSWORD:-paintops-dev-minio}
+    volumes:
+      - langfuse-minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  # Prometheus scrapes the API's /metrics (observability/prometheus/prometheus.yml).
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      # Keeps the trace id that latency samples carry, for Grafana's exemplar links.
+      - --enable-feature=exemplar-storage
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    ports:
+      # Host port 9190, not 9090: Windows often reserves 9068-9167 for Hyper-V.
+      - "9190:9090"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Grafana with two provisioned dashboards: plant quality and agent health. Anyone on
+  # this machine can view them; log in as admin to edit (edits are not saved to files).
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-paintops-dev}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/agent-health.json
+      # Read by the data source file: exemplar links open traces here.
+      LANGFUSE_PUBLIC_URL: ${LANGFUSE_PUBLIC_URL:-http://localhost:3000}
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
   # OpenAI-compatible model server on the GPU. Not started unless you pass
   # --profile gpu. The agents reach it at http://vllm:8000/v1 (LLM_BASE_URL) when
   # DEMO_MODE=false. The 8 GB laptop GPU also drives the display, so vLLM takes 70%.
@@ -175,3 +349,8 @@ volumes:
   index:
   n8n:
   hf-cache:
+  clickhouse:
+  clickhouse-logs:
+  langfuse-minio:
+  prometheus:
+  grafana:
