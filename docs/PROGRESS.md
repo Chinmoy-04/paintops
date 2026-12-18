@@ -20,9 +20,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 5A | Real 3D models (added 2026-12-09) | ✅ merged | [#15](https://github.com/Chinmoy-04/paintops/pull/15) |
 | 6 | n8n workflows | ✅ merged | [#17](https://github.com/Chinmoy-04/paintops/pull/17) |
 | 7 | v2 milestone: evaluation, docs, demo | ✅ merged | [#18](https://github.com/Chinmoy-04/paintops/pull/18) · tag `v2.0` |
-| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ PR open | branch `v2/07a-a2a-equipment` |
-| 8 | Observability and continuous evaluation | ⏭ next | — |
-| 9–15 | See `MASTER_PLAN.md` | not started | — |
+| 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ merged | [#19](https://github.com/Chinmoy-04/paintops/pull/19) |
+| 8 | Observability and continuous evaluation | ✅ PR open | branch `v3/08-observability` |
+| 9 | Advanced RAG and a knowledge graph | ⏭ next | — |
+| 10–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -636,6 +637,87 @@ Decisions (within the plan, no new libraries or services):
 - `a2a-sdk` is an API dependency (`pyproject.toml`, client only); the agent's packages are
   in its own `requirements.txt`, which the tests and CI also install.
 
+## Phase 8 — Observability and continuous evaluation ✅
+
+Branch `v3/08-observability` · lab [`L8`](learn/labs/08-observability-basics/README.md)
+(local only) · lesson [`learn/08-observability.md`](learn/08-observability.md) (local only)
+
+Built:
+- Lab L8: a toy shop traced by hand, then with OpenTelemetry, Prometheus metrics and JSON
+  logs (`shop.py`, `shop_observed.py`). No PaintOps code.
+- **Langfuse v4, self-hosted in Compose:** `langfuse-web` (:3000), `langfuse-worker`,
+  `clickhouse`, `langfuse-redis`, `langfuse-minio`. Langfuse's tables live in schema
+  `langfuse` of the PaintOps Postgres. First start creates the org, project, user
+  (`admin@paintops.local` / `paintops-dev`) and keys (`pk-lf-paintops-dev` /
+  `sk-lf-paintops-dev`), all development values.
+- **Tracing** (`app/observability/tracing.py`, Langfuse SDK v5): the Langfuse LangChain
+  callback on every graph run gives one trace per investigation (trace id = the
+  investigation UUID without dashes, `ids.trace_id_for`), with spans per node, specialist
+  subgraph node, tool and model call (generations with tokens and latency). Start and
+  resume runs land in the same trace. Off unless both keys are set; a Langfuse outage
+  costs log lines, never a run.
+- **The A2A equipment agent joins the trace:** the API sends a W3C `traceparent` with the
+  A2A request; the agent adopts it and exports MAF's own OpenTelemetry spans
+  (`invoke_agent equipment`, its model and tool calls) to Langfuse over OTLP.
+  `handler.run_inline = True` keeps the spans in the request's context;
+  `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false` stops a2a-sdk's own spans starting a
+  second trace.
+- **Metrics:** `/metrics` (`app/observability/metrics.py`, prometheus-client): runs and
+  run duration, node duration (subgraph nodes named after their specialist), tool calls
+  by outcome, model calls, latency and tokens, approval wait, runs in progress (the run
+  queue), and investigations by status and severity (a collector reading the database).
+  Histograms carry exemplars with the trace id (OpenMetrics format).
+- **Prometheus** (host port **9190**: Windows reserves 9068–9167) with exemplar storage,
+  and **Grafana** (:3001) with two provisioned dashboards, *Plant quality* and *Agent
+  health*; an exemplar dot links to the Langfuse trace.
+- **Logs:** JSON lines (`app/observability/logs.py`) with `investigation_id` and
+  `trace_id` on every line written during a run (`bind_investigation`).
+- **`/health` checks the database** (503 when Postgres is down).
+- **UI:** an *Observability* page (`GET /api/observability`): latency, run, token and cost
+  tiles, recent investigations each linked to its Langfuse trace, links to Grafana.
+  The investigation page links its trace too.
+- **Evaluation suite:** `evaluate.py --judge` adds the LLM judge (`evaluation/judge.py`,
+  below); with the Langfuse keys set every case is traced (environment `evaluation`, one
+  session per run) and its checks and judge scores are attached as Langfuse scores.
+- **LLM judge ("computed claims"):** the model splits a finding into claims with 1–3 short
+  quotes from the tool results each; code accepts a claim only if every quote is found
+  (all its numbers and 75% of its words in the tool results), the quotes share a word with
+  the claim, and every number in the claim is in the tool results or a difference, sum,
+  ratio or percent change of the quoted numbers (within rounding; the same key's value in
+  another tool result counts as an operand). Conclusions and advice ("no anomaly found",
+  "follow the SOP checks") are left out of the score; shared words use light stemming.
+  Results with the 3B model as judge: **demo 0.90, llm 0.65** mean groundedness (the
+  first judge gave demo 0.27, llm 0.58: it rejected computed numbers like "humidity up
+  20.16%" = 70.32 − 50.16). Demo by specialist: environment 1.0, process 0.88, equipment
+  0.81; llm: 0.90, 0.54, 0.57. 33 of 87 demo findings ("no anomaly found") have only
+  conclusions and get no score; the real model wrote no such finding (it always reports
+  a cause, known gap). Judge errors: 2 (demo), 1 (llm), down from 10 and 12. Four test
+  findings: grounded 1.0, invented 0.0, wrong number ("30 days") 0.0, half invented 0.33
+  (the model split it into three claims).
+- README and `.env.example` updated.
+
+Tests: 131 passing (95 before). New `tests/test_observability.py`: trace id from
+the investigation id, JSON log lines with both ids, node labels, token usage, a run is
+measured and its exemplars name its trace, the approval wait, `/health` with the
+database, tracing off without keys, trace URL and metadata, the remote agent adopts the
+caller's trace, 21 judge check cases (rounded numbers, loose words, difference, percent
+change, a negative number, the same key in another result, a missing operand, date parts,
+an invented quote, too short, too long, no shared word, stemming), conclusions left out
+of the score, the judge's reply parsing, and the observability endpoint.
+Done-when checked by hand: one investigation followed UI → Langfuse trace → Grafana
+exemplar → `docker compose logs api | grep <id>`. `npm run lint` and `npm run build` clean.
+
+Decisions (within the plan):
+- Langfuse v4 server with SDK v5 (OpenTelemetry-based). Its scores can't be read back
+  through the v4 public API (known gap); they show in the UI.
+- Langfuse shares the PaintOps Postgres (own schema) rather than a second database server.
+- The judge is the model the agents use (`LLM_BASE_URL`, temperature 0), checked in code;
+  a plain 0–1 score from the 3B model gave 1.0 to an invented finding.
+- The judge shows the model the tool results without JSON double quotes (the model copied
+  them into its reply and broke the JSON) and accepts a bare list of claims; a 4th quote
+  is tolerated, the prompt asks for 1 to 3.
+- Alerting is not in the Phase 8 plan, so the n8n error-workflow gap stays open (below).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -650,7 +732,7 @@ Decisions (within the plan, no new libraries or services):
 | ~~`DEMO_MODE=false` raises an error until vLLM is added~~ | done in Phase 5 |
 | ~~`notify` only queues after approve/reject; "approval needed" notifications are not sent~~ | done in Phase 6 |
 | ~~`evaluation/evaluate.py` still scores the old demo rules, not the graph~~ | done in Phase 7 |
-| `/health` stays 200 while Postgres is down (it does not check the database) | Phase 8 (observability) |
+| ~~`/health` stays 200 while Postgres is down (it does not check the database)~~ | done in Phase 8 |
 | The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
 | With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth | Phase 7/8 (evaluation), Phase 10 (self-critique), Phase 12 (fine-tuning) |
@@ -658,10 +740,10 @@ Decisions (within the plan, no new libraries or services):
 | ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
 | Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100% in the Phase 7 evaluation), often a cause its own tools did not show; `synthesise` reads that as a signal and can lift low severity to medium. The prompt asks for "how well the tool results support it", the code reads "how strong the signal is" | Phase 10 (self-critique), Phase 12 (fine-tuning) |
 | Real model: the process agent searches SOPs with generic words ("synthetic paint inspection"), never the defect, and skipped its tools in 11 of 36 runs; the expected SOP comes back in 47% of cases | Phase 9 (advanced RAG), Phase 10 (dynamic planning) |
-| The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss | Phase 8 (LLM judge) |
-| The grounding check covers identifiers only, not numbers | Phase 8 (LLM judge) |
+| The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss. The Phase 8 judge scores groundedness, not the signal, so this check is unchanged | Later evaluation work |
+| ~~The grounding check covers identifiers only, not numbers~~ | done in Phase 8 (the LLM judge checks numbers, including computed ones) |
 | Every demo scenario event is timed at the same moment of the seeded window, so earlier runs count as recurrences: after a few runs even `booth08_minor` goes to review. Demo from a fresh volume (`docker compose down -v`) | Later phase if scenarios need to repeat |
-| `retrieve_sops` builds the embedding model on every call (the "Loading weights" lines) | Phase 9 (RAG) |
+| `retrieve_sops` builds the embedding model on every call (the "Loading weights" lines): about 10 s per call, the slowest node in the Phase 8 node-latency metrics | Phase 9 (RAG) |
 | The SOP list on a ticket can repeat a doc id (two chunks of the same SOP) | Phase 9 (RAG) |
 | The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is | Remove when a later phase touches it |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
@@ -671,7 +753,7 @@ Decisions (within the plan, no new libraries or services):
 | Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
 | The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
 | A notification marked `failed` (three SMTP failures) is never retried; there is no requeue route | Later phase if needed |
-| The error workflow emails once per failed run: a long API outage sends one email every 30 s | Phase 8 (alerting) |
+| The error workflow emails once per failed run: a long API outage sends one email every 30 s. Was assigned to Phase 8, but the Phase 8 plan has no alerting | Open: ask the user |
 | Mailpit keeps mail in memory: a restart empties the inbox (the outbox rows stay `sent`) | Keep as is (demo inbox) |
 | The n8n editor's changes are replaced at the next start (`start.sh` re-imports `n8n/`); the simulator goes back to off | Keep as is (files are the source of truth) |
 | Escalation age is measured from the investigation's creation, not from its latest draft | Later phase if revisions get their own timing |
@@ -679,8 +761,12 @@ Decisions (within the plan, no new libraries or services):
 | Anyone who can open the UI can start demo scenarios (the proxy adds the key) | Phase 14 (public read-only demo mode) |
 | `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
 | The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
-| Remote tool steps arrive together after the A2A call returns, with no per-tool timing (the stock MAF executor does not stream function calls) | Phase 8 (tracing gives per-tool spans) |
+| ~~Remote tool steps arrive together after the A2A call returns, with no per-tool timing~~ The live view still gets them together; the Langfuse trace has per-tool spans from the agent | done in Phase 8 (in the trace) |
 | The Workflows page still draws the equipment specialist's local subgraph in `a2a` mode | Ask if wanted |
+| Langfuse and Grafana run with development secrets (keys, salt, encryption key, passwords in Compose defaults) | Phase 14 (deployment secrets) |
+| Langfuse v4 scores can't be read back through its public API (they show in the UI and are stored in ClickHouse) | Keep as is unless a later phase reads them |
+| The equipment agent's own logs are plain text, not the API's JSON lines | Later phase that touches the agent |
+| The LLM judge relies on the 3B model splitting a finding into one-fact claims; it often merges a true and an invented part, and the whole claim is then rejected | Phase 12 (fine-tuning) or a larger judge model |
 | The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
 | With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode | Phase 10 (dynamic planning) |
 
@@ -729,34 +815,38 @@ Decisions (within the plan, no new libraries or services):
   order, the browser key proxy, the simulator off by default) are in the Phase 6 entry.
 - Phase 7: no plan deviations. Details chosen in the phase (graph state rather than the API, SQLite per case, the demo column as a wiring check, no score gate yet) are in the Phase 7 entry.
 - Phase 7A: no plan deviations. Details chosen in the phase (JSON text parts for the tool log, the sync/async node, the in-process stack for tests and the evaluation) are in the Phase 7A entry.
+- Phase 8: no plan deviations. Details chosen in the phase (Langfuse v4 sharing the PaintOps Postgres, the judge's computed claims, Prometheus on port 9190) are in the Phase 8 entry. The n8n alerting gap was assigned to Phase 8 in this log but is not in its plan; left open for you to decide.
 - No other deviations so far.
 
-## Next phase: start here — Phase 8, observability and continuous evaluation
+## Next phase: start here — Phase 9, advanced RAG and a knowledge graph
 
-- **Before starting:** check that `main` contains Phase 7A (the `v2/07a-a2a-equipment` PR)
-  and that its CI passed, then confirm the Phase 8 scope in one short message.
-- **Branch:** `v3/08-observability` from an up-to-date `main`.
-- **Lab first:** L8 (`docs/learn/labs/08-…/`), as named in `MASTER_PLAN.md`.
-- **Scope:** `MASTER_PLAN.md`, Phase 8: self-hosted Langfuse in Compose with LangGraph
-  traced (one trace per investigation; spans per node, specialist, tool and model call),
-  `/metrics` with Prometheus and two Grafana dashboards, structured JSON logs with
-  `investigation_id` and trace id, the evaluation as a suite with an LLM judge (scores to
-  Langfuse), an Observability page in the UI. Done when one investigation can be followed
-  UI → trace → metrics → logs by id.
-- **Phase 7A things Phase 8 touches:** the equipment specialist can run in the
-  `equipment-agent` container (`EQUIPMENT_MODE=a2a`, the Compose default). Its trace has
-  to cover the A2A call; MAF emits OpenTelemetry spans of its own (`agent_framework`
-  telemetry), so check whether they can join the investigation's trace. The remote steps
-  currently have no per-tool timing (known gap). `/health` still does not check the
-  database (known gap assigned to Phase 8), and the n8n error workflow emails once per
-  failed run (alerting, Phase 8).
-- **Evaluation:** `evaluation/results/` now has `demo.json`, `demo-a2a.json` and
-  `llm.json`; `RESULTS.md` adds one column per file.
+- **Before starting:** check that `main` contains Phase 8 (the `v3/08-observability` PR)
+  and that its CI passed, then confirm the Phase 9 scope in one short message.
+- **Branch:** `v3/09-advanced-rag` from an up-to-date `main`.
+- **Lab first:** L9 (`docs/learn/labs/09-…/`), as named in `MASTER_PLAN.md`.
+- **Scope:** `MASTER_PLAN.md`, Phase 9: hybrid search (BM25 + vectors, rank fusion), a
+  cross-encoder reranker, query rewriting, metadata filters, parent-document expansion
+  (`search_sops` keeps its signature); the citation check; the corpus grown to ~40 SOPs;
+  the knowledge graph in Postgres with a `graph_lookup` tool; recall@k, MRR and citation
+  accuracy in the evaluation suite; a retrieval inspector and a graph explorer in the UI.
+- **Phase 8 things Phase 9 touches:**
+  - `retrieve_sops` reloads the embedding model on every call (about 10 s, the slowest
+    node in Grafana's *Node latency p95*). Load it once.
+  - Every retrieval step is traced in Langfuse and timed in `/metrics`
+    (`paintops_node_duration_seconds`): use them to compare before and after.
+  - The evaluation suite (`evaluation/evaluate.py`) is where the retrieval metrics go; with
+    the Langfuse keys set its scores are attached to each case's trace (`push_scores`).
+  - The LLM judge (`evaluation/judge.py`) checks findings, not tickets; the citation check
+    is new code in Phase 9.
+- **Open question for you:** the n8n error workflow sends one email per failed run (was
+  assigned to Phase 8 "alerting", which the plan does not have). Decide where it goes.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start
   `Docker Desktop.exe` if `docker info` fails); add `/d/Docker/DockerDesktop/resources/bin`
-  to Git Bash's PATH. Demo mode is the default. Real model:
-  `docker compose --profile gpu up -d vllm`, wait for `curl localhost:8001/v1/models`,
-  then `DEMO_MODE=false docker compose --profile gpu up -d api equipment-agent`.
-  `docker compose stop vllm` afterwards (it holds about 5.7 GB of GPU memory).
+  to Git Bash's PATH. Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus
+  :9190. Real model: `docker compose --profile gpu up -d vllm`, wait for
+  `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d
+  api equipment-agent`. `docker compose stop vllm` afterwards (about 5.7 GB of GPU memory).
+- **Evaluation with the judge:** set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`, start
+  vLLM, then `python evaluation/evaluate.py --mode demo --judge` and `--mode llm --judge`.
 - **Venv:** `pip install -e ".[dev]"` and `pip install -r agents/equipment_maf/requirements.txt`.
-- **After Phase 8:** Phase 9 (advanced RAG and a knowledge graph).
+- **After Phase 9:** Phase 10 (agent memory, self-critique, dynamic planning).
