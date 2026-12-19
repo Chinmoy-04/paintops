@@ -18,7 +18,6 @@ x-api-env: &api-env
   PAINTOPS_API_KEY: ${PAINTOPS_API_KEY:-paintops-dev-key}
   # The browser origins of the web UI: nginx (8080) and the dev server (5173).
   CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080","http://localhost:5173","http://127.0.0.1:5173"]'
-  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
   LLM_BASE_URL: ${LLM_BASE_URL:-http://vllm:8000/v1}
   LLM_MODEL: ${LLM_MODEL:-${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
