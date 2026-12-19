@@ -23,9 +23,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ merged | [#19](https://github.com/Chinmoy-04/paintops/pull/19) |
 | 8 | Observability and continuous evaluation | ✅ merged | [#20](https://github.com/Chinmoy-04/paintops/pull/20) |
 | 9 | Advanced RAG and a knowledge graph | ✅ merged | [#21](https://github.com/Chinmoy-04/paintops/pull/21) |
-| 10 | Agent memory, self-critique, dynamic planning | ✅ PR open | branch `v3/10-agent-memory` |
-| 11 | Vision defect model | ⏭ next | — |
-| 12–15 | See `MASTER_PLAN.md` | not started | — |
+| 10 | Agent memory, self-critique, dynamic planning | ✅ merged | [#22](https://github.com/Chinmoy-04/paintops/pull/22) |
+| 11 | Vision defect model | ✅ PR open | branch `v3/11-vision` |
+| 12 | Fine-tuning the local LLM | ⏭ next | — |
+| 13–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -938,6 +939,113 @@ Decisions:
   what-if runs: no decision, no memory, not counted.
 - Fork edits are limited to the event, the recurrence count and the planned specialists.
 
+## Phase 11 — Vision defect model ✅
+
+Branch `v3/11-vision` · lab `learn/labs/11-pytorch-basics/` · lesson `learn/11-vision.md`
+(both local only)
+
+Built:
+- Lab L11: tensors and autograd by hand, a toy "lines" image dataset with a train/validation
+  split, a tiny CNN and the four-step loop, overfitting seen (30 images: train 1.00, val
+  0.50), the same code on the GPU (slower than the CPU for a 2,019-weight model). No
+  PaintOps code.
+- **Data** (`vision/generate.py`, numpy + Pillow only): synthetic painted panels (base
+  colour, lighting gradient, highlight band, sensor noise, metallic flake on 30%) with
+  orange peel, runs/sags, dust, uneven coverage (blotches or spray stripes), fisheye
+  craters, colour mismatch (a panel gap with a colour shift; the gap also appears on a
+  third of clean panels) or nothing. One seed per image, a severity (visibility) per
+  defect, splits that never share a seed. 600 / 150 / 150 per class, 160 px, written to
+  `data/vision/` (git-ignored, regenerated in about a minute) with `manifest.csv`.
+- **Training** (`vision/train.py`, own venv `.venv-vision` with `torch 2.14.1+cu130`,
+  `vision/requirements-train.txt`): ImageNet MobileNetV3-Small features + average pool +
+  linear, all weights trained, AdamW + one-cycle, mixed precision, best validation epoch
+  kept; temperature scaling fitted on validation; test split measured once; a check that
+  the exported class maps equal autograd Grad-CAM; ONNX export (dynamic batch) and a check
+  against ONNX Runtime. Writes `vision/model/` (committed: `defect_classifier.onnx` 4.0 MB,
+  `model.json`) and `vision/REPORT.md`.
+- **Serving** (`vision/service.py`, `vision/Dockerfile`, Compose service `vision` on :8002):
+  FastAPI + ONNX Runtime on the CPU, no PyTorch (image 478 MB). `POST /classify`
+  (base64 PNG/JPEG or data URL, 5 MB / 4096 px limits) returns type, confidence, all
+  probabilities, the model version and the Grad-CAM heatmap as an RGBA PNG of the input's
+  size; `GET /sample` (synthetic image, seeds below every split); `GET /health`.
+- **Integration:** `InspectionEventCreate` takes `defect_type` + `model_confidence` *or*
+  `image` (validated: one of them is required). `accept_event` checks the image (PNG/JPEG
+  magic bytes, 422 otherwise), stores it in the new table `event_images` and puts only its
+  `image_id` in the run state. The event row is stored as `unclassified` until classified.
+  New nodes: `classify_defect` (after `intake`, before its validation result is used:
+  `classify_route` replaces `validation_route`), `label_image` (interrupt: the human
+  labelling queue) and `record_no_defect` (status `no_defect`). Confidence ≥
+  `VISION_CONFIDENCE_THRESHOLD` (0.9) uses the model's label; below it, or when the vision
+  service fails, the run waits for a person (status `awaiting_label`); a person's label
+  counts as confidence 1.0; a label sent with the image wins over the model. The run
+  manager names the paused node from the interrupt type. Forks keep the original's
+  `image_id` (editing it is refused) and do not write the shared image or event rows; a
+  fork at `label_image` starts as `awaiting_label`. `unclassified` / `no_defect` are left
+  out of the booth defect mix the equipment specialist reads. `/api/stats` has
+  `awaiting_label`.
+- **API** (`app/api/vision.py`): `GET /api/images` (gallery; `?status=needs_label` is the
+  queue), `GET /api/images/{id}/image` and `/heatmap`, `POST /api/investigations/{id}/label`
+  (409 unless waiting for a label, 422 for an unknown label). The investigation detail has
+  `image`.
+- **UI** (`web/src/components/vision/`): control room *Panel images* section (upload with
+  booth choice through the key proxy, `/api/events` now proxied by nginx with an 8 MB body
+  limit and by Vite; gallery with All / Needs label, heatmap overlays, inline labelling);
+  a *Need a label* stat; investigation *Image* tab (heatmap over the image, toggle,
+  probabilities, the label form when waiting; opened automatically then); graph labels for
+  the three new nodes; statuses *Needs label* and *No defect*.
+- **n8n:** the line simulator picks image or scenario at random; the image branch gets
+  `GET http://vision:8002/sample` and posts an image event for a random booth.
+- **CI:** installs `vision/requirements.txt` for the tests; the compose job builds the
+  vision image with the others.
+
+Measured (`vision/REPORT.md`, test split, 1,050 images, 2026-12-19):
+- Training 68 s on the RTX 5060 (vLLM stopped: GPU memory 7,066 → 1,934 MiB), best
+  validation accuracy 0.984 at epoch 11. **Test accuracy 0.985**; every error is between
+  a defect and no_defect (8 colour mismatches, 3 dust, 1 uneven coverage called clean; 4
+  clean panels called colour mismatch).
+- Calibration: T = 1.343; test ECE 0.011 → 0.006. At confidence ≥ 0.9: 99.3% right on
+  97.4% of images; below: 18 of 27 right (hence the 0.9 threshold).
+- Grad-CAM check: max difference 3e-7. ONNX Runtime: same prediction on 100% of the test
+  split (max probability gap 0.0035).
+- `/classify` in the container on the CPU: 62 ms median, 90 ms p95 (30 calls).
+
+Tests: 178 passing, 1 skipped on SQLite. New: `tests/test_vision.py` (generator classes
+match the app, determinism, disjoint split seeds; the committed model on held-out images,
+heatmap size for a resized JPEG, bad input, `/sample`; image event classified and
+investigated with image and heatmap served and no base64 in the steps; clean panel ends
+`no_defect`; low confidence → queue, decision refused, bad label refused, label continues
+the run, second label refused; label `no_defect`; vision service down → queue with the
+error; event label wins; event with neither label nor valid image refused and nothing
+stored; fork keeps the image and editing it is refused). `tests/test_api.py` node order
+updated. `npm run lint` and `npm run build` clean. Checked on the rebuilt Docker stack:
+the n8n simulator's image branch (orange peel at BOOTH-09 classified at 0.999, then
+review); in the browser, an uploaded fisheye image classified and investigated with the
+heatmap on the craters, an unsure clean panel (no_defect 62%) waiting in the queue,
+labelled in the Image tab and ended as *No defect*, the gallery with heatmaps; with the
+vision container stopped an image event went to the queue with the error.
+Evaluation (`python evaluation/evaluate.py --mode demo`, no judge: vLLM was stopped for
+training): 40 cases, every rate 100% as in Phase 10 (route, severity, plan, SOP, signals,
+tools), false alarm 0%, history added in 10 cases, no send-back. The cases carry labels,
+so they do not exercise the vision path; the committed result files (with the judge) were
+kept. The real-model run was not repeated: nothing in this phase changes what the
+specialists see for a labelled event.
+
+Decisions:
+- Training runs in its own venv (`.venv-vision`, CUDA build) on the host GPU, not in a
+  container: the app venv, the API image and CI stay CPU-only, and the 8 GB card is
+  shared with vLLM. The trained ONNX model (4 MB) is committed so the stack and the tests
+  need no training.
+- Grad-CAM as part of the ONNX graph: the head is average pool + linear, for which
+  Grad-CAM equals the class activation map (checked against autograd), so the CPU service
+  needs no gradients.
+- No database reset: image-only events are stored as `unclassified` (the column is NOT
+  NULL) and the images in a new table, so `create_all` adds it to an existing database.
+- Classification and the labelling pause are two nodes, so resuming does not call the
+  vision service again. A person's label counts as confidence 1.0.
+- `no_defect` ends the run (`record_no_defect`) instead of being investigated.
+- The vision service takes JSON base64, not multipart, the same form events carry.
+- The n8n simulator sends images half the time (it still starts scenarios otherwise).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -997,6 +1105,11 @@ Decisions:
 | Memory in SQLite runs (venv without Postgres) is an `InMemoryStore`: it is lost when the API stops | Keep as is (Compose uses Postgres) |
 | A fork copies the state only; it does not show the original's steps up to the checkpoint in its live view (it starts from the fork point) | Later UI work if needed |
 | The schema changed (fork columns, `event_id` no longer unique): an old database needs `docker compose down -v` (still no migration tool) | Later phase that changes the schema again |
+| The vision model is trained and tested on synthetic panels only; nothing is known about real photos | Keep as is (everything stays synthetic) |
+| Labelled images are stored with the person's label but nothing feeds them back into training | Later phase if retraining is wanted (lesson 11, exercise 3) |
+| The labelling threshold (0.9) is a setting, but the Image tab's text does not show it | Later UI work if the threshold changes |
+| Images are stored in Postgres (`event_images.image_data`); there is no size cap per day or clean-up | Phase 14 (public demo reset job) |
+| `vision/train.py` is not run in CI (needs the GPU and the dataset); the committed model is tested instead | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
 
 ## Decisions and deviations
@@ -1048,40 +1161,48 @@ Decisions:
 - Phase 9: no plan deviations. Details chosen in the phase (hand-written BM25, deterministic rewrite without booth words, `all` tags, 200-character chunks, relabelled SOP expectations, graph walk rules) are in the Phase 9 entry.
 - 2026-12-19, Phase 10 chat: **Postgres image changed to `pgvector/pgvector:pg17`** (your decision): the `PostgresStore`'s semantic search needs pgvector. Recorded in `MASTER_PLAN.md`. Other details chosen in the phase (critic as a node, memory for monitored outcomes, the severity cap across the send-back, forks as investigations sharing the event) are in the Phase 10 entry.
 - 2026-12-19, Phase 9 chat: **n8n error-email throttling assigned to Phase 14** (your decision); added to its scope in `MASTER_PLAN.md`.
+- Phase 11: no plan deviations. Details chosen in the phase (training venv on the host, Grad-CAM inside the ONNX graph, `unclassified` placeholder and a new table instead of a reset, `record_no_defect`, JSON base64) are in the Phase 11 entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 11, vision defect model
+## Next phase: start here — Phase 12, fine-tuning the local LLM
 
-- **Before starting:** check that `main` contains Phase 10 (the `v3/10-agent-memory` PR)
-  and that its CI passed, then confirm the Phase 11 scope in one short message.
-- **Branch:** `v3/11-vision` from an up-to-date `main`.
-- **Lab first:** L11 (`docs/learn/labs/11-…/`): PyTorch tensors, a training loop, a
-  train/validation split on a toy dataset.
-- **Scope:** `MASTER_PLAN.md`, Phase 11: `vision/generate.py` (synthetic panel images, 6
-  defects + "no defect", splits); fine-tune a small pretrained CNN on the GPU; accuracy,
-  confusion matrix, calibration; ONNX export; a `vision` container (FastAPI + ONNX
-  Runtime) with `/classify` (type, confidence, Grad-CAM heatmap); a `classify_defect` node
-  for events that arrive with an image; low confidence → a human labelling queue; image
-  upload, gallery and heatmap overlay in the UI; the n8n simulator sends images.
-- **Risks to check first:** the GPU is shared with vLLM (stop vLLM while training:
-  `docker compose stop vllm`); which PyTorch build supports the RTX 5060 (Blackwell) on
-  Windows and in the container.
-- **Phase 10 things Phase 11 touches:**
-  - A new node before `intake`'s result is used changes the graph: the UI graph labels
-    (`web/src/lib/graph.ts` `NODE_INFO`) and `tests/test_api.py`'s node order.
-  - The investigation table has no migrations: a new column needs `docker compose down -v`
-    (ask first; it deletes the Langfuse database too).
-  - Forks copy the state at a checkpoint: an image on the event must survive the copy
-    (`time_travel.apply_edits` validates the event with `InspectionEventCreate`).
+- **Before starting:** check that `main` contains Phase 11 (the `v3/11-vision` PR) and
+  that its CI passed, then confirm the Phase 12 scope in one short message.
+- **Branch:** `v3/12-finetune` from an up-to-date `main`.
+- **Lab first:** L12 (`docs/learn/labs/12-…/`): LoRA/QLoRA on a tiny model, PEFT adapters,
+  a held-out split, before touching the Phase 5 model.
+- **Scope:** `MASTER_PLAN.md`, Phase 12: dataset from stored investigation traces and
+  approved tickets (with a test split and a data card), QLoRA of the Phase 5 model family
+  in its own container (`finetune/train.py`, PEFT + Transformers; fall back to 1.5B if 8 GB
+  is not enough, verified first), the adapter in vLLM (or a merged model), base vs
+  fine-tuned on the Phase 8 evaluation suite, a model switch and A/B view in the UI.
+- **Risks to check first:** whether 8 GB holds a QLoRA run of the 3B model; LoRA adapter
+  serving on the AWQ base in vLLM; the GPU is shared (stop vLLM while training:
+  `docker compose stop vllm`).
+- **Phase 11 things Phase 12 meets:**
+  - The CUDA PyTorch that works on the RTX 5060 is `torch 2.14.1+cu130` (index
+    `https://download.pytorch.org/whl/cu130`; `cu128` stops at 2.11). `.venv-vision` has it;
+    Phase 12's training container needs a CUDA 12.8+ build too.
+  - The graph now starts `intake → classify_defect → triage`. Traces of image events
+    have a `vision` key in the state; a label from a person shows as confidence 1.0.
+  - Investigations can end as `no_defect` or wait as `awaiting_label`: leave those out of
+    the training data (no findings, no ticket).
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start `Docker
   Desktop.exe` if `docker info` fails; add `/d/Docker/DockerDesktop/resources/bin` to Git
-  Bash's PATH). Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus :9190.
-  Real model: `docker compose --profile gpu up -d vllm`, wait for `curl
+  Bash's PATH). Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus :9190,
+  vision :8002. Real model: `docker compose --profile gpu up -d vllm`, wait for `curl
   localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api
-  equipment-agent`; `docker compose stop vllm` afterwards.
+  equipment-agent`; `docker compose stop vllm` afterwards. n8n's CLI can run a workflow
+  once beside the running server with another broker port: `docker compose exec -e
+  N8N_RUNNERS_BROKER_PORT=5690 n8n n8n execute --id PaintOpsLineSim1`.
 - **Evaluation:** set `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev` /
   `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, start vLLM, then `python evaluation/evaluate.py
-  --mode demo --judge` and `--mode llm --judge` (the llm run takes about 20 minutes now). `EQUIPMENT_MODE=a2a
-  … --mode demo` writes `results/demo.json` too: rename it to `demo-a2a.json`.
-- **Venv:** `pip install -e ".[dev]"` and `pip install -r agents/equipment_maf/requirements.txt`.
-- **After Phase 11:** Phase 12 (fine-tuning the local LLM).
+  --mode demo --judge` and `--mode llm --judge` (the llm run takes about 20 minutes).
+  `EQUIPMENT_MODE=a2a … --mode demo` writes `results/demo.json` too: rename it to
+  `demo-a2a.json`.
+- **Venv:** `pip install -e ".[dev]"`, `pip install -r agents/equipment_maf/requirements.txt`
+  and `pip install -r vision/requirements.txt`. Vision retraining: `.venv-vision` (see
+  `vision/requirements-train.txt`), `python vision/generate.py`, then
+  `PYTHONIOENCODING=utf-8 .venv-vision/Scripts/python.exe -m vision.train` (the ONNX
+  exporter prints characters the Windows console cannot encode otherwise).
+- **After Phase 12:** Phase 13 (Kubernetes).
