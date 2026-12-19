@@ -26,6 +26,8 @@ x-api-env: &api-env
   # EQUIPMENT_MODE=local docker compose up   puts it back in the API process.
   EQUIPMENT_MODE: ${EQUIPMENT_MODE:-a2a}
   EQUIPMENT_A2A_URL: http://equipment-agent:8010
+  # Phase 11: classifies images that events carry instead of a defect label.
+  VISION_URL: http://vision:8002
   # Phase 8: traces go to langfuse-web; the browser opens them on localhost:3000.
   # The keys are the ones langfuse-web creates for the "paintops" project at first start.
   LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-pk-lf-paintops-dev}
@@ -117,6 +119,19 @@ services:
         condition: service_completed_successfully
       equipment-agent:
         condition: service_healthy
+      vision:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Phase 11: the defect classifier (FastAPI + ONNX Runtime, CPU only). The API calls
+  # /classify; the n8n line simulator fetches synthetic images from /sample.
+  vision:
+    build:
+      context: .
+      dockerfile: vision/Dockerfile
+    image: paintops-vision
+    ports:
+      - "8002:8002"
     restart: unless-stopped
 
   # The equipment specialist on Microsoft Agent Framework, served over A2A

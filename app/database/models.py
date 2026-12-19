@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -265,3 +265,33 @@ class NotificationOutbox(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class EventImage(Base):
+    """Phase 11: a panel image sent with an event, and what the vision model saw in it.
+
+    status: "pending" (not classified yet), "classified" (the model was confident enough),
+    "needs_label" (low confidence or the vision service failed: waiting in the human
+    labelling queue) or "labelled" (a person chose the label). A new table, so
+    `create_all` adds it to an existing database without a reset.
+    """
+
+    __tablename__ = "event_images"
+
+    image_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    event_id: Mapped[str] = mapped_column(
+        String(128), ForeignKey("inspection_events.event_id"), nullable=False, index=True
+    )
+    content_type: Mapped[str] = mapped_column(String(32), default="image/png")
+    image_data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    heatmap_png: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    predicted_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    probabilities_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    model_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    label: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    labelled_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    labelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now, index=True)

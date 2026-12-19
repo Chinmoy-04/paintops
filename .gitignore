@@ -52,3 +52,8 @@ docs/learn/
 
 # Phase 5A: original Sketchfab downloads (only the optimised .glb files are committed)
 web/models-src/
+
+# Phase 11: generated vision dataset (rebuilt by vision/generate.py) and training runs
+data/vision/
+vision/runs/
+.venv-vision/

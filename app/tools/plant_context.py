@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from app.schemas.event import NON_DEFECT_LABELS
 from app.database.repository import (
     fetch_booth_events,
     fetch_maintenance_logs,
@@ -112,6 +113,8 @@ def maintenance_history(session: Session, *, booth_id: str, as_of: datetime, lim
 def booth_defect_mix(session: Session, *, booth_id: str, as_of: datetime, hours: float = 24) -> dict[str, Any]:
     """Count of each defect type in the booth over the window."""
     events = fetch_booth_events(session, booth_id=booth_id, start=as_of - timedelta(hours=hours), end=as_of)
+    # Phase 11: images still unclassified, or showing no defect, are not defects.
+    events = [e for e in events if e.defect_type not in NON_DEFECT_LABELS]
     counts = Counter(e.defect_type for e in events)
     return {"booth_id": booth_id, "window_hours": hours, "total": len(events), "by_defect": dict(counts)}
 

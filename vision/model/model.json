@@ -1,0 +1,109 @@
+{
+  "version": "defect-mnv3s-2026-12-19",
+  "architecture": "MobileNetV3-Small + global average pool + linear",
+  "classes": [
+    "no_defect",
+    "orange_peel",
+    "runs_sags",
+    "dust_inclusion",
+    "uneven_coverage",
+    "fisheye_craters",
+    "color_mismatch"
+  ],
+  "image_size": 160,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "temperature": 1.3433418273925781,
+  "epochs": 12,
+  "best_epoch": 11,
+  "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
+  "train_seconds": 67.7035186290741,
+  "trained_on": "2026-12-19",
+  "counts": {
+    "train": 4200,
+    "val": 1050,
+    "test": 1050
+  },
+  "metrics": {
+    "val_accuracy": 0.9838095307350159,
+    "test_accuracy": 0.9847618937492371,
+    "test_ece_before": 0.011462416365033104,
+    "test_ece_after": 0.006455629127366202,
+    "gradcam_max_diff": 2.980232238769531e-07,
+    "onnx_max_diff": 0.0035282373428344727,
+    "onnx_agreement": 1.0,
+    "confusion": [
+      [
+        146,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        0,
+        150,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        150,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        147,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        0,
+        149,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        150,
+        0
+      ],
+      [
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        142
+      ]
+    ]
+  }
+}

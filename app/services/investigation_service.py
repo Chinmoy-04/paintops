@@ -13,9 +13,11 @@ from sqlalchemy.orm import Session
 from app.database.models import InvestigationStep
 from app.database.repository import (
     add_audit_event,
+    create_event_image,
     create_inspection_event,
     create_investigation,
     get_investigation,
+    get_image_for_event,
     get_investigation_by_event,
     get_ticket_for_investigation,
     list_forks,
@@ -28,6 +30,7 @@ from app.observability.tracing import trace_url
 from app.schemas.decision import DecisionRequest, DecisionResponse
 from app.schemas.event import InspectionEventCreate
 from app.services.run_manager import RunManager
+from app.services.vision import decode_upload, image_summary
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +42,8 @@ def accept_event(session: Session, payload: InspectionEventCreate) -> dict[str, 
     `created=False`. When `created` is True the result carries `initial_state`, and the
     caller starts the run with `RunManager.start` (see `submit_event`).
     """
+    # Phase 11: check an inbound image before anything is stored (ValueError -> 422).
+    image = decode_upload(payload.image) if payload.image else None
     event, created = create_inspection_event(session, payload)
     existing_inv = get_investigation_by_event(session, event.event_id)
     if existing_inv is not None:
@@ -53,6 +58,11 @@ def accept_event(session: Session, payload: InspectionEventCreate) -> dict[str, 
         }
 
     investigation = create_investigation(session, event_id=event.event_id)
+    state_event = payload.model_dump(mode="json", exclude={"image"})
+    if image is not None:
+        # The run state and its checkpoints keep only the id, not the base64.
+        row = create_event_image(session, event_id=event.event_id, data=image[0], content_type=image[1])
+        state_event["image_id"] = row.image_id
     add_audit_event(
         session,
         investigation_id=investigation.investigation_id,
@@ -69,7 +79,7 @@ def accept_event(session: Session, payload: InspectionEventCreate) -> dict[str, 
         "message": "Investigation accepted and running; follow it on the stream URL.",
         "created": True,
         "initial_state": {
-            "event": payload.model_dump(mode="json"),
+            "event": state_event,
             "investigation_id": investigation.investigation_id,
             "thread_id": investigation.thread_id,
             "errors": [],
@@ -166,6 +176,25 @@ async def apply_decision(
     )
 
 
+async def apply_label(
+    session: Session, investigation_id: str, label: str, labeller: str, manager: RunManager
+) -> dict[str, Any]:
+    """Phase 11: resume an investigation paused in the labelling queue with a person's label.
+
+    A fork can be labelled too: its run continues, but the shared image row keeps the
+    original's label (a what-if run does not change shared records).
+    """
+    inv = get_investigation(session, investigation_id)
+    if inv is None:
+        raise LookupError(f"Investigation not found: {investigation_id}")
+    if inv.status != "awaiting_label" or manager.is_active(investigation_id):
+        raise ValueError(f"Investigation {investigation_id} is not waiting for a label (status={inv.status}).")
+    status = await asyncio.shield(manager.resume(investigation_id, inv.thread_id, {"label": label, "labeller": labeller}))
+    if status == "failed":
+        raise RuntimeError(f"Resuming investigation {investigation_id} failed; see its audit log.")
+    return {"investigation_id": investigation_id, "status": status, "label": label}
+
+
 def investigation_detail(session: Session, investigation_id: str) -> dict[str, Any]:
     inv = get_investigation(session, investigation_id)
     if inv is None:
@@ -201,6 +230,8 @@ def investigation_detail(session: Session, investigation_id: str) -> dict[str, A
         ],
         "reviewer": inv.reviewer,
         "review_comment": inv.review_comment,
+        # Phase 11: the event's image and what the vision model said (None without one).
+        "image": image_summary(img, inv.investigation_id) if (img := get_image_for_event(session, inv.event_id)) else None,
         "created_at": inv.created_at.isoformat() if inv.created_at else None,
         "updated_at": inv.updated_at.isoformat() if inv.updated_at else None,
         "event": {

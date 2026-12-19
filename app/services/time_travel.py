@@ -38,7 +38,10 @@ def apply_edits(values: dict[str, Any], edits: dict[str, Any]) -> dict[str, Any]
             event["telemetry"] = {**((values.get("event") or {}).get("telemetry") or {}), **(edits["event"]["telemetry"] or {})}
         if event.get("event_id") != (values.get("event") or {}).get("event_id"):
             raise ValueError("event_id cannot be edited")
-        out["event"] = InspectionEventCreate.model_validate(event).model_dump(mode="json")
+        # Phase 11: the image stays the original's (the fork keeps its image_id).
+        if {"image", "image_id"} & set(edits["event"] or {}):
+            raise ValueError("the image cannot be edited; a fork keeps the original's image")
+        out["event"] = InspectionEventCreate.model_validate(event).model_dump(mode="json", exclude={"image"})
     if "recurrence_count" in edits:
         count = edits["recurrence_count"]
         if not isinstance(count, int) or count < 0:
@@ -101,8 +104,11 @@ async def fork_investigation(
         sop_references_json=analysis.get("sop_references"),
         findings_json=findings or None,
         ticket_draft_json=values.get("ticket_draft"),
-        # Forked at the review, the fork pauses there at once: no node sets the status.
-        status="awaiting_approval" if tuple(snap.next) == ("human_review",) else "processing",
+        # Forked at the review (or the labelling queue), the fork pauses there at once: no
+        # node sets the status.
+        status={("human_review",): "awaiting_approval", ("label_image",): "awaiting_label"}.get(
+            tuple(snap.next), "processing"
+        ),
         revision_count=values.get("revision_count") or 0,
     )
     details = {"checkpoint_id": checkpoint_id, "as_node": as_node, "next": list(snap.next), "edits": edits}

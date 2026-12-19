@@ -97,6 +97,19 @@ def critique_route(state: dict[str, Any]) -> list[Send] | str:
     return [Send(f"{name}_agent", _specialist_payload(state, notes)) for name, notes in sorted(send_back.items())]
 
 
-def validation_route(state: dict[str, Any]) -> Literal["valid", "invalid"]:
-    """Route after validate_event: any recorded error ends the run."""
-    return "invalid" if state.get("errors") else "valid"
+def classify_route(state: dict[str, Any]) -> Literal["valid", "invalid", "needs_label", "no_defect"]:
+    """Phase 11, after classify_defect: errors end the run; an unsure image waits for a
+    person; an image with no defect ends quietly; anything else is investigated."""
+    if state.get("errors"):
+        return "invalid"
+    vision = state.get("vision") or {}
+    if vision.get("status") == "needs_label":
+        return "needs_label"
+    if not (state.get("event") or {}).get("defect_type"):
+        return "no_defect"
+    return "valid"
+
+
+def label_route(state: dict[str, Any]) -> Literal["valid", "no_defect"]:
+    """After a person labelled the image."""
+    return "valid" if (state.get("event") or {}).get("defect_type") else "no_defect"

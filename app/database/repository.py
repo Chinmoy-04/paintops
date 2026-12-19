@@ -13,6 +13,7 @@ from app.database.models import (
     ActionTicket,
     AuditEvent,
     Booth,
+    EventImage,
     InspectionEvent,
     Investigation,
     InvestigationStep,
@@ -22,7 +23,7 @@ from app.database.models import (
     TelemetryReading,
     new_uuid,
 )
-from app.schemas.event import InspectionEventCreate
+from app.schemas.event import UNCLASSIFIED, InspectionEventCreate
 
 
 def create_inspection_event(
@@ -51,8 +52,9 @@ def create_inspection_event(
         production_line=payload.production_line,
         booth_id=payload.booth_id,
         body_id=payload.body_id,
-        defect_type=payload.defect_type,
-        model_confidence=payload.model_confidence,
+        # Phase 11: an image-only event is "unclassified" until classify_defect sets it.
+        defect_type=payload.defect_type or UNCLASSIFIED,
+        model_confidence=payload.model_confidence if payload.model_confidence is not None else 0.0,
         telemetry_json=telemetry,
         source=payload.source,
     )
@@ -428,3 +430,38 @@ def list_forks(session: Session, investigation_id: str) -> list[Investigation]:
         .order_by(Investigation.created_at.asc())
     )
     return list(session.scalars(stmt).all())
+
+
+# ---------------------------------------------------------------------------
+# Phase 11: event images and the labelling queue
+# ---------------------------------------------------------------------------
+
+
+def create_event_image(session: Session, *, event_id: str, data: bytes, content_type: str) -> EventImage:
+    row = EventImage(event_id=event_id, image_data=data, content_type=content_type)
+    session.add(row)
+    session.flush()
+    return row
+
+
+def get_event_image(session: Session, image_id: str) -> EventImage | None:
+    return session.get(EventImage, image_id)
+
+
+def get_image_for_event(session: Session, event_id: str) -> EventImage | None:
+    return session.scalars(select(EventImage).where(EventImage.event_id == event_id).limit(1)).first()
+
+
+def list_event_images(session: Session, *, status: str | None = None, limit: int = 48) -> list[EventImage]:
+    stmt = select(EventImage).order_by(EventImage.created_at.desc()).limit(limit)
+    if status:
+        stmt = stmt.where(EventImage.status == status)
+    return list(session.scalars(stmt).all())
+
+
+def set_event_label(session: Session, event_id: str, defect_type: str, confidence: float) -> None:
+    """Write the label the vision model (or a person) gave an image-only event."""
+    event = session.get(InspectionEvent, event_id)
+    if event is not None:
+        event.defect_type = defect_type
+        event.model_confidence = confidence

@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     equipment_mode: Literal["local", "a2a"] = "local"
     equipment_a2a_url: str = "http://localhost:8010"
 
+    # Phase 11: the vision service that classifies event images, and the confidence below
+    # which a classification goes to the human labelling queue instead of being used.
+    vision_url: str = "http://localhost:8002"
+    # 0.9: on the test split, answers at or above it are right 99.3% of the time (97.4% of
+    # images); below it 67%, 18 of 27 (vision/REPORT.md, reliability after scaling).
+    vision_confidence_threshold: float = 0.9
+    vision_timeout_s: float = 15.0
+
     sop_dir: str = str(ROOT_DIR / "data" / "sops")
     chroma_dir: str = str(ROOT_DIR / "data" / "chroma")
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"

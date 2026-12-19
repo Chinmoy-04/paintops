@@ -1,4 +1,4 @@
-import { CheckIcon, CircleDashedIcon, EyeIcon, HandIcon, LoaderIcon, OctagonXIcon, XIcon, type LucideIcon } from "lucide-react"
+import { CheckIcon, CircleDashedIcon, EyeIcon, HandIcon, LoaderIcon, OctagonXIcon, ScanSearchIcon, TagIcon, XIcon, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 type Tone = "wait" | "run" | "ok" | "fail" | "idle"
@@ -6,6 +6,8 @@ type Tone = "wait" | "run" | "ok" | "fail" | "idle"
 const STATUS: Record<string, { label: string; tone: Tone; icon: LucideIcon }> = {
   processing: { label: "Running", tone: "run", icon: LoaderIcon },
   awaiting_approval: { label: "Needs review", tone: "wait", icon: HandIcon },
+  awaiting_label: { label: "Needs label", tone: "wait", icon: TagIcon },
+  no_defect: { label: "No defect", tone: "ok", icon: ScanSearchIcon },
   approved: { label: "Approved", tone: "ok", icon: CheckIcon },
   rejected: { label: "Rejected", tone: "fail", icon: XIcon },
   monitored: { label: "Monitor only", tone: "idle", icon: EyeIcon },

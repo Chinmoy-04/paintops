@@ -1,9 +1,11 @@
 """Inspection event schemas."""
 
+from __future__ import annotations
+
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 DefectType = Literal[
     "orange_peel",
@@ -22,6 +24,15 @@ DEFECT_TYPES: tuple[str, ...] = (
     "fisheye_craters",
     "color_mismatch",
 )
+
+# Phase 11: what an event row holds while its image waits for the vision model, and the
+# label for an image that shows no defect. Neither is a defect type, so neither is ever
+# counted, investigated or ticketed.
+UNCLASSIFIED = "unclassified"
+NO_DEFECT = "no_defect"
+NON_DEFECT_LABELS: tuple[str, ...] = (UNCLASSIFIED, NO_DEFECT)
+# Base64 of a 5 MB image (the vision service's limit), plus a data-URL prefix.
+MAX_IMAGE_B64 = 5_000_000 * 4 // 3 + 64
 
 
 class TelemetryPayload(BaseModel):
@@ -43,16 +54,32 @@ class InspectionEventCreate(BaseModel):
     production_line: str = Field(..., min_length=1, max_length=64)
     booth_id: str = Field(..., min_length=1, max_length=64)
     body_id: str = Field(..., min_length=1, max_length=64)
-    defect_type: DefectType
-    model_confidence: float = Field(..., ge=0.0, le=1.0)
+    # Phase 11: an event carries a defect label, or an image the vision model classifies
+    # (then the label and confidence are filled in by the classify_defect node).
+    defect_type: DefectType | None = None
+    model_confidence: float | None = Field(None, ge=0.0, le=1.0)
     telemetry: TelemetryPayload | dict[str, Any] = Field(default_factory=dict)
     source: str = "synthetic_cv_inspection"
+    image: str | None = Field(
+        None, max_length=MAX_IMAGE_B64, description="Base64 PNG or JPEG of the panel (inbound only)"
+    )
+    image_id: str | None = Field(
+        None, max_length=36, description="Set by the API: the stored image (the base64 is not kept in the run)"
+    )
 
     @field_validator("timestamp")
     @classmethod
     def ensure_timezone_aware_or_naive_utc(cls, value: datetime) -> datetime:
         """Accept aware or naive datetimes; store as provided (UTC convention)."""
         return value
+
+    @model_validator(mode="after")
+    def label_or_image(self) -> InspectionEventCreate:
+        if self.defect_type is None and not (self.image or self.image_id):
+            raise ValueError("defect_type or image is required")
+        if self.defect_type is not None and self.model_confidence is None:
+            raise ValueError("model_confidence is required with defect_type")
+        return self
 
 
 class InspectionEventRead(BaseModel):

@@ -160,7 +160,11 @@ class RunManager:
                     continue
                 for node, update in chunk.items():
                     if node == "__interrupt__":
-                        await self._emit(investigation_id, ns, "human_review", "interrupt", {"interrupts": to_jsonable(update)})
+                        interrupts = to_jsonable(update)
+                        # Phase 11: the labelling queue pauses in label_image, reviews in human_review.
+                        labelling = any((i.get("value") or {}).get("type") == "label_required" for i in interrupts)
+                        paused_in = "label_image" if labelling else "human_review"
+                        await self._emit(investigation_id, ns, paused_in, "interrupt", {"interrupts": interrupts})
                     else:
                         # Inside a specialist subgraph, name the step after the inner node.
                         await self._emit(investigation_id, ns, node, "node", to_jsonable(update or {}))

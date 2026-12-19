@@ -8,6 +8,9 @@ import type {
   ForkEdits,
   ForkResult,
   GraphStructure,
+  ImageEventCreate,
+  ImageInfo,
+  ImageStatus,
   InvestigationDetail,
   InvestigationSummary,
   KgEntity,
@@ -89,4 +92,17 @@ export const api = {
     }),
   memoryCases: (q?: string) => request<(SimilarCase & { key: string; text: string })[]>(`/api/memory/cases${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   knownIssues: (booth: string) => request<KnownIssue[]>(`/api/memory/known-issues/${encodeURIComponent(booth)}`),
+  // Phase 11: images. Posting an event creates work, so it goes through the key proxy too.
+  postImageEvent: (event: ImageEventCreate) =>
+    request<EventAccepted>("/api/events", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event) }, ""),
+  images: (status?: ImageStatus) => request<ImageInfo[]>(`/api/images${status ? `?status=${status}` : ""}`),
+  label: (id: string, label: string, labeller: string) =>
+    request<{ investigation_id: string; status: string; label: string }>(`/api/investigations/${id}/label`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label, labeller }),
+    }),
 }
+
+/** Absolute URL of an image or heatmap path returned by the API. */
+export const apiUrl = (path: string) => `${API_BASE}${path}`

@@ -4,8 +4,14 @@ flowchart TD
     WH --> API
     API --> RM["RunManager: graph run as an asyncio task"]
     RM --> IN["intake: validate"]
-    IN -->|"invalid"| RI["record_invalid"]
-    IN -->|"valid"| TR["triage: SQL recurrence count"]
+    IN --> CD["classify_defect: image -> defect type"]
+    CD -.->|"HTTP /classify"| VIS["vision: ONNX Runtime CPU, Grad-CAM"]
+    CD -->|"invalid"| RI["record_invalid"]
+    CD -->|"unsure or vision down"| LI["label_image: interrupt (labelling queue)"]
+    CD -->|"no defect"| ND["record_no_defect"]
+    LI -->|"no defect"| ND
+    LI -->|"labelled"| TR
+    CD -->|"valid"| TR["triage: SQL recurrence count"]
     TR --> MEM["recall_memory: similar cases, known issues"]
     MEM --> PL["plan_investigation: fixed map, may add"]
     PL -->|"Send, in parallel"| ENV["environment agent: telemetry tools"]
@@ -38,4 +44,5 @@ flowchart TD
     MAF -.->|"X-PaintOps-Key: maintenance, defect mix"| API
     EQ -.-> LLM
     MAF -.-> LLM
+    N8N -.->|"simulator: GET /sample"| VIS
     PR -.-> LLM

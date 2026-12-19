@@ -88,6 +88,8 @@ export type InvestigationDetail = {
   forks: ForkSummary[]
   reviewer: string | null
   review_comment: string | null
+  /** Phase 11: the event's panel image and what the vision model saw (null without one). */
+  image: ImageInfo | null
   created_at: string | null
   updated_at: string | null
   event: {
@@ -124,6 +126,8 @@ export type Stats = {
   investigations_total: number
   investigations_by_status: Record<string, number>
   awaiting_approval: number
+  /** Phase 11: images waiting in the human labelling queue. */
+  awaiting_label: number
   investigations_by_defect: Record<string, number>
   tickets_by_status: Record<string, number>
   active_runs: number
@@ -373,3 +377,38 @@ export type ForkSummary = {
 export type ForkResult = { investigation_id: string; fork_of: string; checkpoint_id: string; as_node: string; next: string[] }
 
 export type TicketDraftEdit = { title?: string; description?: string; priority?: string; ticket_type?: string }
+
+/** Phase 11: an event image (app/services/vision.py image_summary). */
+export type ImageStatus = "pending" | "classified" | "needs_label" | "labelled"
+
+export type ImageInfo = {
+  image_id: string
+  event_id: string
+  investigation_id: string | null
+  status: ImageStatus
+  predicted_type: string | null
+  confidence: number | null
+  probabilities: Record<string, number> | null
+  model_version: string | null
+  error: string | null
+  label: string | null
+  labelled_by: string | null
+  labelled_at: string | null
+  created_at: string | null
+  image_url: string
+  heatmap_url: string | null
+  /** Gallery only. */
+  booth_id?: string | null
+  investigation_status?: InvestigationStatus | null
+}
+
+export type ImageEventCreate = {
+  event_id: string
+  timestamp: string
+  plant_id: string
+  production_line: string
+  booth_id: string
+  body_id: string
+  image: string
+  source: string
+}
