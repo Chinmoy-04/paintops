@@ -86,6 +86,8 @@ def get_stats(session: Session = Depends(get_session)) -> dict[str, Any]:
         "investigations_total": sum(by_status.values()),
         "investigations_by_status": by_status,
         "awaiting_approval": by_status.get("awaiting_approval", 0),
+        # Phase 11: images waiting in the human labelling queue.
+        "awaiting_label": by_status.get("awaiting_label", 0),
         "investigations_by_defect": {
             str(k): int(v)
             for k, v in session.execute(

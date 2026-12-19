@@ -8,6 +8,7 @@ import { NodePanel } from "@/components/investigation/NodePanel"
 import { Scrubber } from "@/components/investigation/Scrubber"
 import { TimeTravelPanel } from "@/components/investigation/TimeTravelPanel"
 import { FlowGraph } from "@/components/graph/FlowGraph"
+import { ImagePanel } from "@/components/vision/ImagePanel"
 import { ErrorNote, PageHeader } from "@/components/page"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -19,7 +20,7 @@ import { deriveRun } from "@/lib/graph"
 import { useInvestigationStream, type StreamState } from "@/lib/sse"
 import { cn } from "@/lib/utils"
 
-type Panel = "node" | "findings" | "agents" | "review" | "time"
+type Panel = "node" | "image" | "findings" | "agents" | "review" | "time"
 
 export function Investigation({ id }: { id: string }) {
   const qc = useQueryClient()
@@ -34,7 +35,8 @@ export function Investigation({ id }: { id: string }) {
   // null = follow the live end of the run; a number = replaying up to that step.
   const [cursor, setCursor] = useState<number | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  // null = automatic: the review tab while a draft waits for a human, else the node tab.
+  // null = automatic: the review tab while a draft waits for a human, the image tab while
+  // the image waits for a label, else the node tab.
   const [chosenPanel, setPanel] = useState<Panel | null>(null)
   const upto = cursor ?? stream.steps.length
   const run = useMemo(
@@ -43,7 +45,7 @@ export function Investigation({ id }: { id: string }) {
   )
 
   const status = detail.data?.status
-  const panel: Panel = chosenPanel ?? (status === "awaiting_approval" ? "review" : "node")
+  const panel: Panel = chosenPanel ?? (status === "awaiting_approval" ? "review" : status === "awaiting_label" ? "image" : "node")
 
   if (detail.isError) {
     return (
@@ -133,6 +135,11 @@ export function Investigation({ id }: { id: string }) {
             <div className="border-b border-border px-4 py-3">
               <TabsList>
                 <TabsTrigger value="node">Node</TabsTrigger>
+                {d?.image && (
+                  <TabsTrigger value="image" className={cn(status === "awaiting_label" && "text-st-wait")}>
+                    Image
+                  </TabsTrigger>
+                )}
                 <TabsTrigger value="findings">
                   Findings{d?.findings.length ? <span className="tabular text-muted-foreground">{d.findings.length}</span> : null}
                 </TabsTrigger>
@@ -145,6 +152,21 @@ export function Investigation({ id }: { id: string }) {
             </div>
             <TabsContent value="node" className="p-4">
               {run && <NodePanel run={run} selected={selected} steps={stream.steps} upto={upto} />}
+            </TabsContent>
+            <TabsContent value="image" className="p-4">
+              {d ? (
+                <ImagePanel
+                  detail={d}
+                  onLabelled={async () => {
+                    // The label endpoint waits for the resumed run, like a decision.
+                    await stream.catchUp()
+                    setCursor(null)
+                    refresh()
+                  }}
+                />
+              ) : (
+                <Skeleton className="h-60" />
+              )}
             </TabsContent>
             <TabsContent value="findings" className="p-4">
               {d ? <FindingsPanel detail={d} /> : <Skeleton className="h-60" />}

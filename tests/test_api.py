@@ -111,7 +111,7 @@ def test_stream_replays_steps_in_order_and_ends(client: TestClient, sample_event
     assert ids == list(range(1, len(ids) + 1))
 
     nodes = [e["data"]["node"] for e in live if e["event"] == "node" and e["data"]["namespace"] == ""]
-    assert nodes[:4] == ["intake", "triage", "recall_memory", "plan_investigation"]
+    assert nodes[:5] == ["intake", "classify_defect", "triage", "recall_memory", "plan_investigation"]
     assert nodes[-1] == "draft_ticket"
     # Specialist subgraph steps carry their namespace; tool calls arrive as custom events.
     inner = [e for e in live if e["event"] == "node" and e["data"]["namespace"]]

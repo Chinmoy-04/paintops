@@ -9,6 +9,8 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { NumberTicker } from "@/components/ui/number-ticker"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { ImageGallery } from "@/components/vision/ImageGallery"
+import { ImageUpload } from "@/components/vision/ImageUpload"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api } from "@/lib/api"
@@ -85,10 +87,23 @@ function ShiftView({ feed, connected }: { feed: FeedItem[]; connected: boolean }
         <div className="flex min-w-0 flex-col gap-8">
           <BoothFloor selected={booth} onSelect={setBooth} feed={feed} />
           <RecentInvestigations booth={booth} onClear={() => setBooth(null)} />
+          <PanelImages />
         </div>
         <LiveFeed items={feed} connected={connected} />
       </div>
     </div>
+  )
+}
+
+/** Phase 11: send a panel image for the vision model; recent images and the labelling queue. */
+function PanelImages() {
+  return (
+    <Section title="Panel images" aside="The vision model labels each image; unsure ones wait for a person.">
+      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <ImageUpload />
+        <ImageGallery />
+      </div>
+    </Section>
   )
 }
 
@@ -101,11 +116,12 @@ function StatStrip() {
     { label: "Inspection events", value: s?.events_total },
     { label: "Investigations", value: s?.investigations_total },
     { label: "Need review", value: s?.awaiting_approval, wait: true, href: "#/review" },
+    { label: "Need a label", value: s?.awaiting_label, wait: true },
     { label: "Tickets", value: tickets, href: "#/tickets" },
     { label: "Running now", value: s?.active_runs, run: true },
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-3 lg:grid-cols-6">
       {items.map((it) => {
         const hot = (it.wait || it.run) && (it.value ?? 0) > 0
         const body = (

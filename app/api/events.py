@@ -54,8 +54,15 @@ async def post_event(
 
     Returns 202 at once for a new event (follow it on `stream_url`), or 200 for an
     idempotent replay of an existing event_id.
+
+    Phase 11: send `image` (base64 PNG/JPEG) instead of `defect_type` and the vision
+    model classifies it in the `classify_defect` node.
     """
-    return _accepted(submit_event(session, payload, get_run_manager()), response)
+    try:
+        result = submit_event(session, payload, get_run_manager())
+    except ValueError as exc:  # an image that is not a PNG or JPEG
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return _accepted(result, response)
 
 
 @router.post(

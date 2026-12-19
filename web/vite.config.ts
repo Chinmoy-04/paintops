@@ -15,6 +15,11 @@ export default defineConfig({
         target: process.env.PAINTOPS_API_PROXY ?? "http://localhost:8000",
         headers: { "X-PaintOps-Key": process.env.PAINTOPS_API_KEY ?? "paintops-dev-key" },
       },
+      // Phase 11: image upload (POST /api/events only; the stream stays on the API).
+      "^/api/events$": {
+        target: process.env.PAINTOPS_API_PROXY ?? "http://localhost:8000",
+        headers: { "X-PaintOps-Key": process.env.PAINTOPS_API_KEY ?? "paintops-dev-key" },
+      },
     },
   },
   resolve: {

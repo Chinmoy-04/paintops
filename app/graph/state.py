@@ -16,6 +16,10 @@ class PaintOpsState(TypedDict, total=False):
     investigation_id: str
     thread_id: str
 
+    # Phase 11: what the vision model (or a person) said about the event's image:
+    # image_id, status, predicted, confidence, probabilities, label, label_source.
+    vision: dict[str, Any]
+
     recent_events: list[dict[str, Any]]
     recurrence_count: int
 

@@ -1,0 +1,7 @@
+# The vision service (Phase 11): FastAPI + ONNX Runtime on the CPU. No PyTorch.
+# Installed in the vision image and, for the tests, in the app venv and CI.
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+onnxruntime>=1.20,<2
+numpy>=2.0
+pillow>=10.0

@@ -40,3 +40,8 @@ Thumbs.db
 
 # Docs media not needed at runtime
 docs/demo.gif
+
+# Phase 11: the generated image dataset, training runs and the training venv
+data/vision
+vision/runs
+.venv-vision

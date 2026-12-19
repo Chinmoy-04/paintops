@@ -8,6 +8,7 @@ records always match what the graph has done.
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -22,7 +23,9 @@ from pydantic import ValidationError
 from app.database.repository import (
     add_audit_event,
     enqueue_notification,
+    get_event_image,
     get_investigation,
+    set_event_label,
     update_investigation,
 )
 from app.database.session import get_session_factory
@@ -33,13 +36,15 @@ from app.graph.specialists.base import SpecialistInput
 from app.graph.state import PaintOpsState
 from app.rag.citations import check_citations
 from app.schemas.analysis import AnalysisResult
-from app.schemas.event import DEFECT_TYPES, InspectionEventCreate, event_timestamp
+from app.config import get_settings
+from app.schemas.event import DEFECT_TYPES, NO_DEFECT, InspectionEventCreate, event_timestamp
 from app.schemas.finding import Finding
 from app.services.analysis_service import demo_cause_hypothesis, demo_severity
 from app.memory.cases import latest_findings, recall, remember_outcome
 from app.schemas.ticket import TicketDraft
 from app.services.llm import provider_name
 from app.services.ticket_service import build_ticket_draft, persist_approved_ticket
+from app.services.vision import classify_image
 from app.tools.quality_history import get_recent_booth_defects
 
 logger = logging.getLogger(__name__)
@@ -88,9 +93,10 @@ def intake(state: PaintOpsState) -> dict[str, Any]:
     errors: list[str] = []
     try:
         parsed = InspectionEventCreate.model_validate(event)
-        if parsed.defect_type not in DEFECT_TYPES:
+        # Phase 11: an image-only event has no defect_type yet (classify_defect sets it).
+        if parsed.defect_type is not None and parsed.defect_type not in DEFECT_TYPES:
             errors.append(f"Unsupported defect_type: {parsed.defect_type}")
-        normalised = parsed.model_dump(mode="json")
+        normalised = parsed.model_dump(mode="json", exclude={"image"})
     except Exception as exc:  # noqa: BLE001
         errors.append(str(exc))
         normalised = event
@@ -107,6 +113,156 @@ def intake(state: PaintOpsState) -> dict[str, Any]:
     if errors:
         result["errors"] = list(state.get("errors") or []) + errors
     return result
+
+
+# ---------------------------------------------------------------------------
+# Phase 11: image classification and the human labelling queue
+# ---------------------------------------------------------------------------
+
+
+def classify_defect(state: PaintOpsState) -> dict[str, Any]:
+    """Classify the event's image with the vision model (runs before the validation
+    result is used). An event without an image passes through unchanged.
+
+    The label is used only when the model is confident enough
+    (VISION_CONFIDENCE_THRESHOLD); otherwise, or when the vision service fails, the image
+    goes to the human labelling queue (`label_image`). A label sent with the event wins
+    over the model's answer.
+    """
+    event = dict(state.get("event") or {})
+    image_id = event.get("image_id")
+    if state.get("errors") or not image_id:
+        return {}
+    investigation_id = state.get("investigation_id")
+    threshold = get_settings().vision_confidence_threshold
+
+    session = _session()
+    try:
+        row = get_event_image(session, image_id)
+        if row is None:
+            return {"errors": list(state.get("errors") or []) + [f"Image {image_id} not found"]}
+        data = row.image_data
+    finally:
+        session.close()
+
+    vision: dict[str, Any] = {"image_id": image_id, "threshold": threshold}
+    try:
+        result = classify_image(data)
+    except Exception as exc:  # noqa: BLE001 - any failure means a person labels it
+        logger.warning("vision service failed", extra={"investigation_id": investigation_id, "error": str(exc)})
+        result, vision["error"] = None, f"Vision service failed: {exc}"
+
+    if result is not None:
+        vision.update(
+            predicted=result["defect_type"],
+            confidence=float(result["confidence"]),
+            probabilities=result["probabilities"],
+            model_version=result.get("model_version"),
+        )
+    if event.get("defect_type"):
+        vision.update(status="classified", label=event["defect_type"], label_source="event")
+    elif result is not None and vision["confidence"] >= threshold:
+        vision.update(status="classified", label=vision["predicted"], label_source="model")
+    else:
+        vision["status"] = "needs_label"
+
+    # A fork (what-if run) shares the original's image and event rows: it does not write them.
+    if not state.get("fork_of"):
+        _store_classification(event["event_id"], image_id, vision, result)
+
+    details = {k: vision.get(k) for k in ("image_id", "predicted", "confidence", "status", "error")}
+    if vision["status"] == "needs_label":
+        _record(investigation_id, "classify_defect", "image_needs_label", details, status="awaiting_label")
+    else:
+        _record(investigation_id, "classify_defect", "image_classified", details)
+    if vision.get("label_source") == "model" and vision["label"] != NO_DEFECT:
+        event.update(defect_type=vision["label"], model_confidence=vision["confidence"])
+    return {"event": event, "vision": vision}
+
+
+def _store_classification(event_id: str, image_id: str, vision: dict[str, Any], result: dict[str, Any] | None) -> None:
+    session = _session()
+    try:
+        row = get_event_image(session, image_id)
+        if row is None:
+            return
+        row.status = vision["status"]
+        row.error = vision.get("error")
+        if result is not None:
+            row.predicted_type = vision["predicted"]
+            row.confidence = vision["confidence"]
+            row.probabilities_json = vision["probabilities"]
+            row.model_version = vision.get("model_version")
+            row.heatmap_png = base64.b64decode(result["heatmap"])
+        if vision.get("label_source") == "model":
+            row.label = vision["label"]
+            set_event_label(session, event_id, vision["label"], vision["confidence"])
+        session.commit()
+    finally:
+        session.close()
+
+
+def label_image(state: PaintOpsState) -> dict[str, Any]:
+    """Pause until a person labels the image (the human labelling queue).
+
+    Resume payload: {label, labeller}. Nothing is written before the interrupt, because
+    the node runs again from the top on resume.
+    """
+    vision = dict(state.get("vision") or {})
+    answer = interrupt(
+        {
+            "type": "label_required",
+            "investigation_id": state.get("investigation_id"),
+            "image_id": vision.get("image_id"),
+            "predicted": vision.get("predicted"),
+            "confidence": vision.get("confidence"),
+            "probabilities": vision.get("probabilities"),
+            "error": vision.get("error"),
+            "allowed_labels": [NO_DEFECT, *DEFECT_TYPES],
+            "message": "The vision model was not sure about this SYNTHETIC panel image. Choose its label.",
+        }
+    )
+    if not isinstance(answer, dict) or answer.get("label") not in (NO_DEFECT, *DEFECT_TYPES):
+        raise ValueError(f"Invalid label answer: {answer!r}")
+    label, labeller = answer["label"], str(answer.get("labeller") or "unknown")
+    event = dict(state.get("event") or {})
+
+    if not state.get("fork_of"):  # a fork does not change the shared image and event rows
+        session = _session()
+        try:
+            row = get_event_image(session, vision["image_id"])
+            if row is not None:
+                row.status, row.label, row.labelled_by = "labelled", label, labeller
+                row.labelled_at = datetime.now(UTC).replace(tzinfo=None)
+            # A person's label is certain, so it counts as confidence 1.0 downstream.
+            set_event_label(session, event["event_id"], label, 1.0)
+            session.commit()
+        finally:
+            session.close()
+    _record(
+        state.get("investigation_id"),
+        "label_image",
+        "image_labelled",
+        {"image_id": vision.get("image_id"), "label": label, "labeller": labeller, "predicted": vision.get("predicted")},
+        status="processing",
+    )
+    vision.update(status="labelled", label=label, label_source="human", labeller=labeller)
+    if label != NO_DEFECT:
+        event.update(defect_type=label, model_confidence=1.0)
+    return {"event": event, "vision": vision}
+
+
+def record_no_defect(state: PaintOpsState) -> dict[str, Any]:
+    """Terminal node: the image shows no defect, so there is nothing to investigate."""
+    vision = state.get("vision") or {}
+    _record(
+        state.get("investigation_id"),
+        "record_no_defect",
+        "no_defect_found",
+        {"image_id": vision.get("image_id"), "label_source": vision.get("label_source")},
+        status="no_defect",
+    )
+    return {}
 
 
 def triage(state: PaintOpsState) -> dict[str, Any]:

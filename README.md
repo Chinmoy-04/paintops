@@ -20,8 +20,13 @@ flowchart TD
     EV --> API["FastAPI: POST /api/events (202)"]
     WH --> API
     API --> IN["intake: validate"]
-    IN -->|"invalid"| RI["record_invalid"]
-    IN -->|"valid"| TR["triage: SQL recurrence count"]
+    IN --> CD["classify_defect: vision model (if the event has an image)"]
+    CD -.->|"HTTP"| VS["vision container: ONNX Runtime, Grad-CAM"]
+    CD -->|"invalid"| RI["record_invalid"]
+    CD -->|"unsure"| LI["label_image: interrupt (labelling queue)"]
+    CD -->|"no defect"| ND["record_no_defect"]
+    LI --> TR
+    CD -->|"valid"| TR["triage: SQL recurrence count"]
     TR --> RM["recall_memory: similar past cases (Store)"]
     RM --> PL["plan_investigation: fixed map, may add"]
     PL -->|"Send, in parallel"| ENV["environment agent"]
@@ -52,7 +57,7 @@ Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`
 
 ## LangGraph workflow
 
-`intake` → `triage` → `recall_memory` → `plan_investigation` → specialists in parallel → `synthesise` → `critique` (may send specialists back once) → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
+`intake` → `classify_defect` (images only; unsure → `label_image`, no defect → `record_no_defect`) → `triage` → `recall_memory` → `plan_investigation` → specialists in parallel → `synthesise` → `critique` (may send specialists back once) → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
 
 - **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOP library, checks the active material batch, and looks the booth up in the knowledge graph for linked past incidents. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
 - **The equipment specialist can run elsewhere** (Phase 7A): `agents/equipment_maf/` is the same specialist built on Microsoft Agent Framework and served over the A2A protocol. With `EQUIPMENT_MODE=a2a` (the Compose default) the graph sends the event to it, gets back its tool log (which tools, which arguments, what PaintOps' read-only API returned), validates it, and writes the finding itself with the same rules as the local specialist. The remote agent's own words never become the finding. If it is down, slow (30 s limit) or answers nonsense, the finding is `failed` and the run goes on. `EQUIPMENT_MODE=local` puts it back in the API process; demo results are identical either way.
@@ -76,6 +81,39 @@ Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`
 - **Knowledge graph** (`graph.py`, tables `kg_entities` / `kg_relations`, rebuilt at every seed): booths, lines, equipment, batches, materials, defects and documents, joined by `on_line`, `has`, `used_in`, `of_material`, `addressed_by`, `involved` and `showed`. The process agent's `graph_lookup` tool walks up to 3 hops to the documents linked to an entity (BOOTH-05 → its batch → material BC-SILVER-455 → a craters incident on another booth with the same material) and retrieves each one's passage for the event's defect. Past incidents are evidence and citations; they do not change a finding's confidence.
 
 Both models are loaded once per process and cached by `init`; the API runs with `HF_HUB_OFFLINE=1`. Every stage can be switched off (`RetrievalConfig`), which is how the evaluation measures each technique and how the UI's retrieval inspector shows them. API: `GET /api/rag/search`, `GET /api/kg/entities`, `GET /api/kg/entities/{id}`.
+
+## Vision defect model
+
+Events can carry a panel **image** instead of a `defect_type` (Phase 11). `vision/` holds
+the whole pipeline:
+
+- **Data:** `vision/generate.py` draws synthetic painted panels (base colour, lighting,
+  highlight band, sensor noise) with one of the six defects or none, each from one seed,
+  and writes reproducible train / validation / test splits (600 / 150 / 150 per class).
+  The dataset is regenerated, not committed.
+- **Model:** `vision/train.py` fine-tunes an ImageNet-pretrained MobileNetV3-Small on the
+  GPU, fits a temperature on the validation split (calibration), measures the test split
+  once and exports to ONNX (`vision/model/`, 4 MB). Measured on the test split (1,050
+  images): **accuracy 0.985**, calibration error (ECE) 0.011 → 0.006 after temperature
+  scaling; the full report with the confusion matrix is in
+  [`vision/REPORT.md`](vision/REPORT.md).
+- **Serving:** the `vision` container (FastAPI + ONNX Runtime on the CPU, no PyTorch)
+  answers `POST /classify` with the defect type, its confidence, every class probability
+  and a **Grad-CAM heatmap**; `GET /sample` returns a synthetic image (the n8n line
+  simulator posts these as image events).
+- **In the graph:** `classify_defect` uses the model's answer when its confidence is at
+  least `VISION_CONFIDENCE_THRESHOLD` (0.9: above it the model was right 99.3% of the time
+  on the test split). Otherwise, or when the vision service is down, the run pauses in
+  `label_image` (a LangGraph interrupt): the **human labelling queue**. A person's label
+  goes on as confidence 1.0. An image with no defect ends in `record_no_defect`.
+- **UI:** the control room uploads an image, shows recent images with optional heatmaps
+  and labels unsure ones in place; the investigation's *Image* tab shows the heatmap over
+  the image and the class probabilities.
+
+API: `GET /api/images` (`?status=needs_label` is the queue), `GET /api/images/{id}/image`,
+`GET /api/images/{id}/heatmap`, `POST /api/investigations/{id}/label`. Retraining needs an
+NVIDIA GPU and the CUDA build of PyTorch in its own venv (`vision/requirements-train.txt`);
+stop vLLM first (`docker compose stop vllm`): the 8 GB card cannot hold both.
 
 ## Control room UI
 
@@ -215,6 +253,7 @@ docker compose up --build
 | `web` | React control room, built and served by nginx | http://localhost:8080 |
 | `api` | FastAPI + LangGraph | http://localhost:8000/docs |
 | `equipment-agent` | The equipment specialist on Microsoft Agent Framework, over A2A; reads plant data only through the API | inside the network only |
+| `vision` | The defect classifier (FastAPI + ONNX Runtime, CPU) with Grad-CAM heatmaps | http://localhost:8002/docs |
 | `postgres` | Business data **and** LangGraph checkpoints | inside the network only |
 | `init` | One-shot: creates tables, seeds the synthetic plant and the knowledge graph, builds the SOP index and caches the embedding and reranker models | exits when done |
 | `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
@@ -287,11 +326,12 @@ Reset local demo DBs (destructive):
 - Every action ticket requires human approval; rejections create no tickets.
 - No login or roles: anyone who can open the UI can review and start demo scenarios.
 - Runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`.
+- The vision model is trained and tested on synthetic images only; real panel photos would need real labelled data.
 - With the real 3B model, findings can state facts no tool returned and the model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). Severity and routing do not depend on the model's text.
 
 ## What comes next
 
-The plan continues with a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
+The plan continues with fine-tuning the local LLM, Kubernetes, and a free public deployment.
 
 ## Spec
 

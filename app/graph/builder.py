@@ -15,10 +15,11 @@ from app.config import get_settings
 from app.graph import nodes
 from app.graph.routing import (
     approval_route,
+    classify_route,
     critique_route,
     dispatch_specialists,
+    label_route,
     route_from_state,
-    validation_route,
 )
 from app.graph.specialists import SPECS, remote
 from app.graph.specialists.base import SpecialistInput
@@ -37,7 +38,7 @@ def build_graph(checkpointer: Any | None = None, store: Any | None = None):
     """Build the multi-agent investigation graph, compiled with an optional checkpointer
     and an optional Store (long-term memory; without one, nothing is recalled or written).
 
-    intake -> triage -> recall_memory -> plan_investigation =Send=> specialists (parallel)
+    intake -> classify_defect -> [label_image] -> triage -> recall_memory -> plan_investigation =Send=> specialists (parallel)
         -> synthesise -> critique =Send=> specialists (once) | route_decision
         -> record_observation | draft_ticket
         -> human_review -> create_ticket | record_rejection | draft_ticket (revise)
@@ -46,6 +47,9 @@ def build_graph(checkpointer: Any | None = None, store: Any | None = None):
     graph = StateGraph(PaintOpsState)
 
     graph.add_node("intake", nodes.intake)
+    graph.add_node("classify_defect", nodes.classify_defect)
+    graph.add_node("label_image", nodes.label_image)
+    graph.add_node("record_no_defect", nodes.record_no_defect)
     graph.add_node("triage", nodes.triage)
     graph.add_node("recall_memory", nodes.recall_memory)
     graph.add_node("plan_investigation", nodes.plan_investigation)
@@ -67,11 +71,14 @@ def build_graph(checkpointer: Any | None = None, store: Any | None = None):
     graph.add_node("record_invalid", nodes.record_invalid)
 
     graph.add_edge(START, "intake")
+    # Phase 11: images are classified before intake's validation result is used.
+    graph.add_edge("intake", "classify_defect")
     graph.add_conditional_edges(
-        "intake",
-        validation_route,
-        {"valid": "triage", "invalid": "record_invalid"},
+        "classify_defect",
+        classify_route,
+        {"valid": "triage", "invalid": "record_invalid", "needs_label": "label_image", "no_defect": "record_no_defect"},
     )
+    graph.add_conditional_edges("label_image", label_route, {"valid": "triage", "no_defect": "record_no_defect"})
     graph.add_edge("triage", "recall_memory")
     graph.add_edge("recall_memory", "plan_investigation")
     # Fan out: dispatch_specialists returns one Send per planned specialist.
@@ -103,6 +110,7 @@ def build_graph(checkpointer: Any | None = None, store: Any | None = None):
     graph.add_edge("notify", END)
     graph.add_edge("record_observation", END)
     graph.add_edge("record_invalid", END)
+    graph.add_edge("record_no_defect", END)
 
     return graph.compile(checkpointer=checkpointer, store=store)
 
