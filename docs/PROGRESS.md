@@ -1074,7 +1074,7 @@ Decisions:
 | Every demo scenario event is timed at the same moment of the seeded window, so earlier runs count as recurrences: after a few runs even `booth08_minor` goes to review. Demo from a fresh volume (`docker compose down -v`) | Later phase if scenarios need to repeat |
 | ~~`retrieve_sops` builds the embedding model on every call (about 10 s per call)~~ | done in Phase 9 (both models loaded once: first search 6.3 s, then 0.11 s in the API container) |
 | ~~The SOP list on a ticket can repeat a doc id (two chunks of the same SOP)~~ | done in Phase 9 (one result per document, and the citation check keeps one per document) |
-| The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is | Remove when a later phase touches it |
+| ~~The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is~~ | removed 2026-12-19 (Phase 11 branch) |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
 | `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Phase 14 (CI could build it) |
@@ -1162,6 +1162,7 @@ Decisions:
 - 2026-12-19, Phase 10 chat: **Postgres image changed to `pgvector/pgvector:pg17`** (your decision): the `PostgresStore`'s semantic search needs pgvector. Recorded in `MASTER_PLAN.md`. Other details chosen in the phase (critic as a node, memory for monitored outcomes, the severity cap across the send-back, forks as investigations sharing the event) are in the Phase 10 entry.
 - 2026-12-19, Phase 9 chat: **n8n error-email throttling assigned to Phase 14** (your decision); added to its scope in `MASTER_PLAN.md`.
 - Phase 11: no plan deviations. Details chosen in the phase (training venv on the host, Grad-CAM inside the ONNX graph, `unclassified` placeholder and a new table instead of a reset, `record_no_defect`, JSON base64) are in the Phase 11 entry.
+- 2026-12-19, Phase 11 chat: **removed the unused `ChatOllama` path** (your request): `analysis_service.py` keeps only `demo_severity` and `demo_cause_hypothesis`; the `LLM_PROVIDER` and `OLLAMA_BASE_URL` settings and the `langchain-community` dependency are gone. Ollama still works as a fallback through its OpenAI-compatible `/v1` at `LLM_BASE_URL`.
 - No other deviations so far.
 
 ## Next phase: start here — Phase 12, fine-tuning the local LLM
