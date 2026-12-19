@@ -272,4 +272,10 @@ def seed_plant(session: Session, *, seed: int = SEED) -> dict[str, int]:
     for payload in generate_events(rng, readings):
         _, created = create_inspection_event(session, InspectionEventCreate.model_validate(payload))
         counts["events"] += int(created)
+
+    # Phase 9: the knowledge graph is derived from the tables above and the SOP corpus,
+    # so it is rebuilt on every seed (cheap, and never out of date).
+    from app.rag.graph import build_knowledge_graph
+
+    build_knowledge_graph(session)
     return counts

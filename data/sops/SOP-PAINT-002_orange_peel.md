@@ -1,3 +1,11 @@
+---
+doc_id: SOP-PAINT-002
+doc_type: procedure
+defects: orange_peel
+booth_types: all
+equipment: spray_nozzle, booth_hvac
+---
+
 # SOP-PAINT-002 — Orange Peel Investigation (Synthetic)
 
 **Document ID:** SOP-PAINT-002  

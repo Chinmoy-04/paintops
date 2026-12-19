@@ -84,8 +84,10 @@ services:
     # No published port: only the containers on this network reach the database.
     # Use `docker compose exec postgres psql -U paintops` to look inside.
 
-  # One-shot job: create the tables, seed the synthetic plant, build the SOP index.
-  # Safe to re-run: seeding keeps existing rows.
+  # One-shot job: create the tables, seed the synthetic plant (and rebuild the knowledge
+  # graph), embed the SOP corpus, and download the embedding and reranker models into
+  # the index volume. Safe to re-run: seeding keeps existing rows; the index is rebuilt
+  # only when the corpus changed.
   init:
     build: .
     image: paintops-api
@@ -101,7 +103,10 @@ services:
   api:
     build: .
     image: paintops-api
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # init downloaded the models into the index volume: never ask the Hub at start.
+      HF_HUB_OFFLINE: "1"
     ports:
       - "8000:8000"
     volumes:

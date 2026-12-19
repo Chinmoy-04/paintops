@@ -145,9 +145,13 @@ def test_specialists_find_the_planted_booth_03_pattern(sample_event_payload: dic
     assert by_name["environment"]["status"] == "ok" and by_name["environment"]["confidence"] >= 0.5
     assert "humidity up" in by_name["environment"]["hypothesis"]
     assert "spray_nozzle overdue" in by_name["equipment"]["hypothesis"]
-    assert [t["name"] for t in by_name["process"]["tool_calls"]] == ["search_sops", "get_active_material_batch"]
+    assert [t["name"] for t in by_name["process"]["tool_calls"]] == ["search_sops", "get_active_material_batch", "graph_lookup"]
     assert "humidity" in values["analysis"]["suspected_cause"]
-    assert any(r["doc_id"] == "SOP-PAINT-002" for r in values["analysis"]["sop_references"])
+    cited = {r["doc_id"] for r in values["analysis"]["sop_references"]}
+    assert cited & {"SOP-PAINT-002", "TSG-PAINT-001", "TSG-PAINT-007"}
+    # The knowledge graph links BOOTH-03 to its past orange peel incident.
+    assert "INC-PAINT-001" in cited
+    assert any(e.startswith("[process] Past incident INC-PAINT-001") for e in values["analysis"]["evidence"])
     # Seeded history gives 5 orange-peel events in the window -> action required.
     assert values["route"] == "action_required"
 

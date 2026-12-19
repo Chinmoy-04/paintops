@@ -1,3 +1,10 @@
+---
+doc_id: SOP-PAINT-001
+doc_type: procedure
+defects: all
+booth_types: all
+---
+
 # SOP-PAINT-001 — Surface Defect Classification (Synthetic)
 
 **Document ID:** SOP-PAINT-001  

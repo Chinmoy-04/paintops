@@ -1,3 +1,10 @@
+---
+doc_id: SOP-PAINT-006
+doc_type: procedure
+defects: all
+booth_types: all
+---
+
 # SOP-PAINT-006 — Rework and Quality Hold Guidance (Synthetic)
 
 **Document ID:** SOP-PAINT-006  

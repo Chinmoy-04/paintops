@@ -205,3 +205,64 @@ export type FeedItem = {
   ts: string | null
   status?: string
 }
+
+/** One ranked passage at any stage of GET /api/rag/search (Phase 9). */
+export type RagRow = {
+  doc_id: string
+  title: string
+  doc_type: "procedure" | "troubleshooting" | "incident" | (string & {})
+  chunk_id: string
+  score: number | null
+  /** The chunk, or its whole section when parent expansion is on (results only). */
+  text: string
+  parent_id?: string
+  quote?: string
+}
+
+export type CitationFlag = { doc_id: string | null; reason: string; removed: boolean }
+
+export type RagSearch = {
+  query: string
+  searched_query: string
+  config: Record<"vector" | "bm25" | "rewrite" | "filters" | "rerank" | "parent", boolean>
+  filters: { defect: string | null; booth_type: string | null }
+  candidates_after_filters: number
+  bm25?: RagRow[]
+  vector?: RagRow[]
+  vector_error?: string
+  fused: RagRow[]
+  reranked?: RagRow[]
+  rerank_error?: string
+  results: RagRow[]
+  defect: string | null
+  booth_id: string | null
+  booth_type: string | null
+  citation_check: { kept: string[]; flags: CitationFlag[] }
+  investigation: {
+    investigation_id: string
+    event_id: string
+    defect: string
+    booth_id: string
+    agent_query: string | null
+    cited: { doc_id: string; title?: string; via?: string }[]
+  } | null
+}
+
+export type KgEntity = { id: string; kind: string; label: string } & Record<string, unknown>
+
+export type KgRelated = {
+  doc_id: string
+  title: string
+  doc_type: string
+  hops: number
+  path: string[]
+  matches_defect: boolean
+  quote?: string
+}
+
+export type KgEntityDetail = {
+  entity: KgEntity
+  related_documents: KgRelated[]
+  entities: KgEntity[]
+  edges: { source: string; relation: string; target: string }[]
+}

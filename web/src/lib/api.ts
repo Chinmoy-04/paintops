@@ -6,7 +6,10 @@ import type {
   GraphStructure,
   InvestigationDetail,
   InvestigationSummary,
+  KgEntity,
+  KgEntityDetail,
   Observability,
+  RagSearch,
   Stats,
   Step,
   Ticket,
@@ -52,6 +55,12 @@ export const api = {
   steps: (id: string) => request<Step[]>(`/api/investigations/${id}/steps`),
   tickets: () => request<Ticket[]>("/api/tickets"),
   observability: () => request<Observability>("/api/observability"),
+  ragSearch: (params: Record<string, string | boolean>) =>
+    request<RagSearch>(`/api/rag/search?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}`),
+  kgEntities: (q: string, kind?: string) =>
+    request<KgEntity[]>(`/api/kg/entities?${new URLSearchParams({ q, limit: "500", ...(kind ? { kind } : {}) })}`),
+  kgEntity: (id: string, hops: number, defect?: string) =>
+    request<KgEntityDetail>(`/api/kg/entities/${encodeURIComponent(id)}?${new URLSearchParams({ hops: String(hops), ...(defect ? { defect } : {}) })}`),
   // Creating work needs the shared key; reads and decisions do not (see lesson 02). The
   // key is not in the browser: this goes to the page's own origin, where nginx (or the
   // Vite dev server) adds it and forwards to the API.

@@ -1,3 +1,10 @@
+---
+doc_id: SOP-PAINT-005
+doc_type: procedure
+defects: uneven_coverage, fisheye_craters
+booth_types: all
+---
+
 # SOP-PAINT-005 — Surface Preparation Review (Synthetic)
 
 **Document ID:** SOP-PAINT-005  

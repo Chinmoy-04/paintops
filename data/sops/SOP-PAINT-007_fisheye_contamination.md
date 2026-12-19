@@ -1,3 +1,10 @@
+---
+doc_id: SOP-PAINT-007
+doc_type: procedure
+defects: fisheye_craters
+booth_types: all
+---
+
 # SOP-PAINT-007 — Fisheye and Crater Investigation (Synthetic)
 
 **Document ID:** SOP-PAINT-007  

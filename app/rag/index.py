@@ -1,214 +1,171 @@
-"""LlamaIndex + Chroma index over synthetic paint SOP Markdown files."""
+"""The vector side of retrieval: LlamaIndex embeds the corpus chunks into Chroma.
+
+Each chunk is stored with boolean metadata flags (`defect_orange_peel`, `defect_all`,
+`booth_clear`, `booth_all`, ...) so Chroma can filter on defect and booth type before
+ranking. The collection records the corpus fingerprint; a changed corpus is re-embedded on
+the next build or search.
+
+The embedding model is loaded once per process (it used to be rebuilt on every search,
+about 10 s each).
+"""
 
 from __future__ import annotations
 
 import logging
-import re
+import threading
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from app.config import get_settings
+from app.rag.corpus import Chunk, Corpus, load_corpus
 
 logger = logging.getLogger(__name__)
 
-_DOC_ID_RE = re.compile(r"SOP-PAINT-\d+", re.IGNORECASE)
-
-# Lightweight in-process fallback used when Chroma/embeddings unavailable in tests.
-_MEMORY_CHUNKS: list[dict[str, Any]] = []
+COLLECTION = "paintops_sops"
+_lock = threading.Lock()
 
 
-def _parse_doc_meta(path: Path, text: str) -> tuple[str, str]:
-    doc_id_match = _DOC_ID_RE.search(path.stem) or _DOC_ID_RE.search(text)
-    doc_id = doc_id_match.group(0).upper() if doc_id_match else path.stem
-    title = path.stem.replace("_", " ")
-    for line in text.splitlines():
-        if line.startswith("# "):
-            title = line[2:].strip()
-            break
-    return doc_id, title
+@lru_cache(maxsize=2)
+def embed_model(model_name: str) -> Any:
+    from huggingface_hub import constants
+    from llama_index.embeddings.huggingface import HuggingFaceEmbedding
+
+    # LlamaIndex's default cache is the user's own (~/.cache/llama_index), which in Docker
+    # is not on the shared volume: init downloaded the model there and the API, not
+    # finding it, went to the Hub again. Use the Hugging Face cache (HF_HOME) instead.
+    return HuggingFaceEmbedding(model_name=model_name, cache_folder=constants.HF_HUB_CACHE)
 
 
-def _chunk_markdown(text: str, chunk_size: int = 600) -> list[str]:
-    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
-    chunks: list[str] = []
-    current = ""
-    for para in paragraphs:
-        if len(current) + len(para) + 2 <= chunk_size:
-            current = f"{current}\n\n{para}".strip()
-        else:
-            if current:
-                chunks.append(current)
-            current = para
-    if current:
-        chunks.append(current)
-    return chunks or [text[:chunk_size]]
+@lru_cache(maxsize=2)
+def _client(chroma_dir: str) -> Any:
+    import chromadb
+
+    Path(chroma_dir).mkdir(parents=True, exist_ok=True)
+    return chromadb.PersistentClient(path=chroma_dir)
 
 
-def _load_memory_chunks(sop_dir: Path) -> list[dict[str, Any]]:
-    chunks: list[dict[str, Any]] = []
-    for path in sorted(sop_dir.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        doc_id, title = _parse_doc_meta(path, text)
-        for idx, chunk in enumerate(_chunk_markdown(text)):
-            chunks.append(
-                {
-                    "doc_id": doc_id,
-                    "title": title,
-                    "chunk_id": f"{doc_id}#chunk-{idx}",
-                    "text": chunk,
-                    "score": None,
-                }
-            )
-    return chunks
+def chunk_metadata(corpus: Corpus, chunk: Chunk) -> dict[str, Any]:
+    doc = corpus.docs[chunk.doc_id]
+    meta: dict[str, Any] = {
+        "doc_id": doc.doc_id,
+        "parent_id": chunk.parent_id,
+        "title": doc.title,
+        "doc_type": doc.doc_type,
+    }
+    meta.update({f"defect_{d}": True for d in doc.defects})
+    meta.update({f"booth_{b}": True for b in doc.booth_types})
+    return meta
+
+
+def chroma_where(
+    defect: str | None, booth_type: str | None, doc_ids: set[str] | None = None
+) -> dict[str, Any] | None:
+    """A Chroma `where` filter for the metadata flags above (None = no filter)."""
+    clauses: list[dict[str, Any]] = []
+    if defect:
+        clauses.append({"$or": [{f"defect_{defect}": True}, {"defect_all": True}]})
+    if booth_type:
+        clauses.append({"$or": [{f"booth_{booth_type}": True}, {"booth_all": True}]})
+    if doc_ids is not None:
+        clauses.append({"doc_id": {"$in": sorted(doc_ids)}})
+    if not clauses:
+        return None
+    return clauses[0] if len(clauses) == 1 else {"$and": clauses}
+
+
+def _current(collection: Any, corpus: Corpus) -> bool:
+    meta = collection.metadata or {}
+    return meta.get("fingerprint") == corpus.fingerprint and collection.count() == len(corpus.chunks)
 
 
 def build_sop_index(*, force: bool = False) -> dict[str, Any]:
-    """
-    Build (or rebuild) the local SOP vector index.
+    """Embed the corpus into Chroma unless the stored collection already matches it.
 
-    Falls back to an in-memory keyword index when vector deps fail, so demo/tests
-    remain usable without downloading embedding models in constrained environments.
+    A failure (no model download, no Chroma) is reported, not raised: retrieval then runs
+    on BM25 alone.
     """
-    global _MEMORY_CHUNKS
     settings = get_settings()
-    sop_dir = Path(settings.sop_dir)
-    chroma_dir = Path(settings.chroma_dir)
-    chroma_dir.mkdir(parents=True, exist_ok=True)
-
-    _MEMORY_CHUNKS = _load_memory_chunks(sop_dir)
-    vector_ok = False
-    error: str | None = None
-
-    try:
-        from llama_index.core import Document, Settings, SimpleDirectoryReader, VectorStoreIndex
-        from llama_index.core.node_parser import SentenceSplitter
-        from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-        from llama_index.vector_stores.chroma import ChromaVectorStore
-        import chromadb
-
-        embed_model = HuggingFaceEmbedding(model_name=settings.embedding_model)
-        Settings.embed_model = embed_model
-        Settings.chunk_size = 512
-        Settings.chunk_overlap = 50
-
-        client = chromadb.PersistentClient(path=str(chroma_dir))
-        collection_name = "paintops_sops"
-        if force:
-            try:
-                client.delete_collection(collection_name)
-            except Exception:
-                pass
-        collection = client.get_or_create_collection(collection_name)
-        vector_store = ChromaVectorStore(chroma_collection=collection)
-
-        documents = SimpleDirectoryReader(str(sop_dir)).load_data()
-        enriched: list[Document] = []
-        for doc in documents:
-            path = Path(doc.metadata.get("file_path", doc.metadata.get("filename", "unknown")))
-            doc_id, title = _parse_doc_meta(path, doc.text or "")
-            doc.metadata["doc_id"] = doc_id
-            doc.metadata["title"] = title
-            enriched.append(doc)
-
-        splitter = SentenceSplitter(chunk_size=512, chunk_overlap=50)
-        VectorStoreIndex.from_documents(
-            enriched,
-            vector_store=vector_store,
-            transformations=[splitter],
-            show_progress=False,
-        )
-        vector_ok = True
-        logger.info("Built Chroma SOP index at %s (%d docs)", chroma_dir, len(enriched))
-    except Exception as exc:  # noqa: BLE001 — keep demo usable offline
-        error = str(exc)
-        logger.warning("Vector index unavailable; using memory fallback: %s", error)
-
-    return {
-        "documents": len(list(sop_dir.glob('*.md'))),
-        "chunks": len(_MEMORY_CHUNKS),
-        "vector_index": vector_ok,
-        "error": error,
-        "chroma_dir": str(chroma_dir),
+    corpus = load_corpus()
+    out = {
+        "documents": len(corpus.docs),
+        "chunks": len(corpus.chunks),
+        "vector_index": False,
+        "rebuilt": False,
+        "error": None,
+        "chroma_dir": settings.chroma_dir,
     }
+    try:
+        with _lock:
+            out["rebuilt"] = _ensure_collection(corpus, force=force)
+        out["vector_index"] = True
+    except Exception as exc:  # noqa: BLE001 — keep the demo usable offline
+        out["error"] = str(exc)
+        logger.warning("Vector index unavailable; retrieval uses BM25 only: %s", exc)
+    return out
 
 
-def _keyword_retrieve(query: str, top_k: int) -> list[dict[str, Any]]:
-    global _MEMORY_CHUNKS
-    if not _MEMORY_CHUNKS:
-        settings = get_settings()
-        _MEMORY_CHUNKS = _load_memory_chunks(Path(settings.sop_dir))
+def _ensure_collection(corpus: Corpus, *, force: bool) -> bool:
+    """Return True when the collection had to be (re)built."""
+    from llama_index.core import StorageContext, VectorStoreIndex
+    from llama_index.core.schema import TextNode
+    from llama_index.vector_stores.chroma import ChromaVectorStore
 
-    tokens = {t.lower() for t in re.findall(r"[a-z0-9_]+", query.lower()) if len(t) > 2}
-    scored: list[tuple[float, dict[str, Any]]] = []
-    for chunk in _MEMORY_CHUNKS:
-        text_l = (chunk["text"] + " " + chunk["doc_id"] + " " + chunk["title"]).lower()
-        overlap = sum(1 for t in tokens if t in text_l)
-        # Boost exact defect phrase matches common in demo queries.
-        bonus = 0.0
-        if "orange" in tokens and "peel" in tokens and "orange peel" in text_l:
-            bonus += 2.0
-        if "nozzle" in tokens and "nozzle" in text_l:
-            bonus += 1.5
-        if "booth" in tokens and "environment" in text_l:
-            bonus += 1.0
-        score = overlap + bonus
-        if score > 0:
-            item = dict(chunk)
-            item["score"] = float(score)
-            scored.append((score, item))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    return [item for _, item in scored[:top_k]]
+    settings = get_settings()
+    client = _client(settings.chroma_dir)
+    existing = {c.name if hasattr(c, "name") else c for c in client.list_collections()}
+    if COLLECTION in existing:
+        collection = client.get_collection(COLLECTION)
+        if not force and _current(collection, corpus):
+            return False
+        client.delete_collection(COLLECTION)
+    collection = client.create_collection(
+        COLLECTION, metadata={"hnsw:space": "cosine", "fingerprint": corpus.fingerprint}
+    )
+    nodes = []
+    for chunk in corpus.chunks:
+        meta = chunk_metadata(corpus, chunk)
+        nodes.append(
+            TextNode(
+                id_=chunk.chunk_id,
+                text=chunk.index_text,
+                metadata=meta,
+                excluded_embed_metadata_keys=list(meta),
+                excluded_llm_metadata_keys=list(meta),
+            )
+        )
+    storage = StorageContext.from_defaults(vector_store=ChromaVectorStore(chroma_collection=collection))
+    VectorStoreIndex(nodes, storage_context=storage, embed_model=embed_model(settings.embedding_model))
+    logger.info("Embedded %d chunks of %d SOP documents into Chroma", len(nodes), len(corpus.docs))
+    return True
+
+
+def vector_search(
+    query: str,
+    *,
+    n: int,
+    defect: str | None = None,
+    booth_type: str | None = None,
+    doc_ids: set[str] | None = None,
+) -> list[tuple[str, float]]:
+    """(chunk_id, cosine similarity) best first. Builds the collection if it is missing."""
+    settings = get_settings()
+    corpus = load_corpus()
+    with _lock:
+        _ensure_collection(corpus, force=False)
+    collection = _client(settings.chroma_dir).get_collection(COLLECTION)
+    embedding = embed_model(settings.embedding_model).get_query_embedding(query)
+    res = collection.query(
+        query_embeddings=[embedding],
+        n_results=min(n, len(corpus.chunks)),
+        where=chroma_where(defect, booth_type, doc_ids),
+        include=["distances"],
+    )
+    return [(cid, 1.0 - float(dist)) for cid, dist in zip(res["ids"][0], res["distances"][0])]
 
 
 def retrieve_sops(query: str, top_k: int | None = None) -> list[dict[str, Any]]:
-    """
-    Retrieve top-k synthetic SOP chunks for a query.
+    """Top-k SOP results for a free-text query through the full pipeline (kept for callers)."""
+    from app.rag.pipeline import search
 
-    Returns structured dicts: doc_id, title, chunk_id, text, score.
-    Never invents procedures when empty.
-    """
-    settings = get_settings()
-    k = top_k or settings.sop_top_k
-
-    try:
-        from llama_index.core import Settings, VectorStoreIndex
-        from llama_index.embeddings.huggingface import HuggingFaceEmbedding
-        from llama_index.vector_stores.chroma import ChromaVectorStore
-        import chromadb
-
-        chroma_dir = Path(settings.chroma_dir)
-        if not chroma_dir.exists():
-            return _keyword_retrieve(query, k)
-
-        embed_model = HuggingFaceEmbedding(model_name=settings.embedding_model)
-        Settings.embed_model = embed_model
-        client = chromadb.PersistentClient(path=str(chroma_dir))
-        collection = client.get_or_create_collection("paintops_sops")
-        if collection.count() == 0:
-            return _keyword_retrieve(query, k)
-
-        vector_store = ChromaVectorStore(chroma_collection=collection)
-        index = VectorStoreIndex.from_vector_store(vector_store)
-        retriever = index.as_retriever(similarity_top_k=k)
-        nodes = retriever.retrieve(query)
-        results: list[dict[str, Any]] = []
-        for i, node_with_score in enumerate(nodes):
-            node = node_with_score.node
-            meta = node.metadata or {}
-            results.append(
-                {
-                    "doc_id": meta.get("doc_id", "UNKNOWN"),
-                    "title": meta.get("title", meta.get("file_name", "Untitled")),
-                    "chunk_id": meta.get("chunk_id", f"vec-{i}"),
-                    "text": node.get_content(),
-                    "score": float(node_with_score.score)
-                    if node_with_score.score is not None
-                    else None,
-                }
-            )
-        if results:
-            return results
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Vector retrieve failed; keyword fallback: %s", exc)
-
-    return _keyword_retrieve(query, k)
+    return search(query, top_k=top_k).results

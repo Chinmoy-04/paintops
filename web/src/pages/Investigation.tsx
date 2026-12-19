@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, ExternalLinkIcon, OctagonXIcon } from "lucide-react"
+import { ArrowLeftIcon, ExternalLinkIcon, OctagonXIcon, SearchCheckIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { DecisionPanel } from "@/components/investigation/DecisionPanel"
 import { FindingsPanel } from "@/components/investigation/FindingsPanel"
@@ -77,6 +77,10 @@ export function Investigation({ id }: { id: string }) {
                   <ExternalLinkIcon className="size-3" aria-hidden />
                 </a>
               )}
+              <a href={`#/retrieval/${id}`} className="flex items-center gap-1 hover:text-foreground">
+                <SearchCheckIcon className="size-3.5" aria-hidden />
+                Retrieval
+              </a>
               <SyntheticStamp />
             </>
           ) : (

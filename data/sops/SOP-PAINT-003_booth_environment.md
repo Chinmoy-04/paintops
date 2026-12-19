@@ -1,3 +1,11 @@
+---
+doc_id: SOP-PAINT-003
+doc_type: procedure
+defects: orange_peel, dust_inclusion, runs_sags
+booth_types: all
+equipment: booth_hvac
+---
+
 # SOP-PAINT-003 — Booth Environment Checks (Synthetic)
 
 **Document ID:** SOP-PAINT-003  

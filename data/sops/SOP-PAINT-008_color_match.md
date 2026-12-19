@@ -1,3 +1,11 @@
+---
+doc_id: SOP-PAINT-008
+doc_type: procedure
+defects: color_mismatch
+booth_types: all
+equipment: spray_nozzle
+---
+
 # SOP-PAINT-008 — Colour Mismatch Investigation (Synthetic)
 
 **Document ID:** SOP-PAINT-008  

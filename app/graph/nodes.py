@@ -28,6 +28,7 @@ from app.graph.routing import MAX_REVISIONS, decide_route
 from app.graph.specialists import plan_for, specialist_graph
 from app.graph.specialists.base import SpecialistInput
 from app.graph.state import PaintOpsState
+from app.rag.citations import check_citations
 from app.schemas.analysis import AnalysisResult
 from app.schemas.event import DEFECT_TYPES, InspectionEventCreate, event_timestamp
 from app.schemas.finding import Finding
@@ -224,6 +225,10 @@ def make_remote_specialist_node(
     return RunnableLambda(run, afunc=arun, name=f"{name}_agent")
 
 
+def _text_of(finding: dict[str, Any]) -> str:
+    return " ".join([finding.get("hypothesis") or "", *(finding.get("evidence") or [])])
+
+
 def synthesise(state: PaintOpsState) -> dict[str, Any]:
     """Merge the specialists' findings into one analysis with a deterministic severity."""
     event = state.get("event") or {}
@@ -248,14 +253,13 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
     else:
         suspected = demo_cause_hypothesis(defect) + " No specialist found a specific signal."
 
-    seen: set[str] = set()
-    sop_refs: list[dict[str, Any]] = []
-    for f in findings:
-        for ref in f.get("sop_references") or []:
-            key = str(ref.get("chunk_id") or ref.get("doc_id"))
-            if key not in seen:
-                seen.add(key)
-                sop_refs.append(ref)
+    # Citation check (Phase 9): keep only references that exist, contain their quoted
+    # text and address this defect; one per document. Removals are flagged in the evidence.
+    sop_refs, citation_flags = check_citations(
+        [ref for f in findings for ref in f.get("sop_references") or []],
+        defect,
+        texts=[_text_of(f) for f in ok],
+    )
     sop_search_ran = any(
         t.get("name") == "search_sops" for f in ok for t in f.get("tool_calls") or []
     )
@@ -272,6 +276,10 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
     ]
     evidence += [f"[{f['specialist']}] {line}" for f in ok for line in f.get("evidence") or []]
     evidence += [f"[{f['specialist']}] specialist failed: {f.get('error')}" for f in failed]
+    evidence += [
+        f"Citation check: {flag['doc_id']} {'removed' if flag['removed'] else 'flagged'}: {flag['reason']}"
+        for flag in citation_flags
+    ]
 
     uncertainty = "SYNTHETIC DEMO: causes are hypotheses only; not confirmed root causes."
     if failed:
@@ -284,6 +292,7 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
         severity=severity,  # type: ignore[arg-type]
         sop_references=sop_refs,
         no_relevant_sop_found=not sop_refs,
+        citation_flags=citation_flags,
         analysis_provider=",".join(sorted({f.get("provider") or "unknown" for f in findings})) or "none",
         rationale=(
             f"severity={severity} from model confidence {confidence}, recurrence {recurrence}, "

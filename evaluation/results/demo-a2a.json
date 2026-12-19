@@ -1,7 +1,7 @@
 {
   "mode": "demo",
   "model": "demo_scripted",
-  "ran_at": "2026-12-12T22:30:21+00:00",
+  "ran_at": "2026-12-19T08:57:07+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
@@ -9,6 +9,8 @@
     "severity_in_band": 1.0,
     "plan_accuracy": 1.0,
     "sop_hit_rate": 1.0,
+    "citations_removed": 0,
+    "missing_docs_named": 0,
     "specialist_runs": 87,
     "failed_findings": 0,
     "all_tools_called_rate": 1.0,
@@ -21,8 +23,13 @@
     "ticket_draft_complete": 1.0,
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
-    "seconds_mean": 0.63,
-    "seconds_max": 0.84
+    "judged_findings": 87,
+    "judge_groundedness_mean": 0.909,
+    "judge_low_groundedness": 2,
+    "judge_no_facts": 25,
+    "judge_errors": 7,
+    "seconds_mean": 1.33,
+    "seconds_max": 29.06
   },
   "cases": [
     {
@@ -34,7 +41,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.72,
+      "seconds": 29.06,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -75,7 +82,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -108,13 +122,21 @@
             "nozzle",
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -129,22 +151,39 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "76edffd376fa4524913416e3cae7f9fb"
     },
     {
       "case_id": "P02",
@@ -153,7 +192,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.71,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -192,13 +231,21 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -213,20 +260,38 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "INC-PAINT-005",
+        "SOP-PAINT-011",
+        "SOP-PAINT-017",
+        "SOP-PAINT-020"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "2d912d3447d6462ab98fa2057d4e7905"
     },
     {
       "case_id": "P03",
@@ -235,7 +300,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.66,
+      "seconds": 0.64,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -274,13 +339,21 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -295,21 +368,37 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "912bf51a8c104b3cbf8ee4f9b508cbeb"
     },
     {
       "case_id": "P04",
@@ -318,7 +407,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.41,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -358,13 +447,21 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -379,21 +476,37 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "2c0a4261db00460b9d881e5213eb4550"
     },
     {
       "case_id": "P05",
@@ -402,7 +515,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.76,
+      "seconds": 0.7,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -443,7 +556,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -472,13 +592,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-03.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 173 (char 172)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -493,20 +617,38 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-008",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "52c6a2184b5941c39d2e92d16350655b"
     },
     {
       "case_id": "P06",
@@ -554,13 +696,21 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -575,6 +725,12 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -585,15 +741,28 @@
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Possible material/process contribution at BOOTH-05: batch changed 5.9 h before the event"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "4de64044fa8c4bd793320fb04bb85d43"
     },
     {
       "case_id": "P07",
@@ -604,7 +773,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.76,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -643,13 +812,21 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -664,6 +841,12 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -674,17 +857,30 @@
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Possible material/process contribution at BOOTH-05: batch changed 5.9 h before the event"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "cc77e3040ba44714aaa79bd4e8225ed3"
     },
     {
       "case_id": "P08",
@@ -693,7 +889,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.39,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -729,13 +925,17 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-05 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -750,6 +950,12 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -760,15 +966,28 @@
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Possible material/process contribution at BOOTH-05: batch changed 5.9 h before the event"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "SOP-PAINT-019",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "0af4752b21574d528cdc57939f94f575"
     },
     {
       "case_id": "P09",
@@ -777,7 +996,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.65,
+      "seconds": 0.72,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -813,13 +1032,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-05.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.85,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -834,6 +1061,12 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -844,14 +1077,27 @@
             "viscosity",
             "batch"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Possible material/process contribution at BOOTH-05: batch changed 5.9 h before the event"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "SOP-PAINT-020"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "8166861f17d14e119e440befe73352a9"
     },
     {
       "case_id": "P10",
@@ -860,7 +1106,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.7,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -896,13 +1142,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-04.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -917,21 +1171,34 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "8becad68f12749d8862f5da229e0b95f"
     },
     {
       "case_id": "P11",
@@ -940,7 +1207,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.71,
+      "seconds": 0.86,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -981,7 +1248,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1013,13 +1287,21 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1034,20 +1316,38 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "cb1d0d18ea874bc3afae05d366abafaa"
     },
     {
       "case_id": "P12",
@@ -1058,7 +1358,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.88,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1099,7 +1399,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1131,13 +1438,21 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1152,22 +1467,40 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "515be2ecde944d4eb6dc20e639317215"
     },
     {
       "case_id": "P13",
@@ -1176,7 +1509,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.65,
+      "seconds": 0.88,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1215,13 +1548,23 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "exhaust_filter last action 30.5 days ago"
+            ],
+            "left_out": 0,
+            "reason": "2 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1236,21 +1579,37 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "31dfc958395b48d28926e221489c6420"
     },
     {
       "case_id": "P14",
@@ -1259,7 +1618,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.86,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1300,7 +1659,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1329,13 +1695,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-07.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1350,20 +1724,37 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "cca9c5bba5274f18bb0577b2b9719c20"
     },
     {
       "case_id": "P15",
@@ -1372,7 +1763,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.69,
+      "seconds": 0.77,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1413,7 +1804,14 @@
             "humidity",
             "airflow"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1445,13 +1843,21 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1466,20 +1872,37 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "0092777cfe8b4c4499d38bc205ae47fb"
     },
     {
       "case_id": "T01",
@@ -1488,7 +1911,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.72,
+      "seconds": 0.78,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1525,7 +1948,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-03 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1557,13 +1987,23 @@
           "signal_expected": [
             "nozzle"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "spray_nozzle overdue for cleaning"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1578,20 +2018,37 @@
               "args": {
                 "booth_id": "BOOTH-03"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-03"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "f3efdc5ef4ea48b7a1f30c54b5f41626"
     },
     {
       "case_id": "T02",
@@ -1600,7 +2057,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.79,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1636,13 +2093,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-05.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1657,21 +2122,34 @@
               "args": {
                 "booth_id": "BOOTH-05"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-05; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "a4d80d2067334c5c85e49829cf819f6f"
     },
     {
       "case_id": "T03",
@@ -1680,7 +2158,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.77,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1721,7 +2199,14 @@
             "filter",
             "pressure"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1753,13 +2238,21 @@
           "signal_expected": [
             "filter"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1774,20 +2267,38 @@
               "args": {
                 "booth_id": "BOOTH-07"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "406750c54248422180be580f79f921dc"
     },
     {
       "case_id": "H01",
@@ -1796,7 +2307,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.69,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1833,7 +2344,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-01 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1862,13 +2380,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-01.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1883,20 +2409,37 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "b28ccb953a1149c2be4ac4722b61af95"
     },
     {
       "case_id": "H02",
@@ -1905,7 +2448,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.69,
+      "seconds": 0.74,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1942,7 +2485,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-02 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -1971,13 +2521,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-02.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -1992,20 +2550,38 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-008",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "01d2a86aae0b4fd9a4f9c656b09c5ec3"
     },
     {
       "case_id": "H03",
@@ -2016,7 +2592,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.66,
+      "seconds": 0.7,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2052,13 +2628,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-04.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2073,22 +2657,39 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "SOP-PAINT-020"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "e7a68aa0cce4452aad53a4c27c4313f5"
     },
     {
       "case_id": "H04",
@@ -2099,7 +2700,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.71,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2135,13 +2736,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue uneven_coverage-related maintenance or defect concentration found at BOOTH-06.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2156,23 +2765,39 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "bfc709259e734d0ca4cdd1c86244171a"
     },
     {
       "case_id": "H05",
@@ -2181,7 +2806,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.77,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2217,13 +2842,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-08.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2238,20 +2871,38 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "INC-PAINT-005",
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "SOP-PAINT-020"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "a5fdfae8b805457c9910bd3162c65053"
     },
     {
       "case_id": "H06",
@@ -2262,7 +2913,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.73,
+      "seconds": 0.38,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2298,13 +2949,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2319,23 +2978,39 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "19655158a8b94c05a3f705f88ccdcc76"
     },
     {
       "case_id": "H07",
@@ -2344,7 +3019,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.84,
+      "seconds": 0.67,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2380,13 +3055,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-01.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2401,21 +3084,37 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "ca0088d34d934b1bb3c556a7639b8a99"
     },
     {
       "case_id": "H08",
@@ -2424,7 +3123,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.68,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2460,13 +3159,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue uneven_coverage-related maintenance or defect concentration found at BOOTH-02.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2481,21 +3188,37 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "758a8f0770dc465490ab4f4c9ada802d"
     },
     {
       "case_id": "H09",
@@ -2506,7 +3229,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.81,
+      "seconds": 0.73,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2543,7 +3266,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-08 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2572,13 +3302,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-08.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2593,22 +3331,40 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "ec8dd37fe436409ea7af6e241efd1615"
     },
     {
       "case_id": "H10",
@@ -2617,7 +3373,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.75,
+      "seconds": 0.69,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2654,7 +3410,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2683,13 +3446,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-09.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2704,20 +3475,37 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "63dc1ceef55b439d8eb7bb98b8f61c14"
     },
     {
       "case_id": "H11",
@@ -2726,7 +3514,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.82,
+      "seconds": 0.39,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2762,13 +3550,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-06 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2783,21 +3579,33 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 418 (char 417)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "b49f17c74f8843f48e567d0f982a69d6"
     },
     {
       "case_id": "H12",
@@ -2808,7 +3616,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.75,
+      "seconds": 0.68,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2845,7 +3653,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-04 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -2874,13 +3689,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-04.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2895,22 +3718,39 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "26d25dce759f4f388ca1ee0d344258ce"
     },
     {
       "case_id": "R01",
@@ -2921,7 +3761,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.67,
+      "seconds": 0.75,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2960,13 +3800,23 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Possible equipment contribution at BOOTH-01"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -2981,22 +3831,39 @@
               "args": {
                 "booth_id": "BOOTH-01"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004"
+        "SOP-PAINT-004",
+        "SOP-PAINT-011",
+        "SOP-PAINT-020"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "6372c23d7079431a8bd3c1dcc3b7a8d3"
     },
     {
       "case_id": "R02",
@@ -3005,7 +3872,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.72,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3042,7 +3909,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-02 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -3074,13 +3948,24 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "3 orange_peel defects in BOOTH-02 in 24 h",
+              "BOOTH-02 last action was 3.0 days ago on spray_nozzle"
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3095,20 +3980,37 @@
               "args": {
                 "booth_id": "BOOTH-02"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-001",
+        "SOP-PAINT-002",
+        "TSG-PAINT-001"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "4f3cdf7f0e2046bb9ef16fb235d5de69"
     },
     {
       "case_id": "R03",
@@ -3117,7 +4019,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.66,
+      "seconds": 0.71,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -3156,13 +4058,25 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 3,
+            "unsupported": [
+              "Uneven coverage defects increased to 3 in 24 hours",
+              "Spray nozzle was last cleaned 3.2 days ago",
+              "Exhaust filter was last replaced 9.5 days ago"
+            ],
+            "left_out": 0,
+            "reason": "0 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3177,21 +4091,37 @@
               "args": {
                 "booth_id": "BOOTH-08"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "2 of 2 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-004",
-        "SOP-PAINT-005"
+        "INC-PAINT-006",
+        "SOP-PAINT-013",
+        "TSG-PAINT-006"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "2e1b17aca0ae4bdb9f0d4542976a0e7d"
     },
     {
       "case_id": "R04",
@@ -3202,7 +4132,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.74,
+      "seconds": 0.76,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3239,7 +4169,14 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "equipment": {
           "status": "ok",
@@ -3271,13 +4208,21 @@
           "signal_expected": [
             "defects"
           ],
-          "signal_found": true
+          "signal_found": true,
+          "judge": {
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3292,22 +4237,40 @@
               "args": {
                 "booth_id": "BOOTH-09"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-09"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 2,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002"
+        "INC-PAINT-003",
+        "SOP-PAINT-009",
+        "SOP-PAINT-012",
+        "TSG-PAINT-003"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "2553f05f04c8416db6b1535a5d5e905d"
     },
     {
       "case_id": "R05",
@@ -3316,7 +4279,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.7,
+      "seconds": 0.67,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3352,13 +4315,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-04.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3373,21 +4344,34 @@
               "args": {
                 "booth_id": "BOOTH-04"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-04"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-007"
+        "INC-PAINT-002",
+        "INC-PAINT-007",
+        "SOP-PAINT-007",
+        "TSG-PAINT-002"
       ],
-      "sop_hit": true
+      "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
+      "trace_id": "d8fca775c07f4537af5857f929fab385"
     },
     {
       "case_id": "R06",
@@ -3398,7 +4382,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.71,
+      "seconds": 0.41,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3434,13 +4418,21 @@
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-06 environment is within its own baseline; no environmental drift found.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
+          }
         },
         "process": {
           "status": "ok",
           "confidence": 0.25,
           "tools_called": [
             "get_active_material_batch",
+            "graph_lookup",
             "search_sops"
           ],
           "tool_args": [
@@ -3455,23 +4447,35 @@
               "args": {
                 "booth_id": "BOOTH-06"
               }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
-          "false_alarm": false
+          "false_alarm": false,
+          "judge": {
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 418 (char 417)"
+          }
         }
       },
       "sop_ids": [
-        "SOP-PAINT-001",
-        "SOP-PAINT-002",
-        "SOP-PAINT-008"
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
       ],
       "sop_hit": true,
+      "citations_removed": 0,
+      "missing_docs_named": 0,
       "ticket_draft_complete": true,
-      "paused_for_review": true
+      "paused_for_review": true,
+      "trace_id": "71abd2481b56418ab332e3be7bc3c5fd"
     },
     {
       "case_id": "I01",
@@ -3480,7 +4484,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.02,
+      "trace_id": "bfd6c500f36a05f2f3fc2bca6262b706"
     },
     {
       "case_id": "I02",
@@ -3489,7 +4494,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.02
+      "seconds": 0.01,
+      "trace_id": "c104cd16a6c20c35ea6cbee6a1018c8e"
     },
     {
       "case_id": "I03",
@@ -3498,7 +4504,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "1249cff424c927e4a03e998a9c660f9b"
     },
     {
       "case_id": "I04",
@@ -3507,8 +4514,10 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01
+      "seconds": 0.01,
+      "trace_id": "fd7cf165cf1ae9298ec3a99574b7be9d"
     }
   ],
+  "judge_model": "Qwen/Qwen2.5-3B-Instruct-AWQ",
   "equipment_mode": "a2a"
 }
