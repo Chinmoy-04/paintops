@@ -111,7 +111,7 @@ def test_stream_replays_steps_in_order_and_ends(client: TestClient, sample_event
     assert ids == list(range(1, len(ids) + 1))
 
     nodes = [e["data"]["node"] for e in live if e["event"] == "node" and e["data"]["namespace"] == ""]
-    assert nodes[:3] == ["intake", "triage", "plan_investigation"]
+    assert nodes[:4] == ["intake", "triage", "recall_memory", "plan_investigation"]
     assert nodes[-1] == "draft_ticket"
     # Specialist subgraph steps carry their namespace; tool calls arrive as custom events.
     inner = [e for e in live if e["event"] == "node" and e["data"]["namespace"]]
@@ -267,7 +267,8 @@ def test_graph_structure(client: TestClient) -> None:
     ids = {n["id"] for n in g["nodes"]}
     assert {"intake", "environment_agent", "human_review", "notify", "__start__", "__end__"} <= ids
     assert {"source": "draft_ticket", "target": "human_review", "conditional": False} in g["edges"]
-    assert set(g["specialists"]) == {"environment", "equipment", "process"}
+    assert set(g["specialists"]) == {"environment", "equipment", "history", "process"}
+    assert {"source": "synthesise", "target": "critique", "conditional": False} in g["edges"]
     assert {n["id"] for n in g["specialists"]["process"]["nodes"]} >= {"agent", "tools", "report"}
 
 

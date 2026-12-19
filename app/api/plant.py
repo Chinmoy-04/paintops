@@ -69,14 +69,18 @@ def get_tickets(
     ]
 
 
-def _counts(session: Session, column: Any) -> dict[str, int]:
-    return {str(k): int(v) for k, v in session.execute(select(column, func.count()).group_by(column)).all()}
+def _counts(session: Session, column: Any, *where: Any) -> dict[str, int]:
+    return {str(k): int(v) for k, v in session.execute(select(column, func.count()).where(*where).group_by(column)).all()}
+
+
+# Phase 10: forks (time-travel what-if runs) are not counted as plant investigations.
+NOT_FORK = Investigation.parent_investigation_id.is_(None)
 
 
 @router.get("/stats")
 def get_stats(session: Session = Depends(get_session)) -> dict[str, Any]:
     """Headline numbers for the control room."""
-    by_status = _counts(session, Investigation.status)
+    by_status = _counts(session, Investigation.status, NOT_FORK)
     return {
         "events_total": session.scalar(select(func.count()).select_from(InspectionEvent)) or 0,
         "investigations_total": sum(by_status.values()),
@@ -87,6 +91,7 @@ def get_stats(session: Session = Depends(get_session)) -> dict[str, Any]:
             for k, v in session.execute(
                 select(InspectionEvent.defect_type, func.count())
                 .join(Investigation, Investigation.event_id == InspectionEvent.event_id)
+                .where(NOT_FORK)
                 .group_by(InspectionEvent.defect_type)
             ).all()
         },
@@ -110,7 +115,7 @@ def get_booths(session: Session = Depends(get_session)) -> list[dict[str, Any]]:
         session.execute(
             select(InspectionEvent.booth_id, func.count())
             .join(Investigation, Investigation.event_id == InspectionEvent.event_id)
-            .where(Investigation.status == "awaiting_approval")
+            .where(Investigation.status == "awaiting_approval", NOT_FORK)
             .group_by(InspectionEvent.booth_id)
         ).all()
     )

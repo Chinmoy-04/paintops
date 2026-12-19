@@ -1,18 +1,25 @@
 import type {
+  AgentState,
   Booth,
+  Checkpoint,
   Decision,
   DecisionResponse,
   EventAccepted,
+  ForkEdits,
+  ForkResult,
   GraphStructure,
   InvestigationDetail,
   InvestigationSummary,
   KgEntity,
   KgEntityDetail,
+  KnownIssue,
   Observability,
   RagSearch,
   Stats,
+  SimilarCase,
   Step,
   Ticket,
+  TicketDraftEdit,
 } from "./types"
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "http://localhost:8000"
@@ -65,10 +72,21 @@ export const api = {
   // key is not in the browser: this goes to the page's own origin, where nginx (or the
   // Vite dev server) adds it and forwards to the API.
   runScenario: (name: string) => request<EventAccepted>(`/api/scenarios/${name}`, { method: "POST" }, ""),
-  decide: (id: string, decision: Decision, reviewer: string, comment: string) =>
+  decide: (id: string, decision: Decision, reviewer: string, comment: string, ticketDraft?: TicketDraftEdit) =>
     request<DecisionResponse>(`/api/investigations/${id}/decision`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ decision, reviewer, comment: comment || null }),
+      body: JSON.stringify({ decision, reviewer, comment: comment || null, ...(ticketDraft ? { ticket_draft: ticketDraft } : {}) }),
     }),
+  // Phase 10: agent memory, plan and critic; checkpoints and forks (time travel).
+  agent: (id: string) => request<AgentState>(`/api/investigations/${id}/agent`),
+  checkpoints: (id: string) => request<Checkpoint[]>(`/api/investigations/${id}/history?summary=true`),
+  fork: (id: string, checkpointId: string, edits: ForkEdits) =>
+    request<ForkResult>(`/api/investigations/${id}/fork`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkpoint_id: checkpointId, edits }),
+    }),
+  memoryCases: (q?: string) => request<(SimilarCase & { key: string; text: string })[]>(`/api/memory/cases${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+  knownIssues: (booth: string) => request<KnownIssue[]>(`/api/memory/known-issues/${encodeURIComponent(booth)}`),
 }

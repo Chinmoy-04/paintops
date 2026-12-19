@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.database.repository import get_investigation, list_investigation_steps
@@ -15,6 +16,7 @@ from app.database.session import get_session, get_session_factory
 from app.graph.builder import get_compiled_graph
 from app.services.investigation_service import investigation_detail, investigation_summaries
 from app.services.run_manager import END_KINDS, get_run_manager, step_to_dict, to_jsonable
+from app.services.time_travel import fork_investigation
 
 router = APIRouter(prefix="/api", tags=["investigations"])
 
@@ -124,8 +126,26 @@ async def stream_investigation(
         manager.unsubscribe(investigation_id, queue)
 
 
+def _value_summary(values: dict[str, Any]) -> dict[str, Any]:
+    """A few fields of a checkpoint's state: enough to pick one to fork from."""
+    event = values.get("event") or {}
+    return {
+        "severity": values.get("severity"),
+        "route": values.get("route"),
+        "recurrence_count": values.get("recurrence_count"),
+        "specialists_planned": values.get("specialists_planned"),
+        "findings": len(values.get("findings") or []),
+        "critique_round": values.get("critique_round"),
+        "model_confidence": event.get("model_confidence"),
+        "telemetry": event.get("telemetry"),
+    }
+
+
 @router.get("/investigations/{investigation_id}/history")
-async def get_history(found: tuple[str, str] = Depends(require_investigation)) -> list[dict[str, Any]]:
+async def get_history(
+    found: tuple[str, str] = Depends(require_investigation),
+    summary: bool = Query(default=False, description="Only a few fields of each checkpoint's state (Phase 10)"),
+) -> list[dict[str, Any]]:
     """The graph's checkpoints for this investigation, newest first (time-travel view)."""
     graph = get_compiled_graph()
     out: list[dict[str, Any]] = []
@@ -140,7 +160,52 @@ async def get_history(found: tuple[str, str] = Depends(require_investigation)) -
                 "next": list(snap.next),
                 "created_at": snap.created_at,
                 "interrupts": [to_jsonable(i) for t in snap.tasks for i in t.interrupts],
-                "values": to_jsonable(snap.values),
+                **(
+                    {"summary": _value_summary(snap.values)}
+                    if summary
+                    else {"values": to_jsonable(snap.values)}
+                ),
             }
         )
     return out
+
+
+@router.get("/investigations/{investigation_id}/agent")
+async def get_agent_state(found: tuple[str, str] = Depends(require_investigation)) -> dict[str, Any]:
+    """Phase 10: what the agents knew and decided: recalled memory, the plan, the critic's review."""
+    snap = await get_compiled_graph().aget_state({"configurable": {"thread_id": found[1]}})
+    values = snap.values or {}
+    return to_jsonable(
+        {
+            "memories": values.get("memories"),
+            "plan": values.get("plan"),
+            "specialists_planned": values.get("specialists_planned"),
+            "critique": values.get("critique"),
+            "critique_round": values.get("critique_round"),
+            "reviewed_findings": values.get("reviewed_findings"),
+            "route": values.get("route"),
+            "severity": values.get("severity"),
+            "event": values.get("event"),
+            "recurrence_count": values.get("recurrence_count"),
+            "fork_of": values.get("fork_of"),
+            "next": list(snap.next),
+        }
+    )
+
+
+class ForkRequest(BaseModel):
+    """Fork from a checkpoint of this investigation, with optional state edits."""
+
+    checkpoint_id: str = Field(..., min_length=1)
+    edits: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/investigations/{investigation_id}/fork", status_code=202)
+async def post_fork(investigation_id: str, payload: ForkRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
+    """Phase 10 time travel: start a what-if run from a checkpoint (202; follow its stream)."""
+    try:
+        return await fork_investigation(session, investigation_id, payload.checkpoint_id, payload.edits, get_run_manager())
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None

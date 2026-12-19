@@ -135,3 +135,38 @@ def active_material_batch(session: Session, *, booth_id: str, as_of: datetime) -
         "viscosity_demo_band_s": [low, high],
         "viscosity_in_demo_band": low <= batch.viscosity_s <= high,
     }
+
+
+# Phase 10: shift boundaries for the recurrence pattern (synthetic plant, three 8 h shifts).
+def shift_of(ts: datetime) -> str:
+    """A 06-14, B 14-22, C 22-06."""
+    return "A" if 6 <= ts.hour < 14 else "B" if 14 <= ts.hour < 22 else "C"
+
+
+def recurrence_pattern(
+    session: Session, *, booth_id: str, line: str, defect_type: str, as_of: datetime, hours: float = 48
+) -> dict[str, Any]:
+    """Where and when a defect recurred across the plant in the last `hours` before `as_of`."""
+    from sqlalchemy import select
+
+    from app.database.models import InspectionEvent
+
+    as_of = as_of.replace(tzinfo=None) if as_of.tzinfo else as_of
+    rows = session.scalars(
+        select(InspectionEvent)
+        .where(InspectionEvent.defect_type == defect_type)
+        .where(InspectionEvent.timestamp >= as_of - timedelta(hours=hours))
+        .where(InspectionEvent.timestamp <= as_of)
+    ).all()
+    by_booth = Counter(r.booth_id for r in rows)
+    lines = {r.booth_id: r.production_line for r in rows}
+    here = [r for r in rows if r.booth_id == booth_id]
+    return {
+        "defect_type": defect_type,
+        "hours": hours,
+        "total": len(rows),
+        "by_booth": dict(sorted(by_booth.items())),
+        "same_line_other_booths": {b: n for b, n in sorted(by_booth.items()) if b != booth_id and lines[b] == line},
+        "this_booth_by_shift": dict(sorted(Counter(shift_of(r.timestamp) for r in here).items())),
+        "event_shift": shift_of(as_of),
+    }

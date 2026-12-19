@@ -17,7 +17,7 @@ jobs:
         database: [sqlite, postgres]
     services:
       postgres:
-        image: postgres:17-alpine
+        image: pgvector/pgvector:pg17  # Phase 10: pgvector for the Store
         env:
           POSTGRES_USER: paintops
           POSTGRES_PASSWORD: paintops

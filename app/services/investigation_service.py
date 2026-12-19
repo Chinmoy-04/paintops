@@ -18,6 +18,7 @@ from app.database.repository import (
     get_investigation,
     get_investigation_by_event,
     get_ticket_for_investigation,
+    list_forks,
     list_investigations,
 )
 from app.graph.routing import MAX_REVISIONS
@@ -99,6 +100,11 @@ async def apply_decision(
     inv = get_investigation(session, investigation_id)
     if inv is None:
         raise LookupError(f"Investigation not found: {investigation_id}")
+    if inv.parent_investigation_id:
+        raise ValueError(
+            f"Investigation {investigation_id} is a fork (a what-if run); decide on the original "
+            f"{inv.parent_investigation_id} instead."
+        )
 
     if inv.status in {"approved", "rejected"}:
         ticket = get_ticket_for_investigation(session, investigation_id)
@@ -120,11 +126,13 @@ async def apply_decision(
             "approve or reject it."
         )
 
-    resume_payload = {
+    resume_payload: dict[str, Any] = {
         "decision": decision.decision,
         "reviewer": decision.reviewer,
         "comment": decision.comment,
     }
+    if decision.ticket_draft is not None:
+        resume_payload["ticket_draft"] = decision.ticket_draft.model_dump(exclude_none=True)
     paused_at = session.scalar(
         select(InvestigationStep.ts)
         .where(InvestigationStep.investigation_id == investigation_id, InvestigationStep.kind == "interrupt")
@@ -146,7 +154,7 @@ async def apply_decision(
     assert inv is not None
     ticket = get_ticket_for_investigation(session, investigation_id)
     message = {
-        "approved": "Approved; ticket created.",
+        "approved": "Approved as edited; ticket created." if decision.ticket_draft else "Approved; ticket created.",
         "rejected": "Rejected; no ticket created.",
         "revise": "Revision requested; a new draft is awaiting review.",
     }[decision.decision]
@@ -181,6 +189,16 @@ def investigation_detail(session: Session, investigation_id: str) -> dict[str, A
         "ticket_draft": inv.ticket_draft_json,
         "findings": inv.findings_json or [],
         "revision_count": inv.revision_count or 0,
+        # Phase 10 time travel.
+        "fork_of": inv.parent_investigation_id,
+        "forked_from_checkpoint": inv.forked_from_checkpoint,
+        "fork_edits": inv.fork_edits_json,
+        "forks": [
+            {"investigation_id": f.investigation_id, "status": f.status, "severity": f.severity,
+             "checkpoint_id": f.forked_from_checkpoint, "edits": f.fork_edits_json,
+             "created_at": f.created_at.isoformat() if f.created_at else None}
+            for f in list_forks(session, inv.investigation_id)
+        ],
         "reviewer": inv.reviewer,
         "review_comment": inv.review_comment,
         "created_at": inv.created_at.isoformat() if inv.created_at else None,

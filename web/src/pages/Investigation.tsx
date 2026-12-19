@@ -1,10 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, ExternalLinkIcon, OctagonXIcon, SearchCheckIcon } from "lucide-react"
+import { ArrowLeftIcon, ExternalLinkIcon, GitForkIcon, OctagonXIcon, SearchCheckIcon } from "lucide-react"
 import { useMemo, useState } from "react"
+import { AgentPanel } from "@/components/investigation/AgentPanel"
 import { DecisionPanel } from "@/components/investigation/DecisionPanel"
 import { FindingsPanel } from "@/components/investigation/FindingsPanel"
 import { NodePanel } from "@/components/investigation/NodePanel"
 import { Scrubber } from "@/components/investigation/Scrubber"
+import { TimeTravelPanel } from "@/components/investigation/TimeTravelPanel"
 import { FlowGraph } from "@/components/graph/FlowGraph"
 import { ErrorNote, PageHeader } from "@/components/page"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
@@ -17,7 +19,7 @@ import { deriveRun } from "@/lib/graph"
 import { useInvestigationStream, type StreamState } from "@/lib/sse"
 import { cn } from "@/lib/utils"
 
-type Panel = "node" | "findings" | "review"
+type Panel = "node" | "findings" | "agents" | "review" | "time"
 
 export function Investigation({ id }: { id: string }) {
   const qc = useQueryClient()
@@ -66,6 +68,12 @@ export function Investigation({ id }: { id: string }) {
               </a>
               <StatusBadge status={d.status} />
               <SeverityBadge severity={d.severity} />
+              {d.fork_of && (
+                <a href={`#/compare/${d.fork_of}/${id}`} className="flex items-center gap-1 text-st-wait hover:text-foreground">
+                  <GitForkIcon className="size-3.5" aria-hidden />
+                  Fork of {d.fork_of.slice(0, 8)}
+                </a>
+              )}
               {d.event && (
                 <span className="tabular">
                   {d.event.event_id}, body {d.event.body_id}, model confidence {d.event.model_confidence.toFixed(2)}, recurrence {d.recurrence_count ?? "-"}
@@ -128,9 +136,11 @@ export function Investigation({ id }: { id: string }) {
                 <TabsTrigger value="findings">
                   Findings{d?.findings.length ? <span className="tabular text-muted-foreground">{d.findings.length}</span> : null}
                 </TabsTrigger>
-                <TabsTrigger value="review" className={cn(status === "awaiting_approval" && "text-st-wait")}>
+                <TabsTrigger value="agents">Agents</TabsTrigger>
+                <TabsTrigger value="review" className={cn(status === "awaiting_approval" && !d?.fork_of && "text-st-wait")}>
                   Review
                 </TabsTrigger>
+                <TabsTrigger value="time">Time travel</TabsTrigger>
               </TabsList>
             </div>
             <TabsContent value="node" className="p-4">
@@ -138,6 +148,12 @@ export function Investigation({ id }: { id: string }) {
             </TabsContent>
             <TabsContent value="findings" className="p-4">
               {d ? <FindingsPanel detail={d} /> : <Skeleton className="h-60" />}
+            </TabsContent>
+            <TabsContent value="agents" className="p-4">
+              <AgentPanel id={id} refreshKey={`${d?.updated_at}-${stream.steps.length}`} />
+            </TabsContent>
+            <TabsContent value="time" className="p-4">
+              {d ? <TimeTravelPanel detail={d} running={stream.state === "live"} /> : <Skeleton className="h-60" />}
             </TabsContent>
             <TabsContent value="review" className="p-4">
               {d ? (

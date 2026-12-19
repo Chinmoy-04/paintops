@@ -19,11 +19,21 @@ class PaintOpsState(TypedDict, total=False):
     recent_events: list[dict[str, Any]]
     recurrence_count: int
 
+    # Phase 10: long-term memory recalled at the start (similar cases, known issues).
+    memories: dict[str, Any]
     specialists_planned: list[str]
+    # What the supervisor added on top of the fixed map, specialists it wants to run a
+    # second time (sent back once by the critic), and why.
+    plan: dict[str, Any]
     findings: Annotated[list[dict[str, Any]], operator.add]
 
     sop_results: list[dict[str, Any]]
     analysis: dict[str, Any]
+    # Phase 10: the critic's review, how many times it has run, and the findings after it
+    # (one per specialist, confidence possibly lowered).
+    critique: dict[str, Any]
+    critique_round: int
+    reviewed_findings: list[dict[str, Any]]
     severity: Literal["low", "medium", "high", "critical"]
     route: Literal["monitor", "action_required"]
 
@@ -36,5 +46,9 @@ class PaintOpsState(TypedDict, total=False):
     revision_count: int
     ticket_id: str
     notification: dict[str, Any]
+
+    # Phase 10 time travel: the investigation this run was forked from (what-if runs write
+    # no memory).
+    fork_of: str
 
     errors: list[str]

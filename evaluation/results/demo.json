@@ -1,7 +1,7 @@
 {
   "mode": "demo",
   "model": "demo_scripted",
-  "ran_at": "2026-12-19T09:05:01+00:00",
+  "ran_at": "2026-12-19T11:51:11+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
@@ -11,25 +11,30 @@
     "sop_hit_rate": 1.0,
     "citations_removed": 0,
     "missing_docs_named": 0,
-    "specialist_runs": 87,
+    "specialist_runs": 97,
     "failed_findings": 0,
     "all_tools_called_rate": 1.0,
     "no_tool_call_runs": 0,
     "signal_recall": 1.0,
     "signals_expected": 27,
     "false_alarm_rate": 0.0,
+    "false_alarm_rate_before_critic": 0.0,
+    "specialists_added": 10,
+    "second_rounds_planned": 0,
+    "critic_send_backs": 0,
+    "critic_lowered_findings": 0,
     "quiet_checks": 60,
     "findings_with_ungrounded_ids": 0,
     "ticket_draft_complete": 1.0,
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
-    "judged_findings": 87,
-    "judge_groundedness_mean": 0.909,
-    "judge_low_groundedness": 2,
-    "judge_no_facts": 25,
+    "judged_findings": 97,
+    "judge_groundedness_mean": 0.889,
+    "judge_low_groundedness": 3,
+    "judge_no_facts": 27,
     "judge_errors": 7,
-    "seconds_mean": 0.6,
-    "seconds_max": 10.34
+    "seconds_mean": 0.59,
+    "seconds_max": 8.53
   },
   "cases": [
     {
@@ -41,15 +46,22 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 10.34,
+      "seconds": 8.53,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "environment",
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -131,6 +143,38 @@
             "reason": "2 of 2 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "orange_peel",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for orange peel at BOOTH-03: 5 of 6 events at BOOTH-03 fall in shift A (hypothesis).",
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -164,6 +208,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -183,7 +228,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "823605aa6d464e61a47f7e11e21a9ba1"
+      "trace_id": "1b67af0f35aa4a44aa63e230dc11956f"
     },
     {
       "case_id": "P02",
@@ -192,7 +237,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.41,
+      "seconds": 0.45,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -200,6 +245,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -273,6 +322,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -291,7 +341,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c2d87d42d0944bb09604b6421637e6ee"
+      "trace_id": "d4edf9f0f4d64313bce6a8be4a87893c"
     },
     {
       "case_id": "P03",
@@ -300,7 +350,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.32,
+      "seconds": 0.37,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -308,6 +358,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -381,6 +435,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -398,7 +453,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "629921e13bd74ece8ade991a2a244586"
+      "trace_id": "4ddce741bb9c4d73b19f43d642815412"
     },
     {
       "case_id": "P04",
@@ -407,7 +462,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.45,
+      "seconds": 0.49,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -415,6 +470,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -489,6 +548,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -506,7 +566,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "e79298330620499797b23044ea750108"
+      "trace_id": "51e6a156c8d44de4ba8e1b1238582c1b"
     },
     {
       "case_id": "P05",
@@ -515,7 +575,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.39,
+      "seconds": 0.77,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -524,6 +584,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -593,6 +657,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-03.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 173 (char 172)"
           }
@@ -630,6 +695,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -648,7 +714,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "0d045d02f4d24abe97b4109f832545c1"
+      "trace_id": "f5fa69b931664275b0fe0e8b854e93ef"
     },
     {
       "case_id": "P06",
@@ -657,14 +723,21 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.38,
+      "seconds": 0.49,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -703,6 +776,40 @@
             "unsupported": [],
             "left_out": 0,
             "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "fisheye_craters",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for fisheye craters at BOOTH-05: 4 of 4 events at BOOTH-05 fall in shift A (hypothesis).",
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Recurrence pattern for fisheye craters at BOOTH-05: 4 of 4 events at BOOTH-05 fall in shift A"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
           }
         },
         "process": {
@@ -762,7 +869,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "40db16e5c2d84597bc99388f0c543605"
+      "trace_id": "61aff1d666ed4394973395b4e84c2b40"
     },
     {
       "case_id": "P07",
@@ -773,14 +880,21 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.4,
+      "seconds": 0.52,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -819,6 +933,40 @@
             "unsupported": [],
             "left_out": 0,
             "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "fisheye_craters",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for fisheye craters at BOOTH-05: 4 of 4 events at BOOTH-05 fall in shift A (hypothesis).",
+          "judge": {
+            "score": 0.5,
+            "claims": 2,
+            "unsupported": [
+              "Recurrence pattern for fisheye craters at BOOTH-05: 4 of 4 events at BOOTH-05 fall in shift A"
+            ],
+            "left_out": 0,
+            "reason": "1 of 2 claims supported by the tool results"
           }
         },
         "process": {
@@ -880,7 +1028,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "d2caae44d7724d96814fb97f83d997ca"
+      "trace_id": "ad27aac979674ecb87d4dc377dc566b1"
     },
     {
       "case_id": "P08",
@@ -889,7 +1037,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.4,
+      "seconds": 0.48,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -897,6 +1045,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -926,6 +1078,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-05 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "OpenAITimeoutError: Request timed out."
           }
@@ -987,7 +1140,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "60c13d30e237403794d31dd929b6db27"
+      "trace_id": "eaa60c14224b4e8196783be55047a1a3"
     },
     {
       "case_id": "P09",
@@ -996,7 +1149,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.42,
+      "seconds": 0.5,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1004,6 +1157,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -1033,6 +1190,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-05.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -1097,7 +1255,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "14b2f2cd8cf64e5e91a329373229ae3a"
+      "trace_id": "32f30f9fc05d4c0d917c03d3e863c7d5"
     },
     {
       "case_id": "P10",
@@ -1106,7 +1264,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.31,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1114,6 +1272,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -1143,6 +1305,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-04.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -1184,6 +1347,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
           }
@@ -1198,7 +1362,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "f85aef90334a4bdebc454752fe7c7eb5"
+      "trace_id": "a0fcc9b9988d42eb82cd95c5968f1545"
     },
     {
       "case_id": "P11",
@@ -1207,15 +1371,22 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.4,
+      "seconds": 0.61,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
         "environment",
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -1296,6 +1467,38 @@
             "reason": "2 of 2 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "dust_inclusion",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for dust inclusion at BOOTH-07: the same defect also recurs at BOOTH-08, BOOTH-09 on this line (shared upstream cause possible) (hypothesis).",
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -1329,6 +1532,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -1347,7 +1551,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "5a5e90f7eb374822b239fff3a77b77b1"
+      "trace_id": "cde6c16b4c1f44448dd62773cd0e8b1a"
     },
     {
       "case_id": "P12",
@@ -1358,15 +1562,22 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.39,
+      "seconds": 0.49,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "environment",
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -1447,6 +1658,38 @@
             "reason": "2 of 2 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "dust_inclusion",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for dust inclusion at BOOTH-07: the same defect also recurs at BOOTH-08, BOOTH-09 on this line (shared upstream cause possible) (hypothesis).",
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -1480,6 +1723,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -1500,7 +1744,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "fd4925a73cf3457ead3174c11892004f"
+      "trace_id": "c7b18f2533e4482984edfefe91745703"
     },
     {
       "case_id": "P13",
@@ -1509,7 +1753,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.33,
+      "seconds": 0.41,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1517,6 +1761,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -1592,6 +1840,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -1609,7 +1858,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4bf57dde193f401ea00409d5269dc9a5"
+      "trace_id": "4559aecb4c0b474babb37d54004e460d"
     },
     {
       "case_id": "P14",
@@ -1618,7 +1867,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.3,
+      "seconds": 0.34,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1627,6 +1876,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -1696,6 +1949,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-07.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -1737,6 +1991,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -1754,7 +2009,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "9f786f56a13e4557adf762375110b310"
+      "trace_id": "1d8b596023d84a0f8e237a16351be896"
     },
     {
       "case_id": "P15",
@@ -1763,7 +2018,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.43,
+      "seconds": 0.46,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1772,6 +2027,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -1885,6 +2144,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -1902,7 +2162,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "667fd3d75aa041e5ab3989db1c0b9f83"
+      "trace_id": "0a1d7d08707e436fb95b3980e52a928c"
     },
     {
       "case_id": "T01",
@@ -1911,7 +2171,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.4,
+      "seconds": 0.47,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -1920,6 +2180,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -1949,6 +2213,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-03 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -2031,6 +2296,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-03; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -2048,7 +2314,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "bc1ca54d13b445c88ddc115ee7f12712"
+      "trace_id": "936c1985a1f5412a97e7308111883fb9"
     },
     {
       "case_id": "T02",
@@ -2057,7 +2323,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.39,
+      "seconds": 0.5,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2065,6 +2331,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -2094,6 +2364,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-05.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2135,6 +2406,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-05; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
           }
@@ -2149,7 +2421,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c3e42d3989db4668a9ce11042cf6ffd3"
+      "trace_id": "54e475fa43df44f3b8bb7c046a76a46c"
     },
     {
       "case_id": "T03",
@@ -2158,7 +2430,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.5,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2167,6 +2439,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -2280,6 +2556,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-07; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2298,7 +2575,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c001a4ef637f4969957cddd029501d08"
+      "trace_id": "aab439e8c443467f9c24e643f3047601"
     },
     {
       "case_id": "H01",
@@ -2307,7 +2584,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.42,
+      "seconds": 0.36,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2316,6 +2593,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -2345,6 +2626,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-01 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 3,
@@ -2381,6 +2663,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-01.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2422,6 +2705,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -2439,7 +2723,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "9fdb2018c8bd4822bf22a21e69a057de"
+      "trace_id": "ca95b4a9f5084a89841d6d16750137d1"
     },
     {
       "case_id": "H02",
@@ -2448,7 +2732,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.49,
+      "seconds": 0.41,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2457,6 +2741,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -2486,6 +2774,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-02 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -2522,6 +2811,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-02.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2563,6 +2853,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2581,7 +2872,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "b507dcad086a4e4faa0140bb161df994"
+      "trace_id": "c3c83dda01094bdbada357df9ef92707"
     },
     {
       "case_id": "H03",
@@ -2600,6 +2891,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -2629,6 +2924,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-04.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2670,6 +2966,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -2689,7 +2986,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "c0f1e4bc6bbb45d1bbb8af79602f984a"
+      "trace_id": "6b930b5a90ca4f66b619cfafcda39de6"
     },
     {
       "case_id": "H04",
@@ -2700,7 +2997,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.37,
+      "seconds": 0.36,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -2708,6 +3005,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -2737,6 +3038,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue uneven_coverage-related maintenance or defect concentration found at BOOTH-06.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2778,6 +3080,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2797,7 +3100,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "ccf1f95363444c4fba340707e2d109b6"
+      "trace_id": "1bd849d38f59486fb2d724432c589669"
     },
     {
       "case_id": "H05",
@@ -2806,7 +3109,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.47,
+      "seconds": 0.41,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2814,6 +3117,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -2843,6 +3150,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue runs_sags-related maintenance or defect concentration found at BOOTH-08.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -2884,6 +3192,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -2902,7 +3211,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "3b042512691a411db7b55df6c75f1ef9"
+      "trace_id": "b8f5008647334e91b632a894983a1175"
     },
     {
       "case_id": "H06",
@@ -2913,7 +3222,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.42,
+      "seconds": 0.39,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2921,6 +3230,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -2950,6 +3263,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -2991,6 +3305,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3010,7 +3325,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "6697f7c4089444479685f80dcbb662bf"
+      "trace_id": "f810dfa957a34810a2ff792c6e23c31d"
     },
     {
       "case_id": "H07",
@@ -3019,7 +3334,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.29,
+      "seconds": 0.31,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3027,6 +3342,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -3056,6 +3375,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-01.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3097,6 +3417,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -3114,7 +3435,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "f335dd61508f4a66b4870b54f98a30c9"
+      "trace_id": "ba004ace0d104cbb8f84aa4afea598a5"
     },
     {
       "case_id": "H08",
@@ -3131,6 +3452,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -3160,6 +3485,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue uneven_coverage-related maintenance or defect concentration found at BOOTH-02.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3201,6 +3527,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3218,7 +3545,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "7b2ec449aaa04de0bbb017973a128aaa"
+      "trace_id": "2cb783f90b754443aa2f1dcd57fb2d5a"
     },
     {
       "case_id": "H09",
@@ -3229,7 +3556,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.43,
+      "seconds": 0.46,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -3238,6 +3565,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -3267,6 +3598,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-08 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -3303,6 +3635,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue dust_inclusion-related maintenance or defect concentration found at BOOTH-08.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3344,6 +3677,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3364,7 +3698,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "e1a8a5bfd5b3403cb1e22e9023c68800"
+      "trace_id": "cd381f5abae049f19544bb7c33f5c117"
     },
     {
       "case_id": "H10",
@@ -3373,7 +3707,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.31,
+      "seconds": 0.33,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3382,6 +3716,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -3411,6 +3749,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -3447,6 +3786,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-09.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3488,6 +3828,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -3505,7 +3846,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c9394e5bb7334a67bce13c8e4a552540"
+      "trace_id": "65406310585b454e8a0ccba2612821af"
     },
     {
       "case_id": "H11",
@@ -3514,14 +3855,21 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.37,
+      "seconds": 0.45,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
         "environment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -3551,12 +3899,45 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-06 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
             "unsupported": [],
             "left_out": 0,
             "reason": "4 of 4 claims supported by the tool results"
+          }
+        },
+        "history": {
+          "status": "ok",
+          "confidence": 0.2,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "color_mismatch",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "No cross-booth, shift or past-case pattern for color mismatch at BOOTH-06; the defect looks local to this booth.",
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
           }
         },
         "process": {
@@ -3592,6 +3973,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 418 (char 417)"
           }
@@ -3605,7 +3987,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "a7acf142f9db4cc5abab9bce5e452cc7"
+      "trace_id": "e9a0ded6198a40938a0a916e8bcbfec4"
     },
     {
       "case_id": "H12",
@@ -3616,7 +3998,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.36,
+      "seconds": 0.31,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3625,6 +4007,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -3654,6 +4040,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-04 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -3690,6 +4077,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue orange_peel-related maintenance or defect concentration found at BOOTH-04.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -3731,6 +4119,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -3750,7 +4139,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "e76786bc432f477099168a1d8d8c1993"
+      "trace_id": "71781b2923754710964d82f296f05857"
     },
     {
       "case_id": "R01",
@@ -3761,14 +4150,21 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.35,
+      "seconds": 0.44,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -3811,6 +4207,38 @@
             "reason": "1 of 2 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.2,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "runs_sags",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "No cross-booth, shift or past-case pattern for runs sags at BOOTH-01; the defect looks local to this booth.",
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -3844,6 +4272,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-01; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -3863,7 +4292,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "fd8c44e447704405be7c7b19d9d07808"
+      "trace_id": "af61a016dc5e47e79d57a9e1d39324fd"
     },
     {
       "case_id": "R02",
@@ -3872,15 +4301,22 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.4,
+      "seconds": 0.43,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
         "environment",
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -3910,6 +4346,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-02 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -3960,6 +4397,38 @@
             "reason": "1 of 3 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.6,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "orange_peel",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for orange peel at BOOTH-02: the same defect also recurs at BOOTH-03 on this line (shared upstream cause possible) (hypothesis).",
+          "judge": {
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "1 of 1 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -3993,6 +4462,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-02; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -4010,7 +4480,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "72eaecc5469643b9af2a96b90a005514"
+      "trace_id": "77bed039c555438fbb22a6bcd1b7cd93"
     },
     {
       "case_id": "R03",
@@ -4019,7 +4489,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.37,
+      "seconds": 0.34,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -4027,6 +4497,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -4104,6 +4578,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-08; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 2,
@@ -4121,7 +4596,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "9d794a3f891e4221b4ec177d6f8d73cf"
+      "trace_id": "88d19f6789574d2fb1da8a581e606c15"
     },
     {
       "case_id": "R04",
@@ -4132,15 +4607,22 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.68,
+      "seconds": 0.44,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "environment",
         "equipment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -4170,6 +4652,7 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-09 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
@@ -4217,6 +4700,41 @@
             "reason": "3 of 3 claims supported by the tool results"
           }
         },
+        "history": {
+          "status": "ok",
+          "confidence": 0.75,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "dust_inclusion",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "Recurrence pattern for dust inclusion at BOOTH-09: the same defect also recurs at BOOTH-07, BOOTH-08 on this line (shared upstream cause possible); 7 of 10 events at BOOTH-09 fall in shift A (hypothesis).",
+          "judge": {
+            "score": 0.0,
+            "claims": 2,
+            "unsupported": [
+              "Recurrence pattern for dust inclusion at BOOTH-09: the same defect also recurs at BOOTH-07, BOOTH-08 on this line (shared upstream cause possible)",
+              "7 of 10 events at BOOTH-09 fall in shift A"
+            ],
+            "left_out": 0,
+            "reason": "0 of 2 claims supported by the tool results"
+          }
+        },
         "process": {
           "status": "ok",
           "confidence": 0.25,
@@ -4250,6 +4768,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-09; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 1,
@@ -4270,7 +4789,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "8991e3397dee49e7b4e0e4ff43b4d47e"
+      "trace_id": "510fa6aeed71417bba8d5f7be89fd334"
     },
     {
       "case_id": "R05",
@@ -4279,7 +4798,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.35,
+      "seconds": 0.38,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -4287,6 +4806,10 @@
         "process"
       ],
       "plan_ok": true,
+      "specialists_added": [],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "equipment": {
           "status": "ok",
@@ -4316,6 +4839,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No overdue fisheye_craters-related maintenance or defect concentration found at BOOTH-04.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": null,
             "claims": 0,
@@ -4357,6 +4881,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-04; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
           }
@@ -4371,7 +4896,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "349c5dd78cbe495bb95e6dc5d3cfe396"
+      "trace_id": "c0e3e5f9c1384dd89debfe97fd17943e"
     },
     {
       "case_id": "R06",
@@ -4382,14 +4907,21 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.39,
+      "seconds": 0.44,
       "severity": "high",
       "severity_ok": true,
       "plan": [
         "environment",
-        "process"
+        "process",
+        "history"
       ],
       "plan_ok": true,
+      "specialists_added": [
+        "history"
+      ],
+      "second_round": [],
+      "critic_sent_back": false,
+      "critic_lowered": [],
       "specialists": {
         "environment": {
           "status": "ok",
@@ -4419,12 +4951,45 @@
           "ungrounded_ids": [],
           "hypothesis": "BOOTH-06 environment is within its own baseline; no environmental drift found.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
             "claims": 4,
             "unsupported": [],
             "left_out": 0,
             "reason": "4 of 4 claims supported by the tool results"
+          }
+        },
+        "history": {
+          "status": "ok",
+          "confidence": 0.2,
+          "tools_called": [
+            "get_recurrence_pattern",
+            "recall_similar_cases"
+          ],
+          "tool_args": [
+            {
+              "name": "get_recurrence_pattern",
+              "args": {
+                "defect_type": "color_mismatch",
+                "hours": 48
+              }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {}
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
+          "ungrounded_ids": [],
+          "hypothesis": "No cross-booth, shift or past-case pattern for color mismatch at BOOTH-06; the defect looks local to this booth.",
+          "judge": {
+            "score": null,
+            "claims": 0,
+            "unsupported": [],
+            "left_out": 1,
+            "reason": "no factual claims to check (conclusions and advice only)"
           }
         },
         "process": {
@@ -4460,6 +5025,7 @@
           "ungrounded_ids": [],
           "hypothesis": "No material batch anomaly found at BOOTH-06; follow the retrieved SOP checks.",
           "false_alarm": false,
+          "false_alarm_before_critic": false,
           "judge": {
             "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 418 (char 417)"
           }
@@ -4475,7 +5041,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "b323328e0c024ebd91405ac34c93a740"
+      "trace_id": "f3eaffbd12ed4ec2ba7c8473a0dbaa03"
     },
     {
       "case_id": "I01",
@@ -4484,7 +5050,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01,
+      "seconds": 0.02,
       "trace_id": "bfd6c500f36a05f2f3fc2bca6262b706"
     },
     {

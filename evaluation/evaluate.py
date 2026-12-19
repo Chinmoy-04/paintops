@@ -210,12 +210,21 @@ def score_case(case: dict[str, Any], event: dict[str, Any], state: dict[str, Any
     if route == "invalid" or case["expected_route"] == "invalid":
         return out
 
-    findings = {f["specialist"]: f for f in state.get("findings") or []}
+    # Phase 10: score the findings after the critic (one per specialist); the latest raw
+    # finding is kept to measure what the critic changed.
+    raw = {f["specialist"]: f for f in state.get("findings") or []}
+    findings = {f["specialist"]: f for f in state.get("reviewed_findings") or raw.values()}
     severity = state.get("severity")
     out["severity"] = severity
     out["severity_ok"] = severity in case["expected_severity"]
     out["plan"] = state.get("specialists_planned") or []
-    out["plan_ok"] = sorted(out["plan"]) == sorted(case["expected_specialists"])
+    # The supervisor may add specialists but never remove one: the expected ones must all run.
+    out["plan_ok"] = set(case["expected_specialists"]) <= set(out["plan"])
+    out["specialists_added"] = (state.get("plan") or {}).get("added") or []
+    out["second_round"] = (state.get("plan") or {}).get("second_round") or []
+    critique = state.get("critique") or {}
+    out["critic_sent_back"] = int(state.get("critique_round") or 0) > 1
+    out["critic_lowered"] = sorted(critique.get("lowered") or {})
 
     expected_signals: dict[str, list[str]] = case.get("expected_signals") or {}
     specialists: dict[str, Any] = {}
@@ -238,8 +247,12 @@ def score_case(case: dict[str, Any], event: dict[str, Any], state: dict[str, Any
             keywords = [k.lower() for k in expected_signals[name]]
             row["signal_expected"] = keywords
             row["signal_found"] = strong and any(k in text for k in keywords)
-        else:
+        elif name != "history":
+            # The history specialist (Phase 10) reports cross-booth patterns the cases do not
+            # label, so it is not scored for signals or false alarms.
             row["false_alarm"] = strong
+            before = raw.get(name, f)
+            row["false_alarm_before_critic"] = before["status"] == "ok" and before["confidence"] >= SIGNAL_CONFIDENCE
         specialists[name] = row
     out["specialists"] = specialists
 
@@ -284,6 +297,11 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "signal_recall": _rate([s["signal_found"] for s in signal_rows]),
         "signals_expected": len(signal_rows),
         "false_alarm_rate": _rate([s["false_alarm"] for s in quiet_rows]),
+        "false_alarm_rate_before_critic": _rate([s["false_alarm_before_critic"] for s in quiet_rows]),
+        "specialists_added": sum(len(r["specialists_added"]) for r in valid),
+        "second_rounds_planned": sum(bool(r["second_round"]) for r in valid),
+        "critic_send_backs": sum(r["critic_sent_back"] for r in valid),
+        "critic_lowered_findings": sum(len(r["critic_lowered"]) for r in valid),
         "quiet_checks": len(quiet_rows),
         "findings_with_ungrounded_ids": sum(bool(s["ungrounded_ids"]) for s in specs),
         "ticket_draft_complete": _rate([r["ticket_draft_complete"] for r in action]),
@@ -395,6 +413,11 @@ METRIC_LABELS = [
     ("no_tool_call_runs", "Specialist called no tool"),
     ("signal_recall", "Planted signal found"),
     ("false_alarm_rate", "False alarm (signal where none planted)"),
+    ("false_alarm_rate_before_critic", "False alarm before the critic"),
+    ("specialists_added", "Specialists added by the supervisor"),
+    ("second_rounds_planned", "Cases with a second round asked by the supervisor"),
+    ("critic_send_backs", "Cases the critic sent back"),
+    ("critic_lowered_findings", "Findings whose confidence the critic lowered"),
     ("findings_with_ungrounded_ids", "Findings naming an id no tool returned"),
     ("ticket_draft_complete", "Ticket draft complete"),
     ("paused_for_review", "Paused for human review"),

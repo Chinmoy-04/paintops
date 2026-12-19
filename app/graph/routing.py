@@ -66,14 +66,35 @@ def approval_route(state: dict[str, Any]) -> ApprovalRoute:
     return "rejected"
 
 
-def dispatch_specialists(state: dict[str, Any]) -> list[Send]:
-    """Fan out: one Send per planned specialist. They run in parallel in one step."""
+def _specialist_payload(state: dict[str, Any], critic_notes: list[str] | None = None) -> dict[str, Any]:
+    from app.memory.cases import brief_lines
+
     payload = {
         "event": state.get("event") or {},
         "investigation_id": state.get("investigation_id"),
         "recurrence_count": int(state.get("recurrence_count") or 0),
+        "memory_lines": brief_lines(state.get("memories")),
     }
+    if critic_notes:
+        payload["critic_notes"] = critic_notes
+    return payload
+
+
+def dispatch_specialists(state: dict[str, Any]) -> list[Send]:
+    """Fan out: one Send per planned specialist. They run in parallel in one step."""
+    payload = _specialist_payload(state)
     return [Send(f"{name}_agent", payload) for name in state.get("specialists_planned") or []]
+
+
+def critique_route(state: dict[str, Any]) -> list[Send] | str:
+    """After the critic: send the named specialists back for one more round, or go on.
+
+    The critic sets `send_back` only on its first pass, so this loop runs at most once.
+    """
+    send_back: dict[str, list[str]] = (state.get("critique") or {}).get("send_back") or {}
+    if not send_back:
+        return "route_decision"
+    return [Send(f"{name}_agent", _specialist_payload(state, notes)) for name, notes in sorted(send_back.items())]
 
 
 def validation_route(state: dict[str, Any]) -> Literal["valid", "invalid"]:

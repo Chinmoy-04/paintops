@@ -249,6 +249,10 @@ Branch `v3/10-agent-memory`.
 - **Time travel:** API + UI to fork an investigation from any checkpoint with edited state and compare the two runs side by side.
 - **Human edits:** the reviewer can edit the ticket draft directly at the interrupt, not just approve/reject/revise.
 - Routing and ticket creation rules stay deterministic and human-gated.
+- *Agreed 2026-12-19 (your decision in the Phase 10 chat):* the Postgres image becomes
+  `pgvector/pgvector:pg17` in Compose and CI (Postgres 17 + pgvector), because the
+  `PostgresStore`'s semantic search needs pgvector. An existing `pgdata` volume must be
+  recreated once.
 
 ### Phase 11 — Vision defect model  *(lab L11; lesson 11)*
 Branch `v3/11-vision`.

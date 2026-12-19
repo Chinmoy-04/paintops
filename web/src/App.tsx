@@ -3,6 +3,7 @@ import { ActivityIcon, FactoryIcon, InboxIcon, NetworkIcon, SearchCheckIcon, Tic
 import { api } from "@/lib/api"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
+import { Compare } from "@/pages/Compare"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Investigation } from "@/pages/Investigation"
 import { KnowledgeGraph } from "@/pages/KnowledgeGraph"
@@ -39,7 +40,7 @@ function Sidebar({ route }: { route: Route }) {
     retry: 0,
   })
   const waiting = stats.data?.awaiting_approval ?? 0
-  const current = route.name === "investigation" ? "review" : route.name
+  const current = route.name === "investigation" || route.name === "compare" ? "review" : route.name
   return (
     <aside className="flex shrink-0 flex-col gap-4 border-b border-sidebar-border bg-sidebar px-3 py-3 md:sticky md:top-0 md:h-dvh md:w-56 md:border-r md:border-b-0 md:py-5">
       <a href="#/" className="flex items-center gap-2 px-2">
@@ -95,6 +96,7 @@ export function App() {
         {route.name === "observability" && <Observability />}
         {route.name === "retrieval" && <Retrieval key={route.investigation ?? ""} investigation={route.investigation} />}
         {route.name === "graph" && <KnowledgeGraph entity={route.entity} />}
+        {route.name === "compare" && <Compare key={`${route.left}/${route.right}`} left={route.left} right={route.right} />}
       </main>
     </div>
   )

@@ -15,7 +15,9 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig, RunnableLambda
 from langgraph.errors import GraphBubbleUp
+from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
+from pydantic import ValidationError
 
 from app.database.repository import (
     add_audit_event,
@@ -24,8 +26,9 @@ from app.database.repository import (
     update_investigation,
 )
 from app.database.session import get_session_factory
+from app.graph import critic, supervisor
 from app.graph.routing import MAX_REVISIONS, decide_route
-from app.graph.specialists import plan_for, specialist_graph
+from app.graph.specialists import specialist_graph
 from app.graph.specialists.base import SpecialistInput
 from app.graph.state import PaintOpsState
 from app.rag.citations import check_citations
@@ -33,6 +36,8 @@ from app.schemas.analysis import AnalysisResult
 from app.schemas.event import DEFECT_TYPES, InspectionEventCreate, event_timestamp
 from app.schemas.finding import Finding
 from app.services.analysis_service import demo_cause_hypothesis, demo_severity
+from app.memory.cases import latest_findings, recall, remember_outcome
+from app.schemas.ticket import TicketDraft
 from app.services.llm import provider_name
 from app.services.ticket_service import build_ticket_draft, persist_approved_ticket
 from app.tools.quality_history import get_recent_booth_defects
@@ -133,21 +138,38 @@ def triage(state: PaintOpsState) -> dict[str, Any]:
     return {"recent_events": recent, "recurrence_count": count}
 
 
+def recall_memory(state: PaintOpsState, store: BaseStore) -> dict[str, Any]:
+    """Phase 10: recall similar past cases and this booth's known issues (long-term memory)."""
+    memories = recall(store, dict(state))
+    _record(
+        state.get("investigation_id"),
+        "recall_memory",
+        "memory_recalled",
+        {
+            "similar_cases": [(c["investigation_id"], c["score"]) for c in memories["similar_cases"]],
+            "known_issues": [i.get("defect_type") for i in memories["known_issues"]],
+        },
+    )
+    return {"memories": memories}
+
+
 def plan_investigation(state: PaintOpsState) -> dict[str, Any]:
     """Supervisor: decide which specialists investigate this defect.
 
-    The plan is a fixed defect -> specialists map (app/graph/specialists). The fan
-    out itself happens on the outgoing edge (routing.dispatch_specialists).
+    The base plan is the fixed defect -> specialists map (app/graph/specialists). Phase 10:
+    rules, and with a real model the model, may ADD specialists or ask for a second round
+    (app/graph/supervisor.py); nothing is removed. The fan out happens on the outgoing
+    edge (routing.dispatch_specialists).
     """
     defect = str((state.get("event") or {}).get("defect_type"))
-    planned = plan_for(defect)
+    result = supervisor.plan(dict(state))
     _record(
         state.get("investigation_id"),
         "plan_investigation",
         "investigation_planned",
-        {"defect_type": defect, "specialists": planned},
+        {"defect_type": defect, "specialists": result["planned"], **result["plan"]},
     )
-    return {"specialists_planned": planned}
+    return {"specialists_planned": result["planned"], "plan": result["plan"]}
 
 
 # ---------------------------------------------------------------------------
@@ -229,13 +251,13 @@ def _text_of(finding: dict[str, Any]) -> str:
     return " ".join([finding.get("hypothesis") or "", *(finding.get("evidence") or [])])
 
 
-def synthesise(state: PaintOpsState) -> dict[str, Any]:
-    """Merge the specialists' findings into one analysis with a deterministic severity."""
+def build_analysis(state: PaintOpsState, findings: list[dict[str, Any]]) -> AnalysisResult:
+    """Merge findings (one per specialist) into one analysis with a deterministic severity."""
     event = state.get("event") or {}
     defect = str(event.get("defect_type"))
     confidence = float(event.get("model_confidence") or 0)
     recurrence = int(state.get("recurrence_count") or 0)
-    findings = sorted(state.get("findings") or [], key=lambda f: f["specialist"])
+    findings = sorted(findings, key=lambda f: f["specialist"])
     ok = [f for f in findings if f["status"] == "ok"]
     failed = [f for f in findings if f["status"] == "failed"]
 
@@ -299,7 +321,17 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
             f"strongest specialist confidence {strongest}"
         ),
     )
+    return analysis
 
+
+def synthesise(state: PaintOpsState) -> dict[str, Any]:
+    """Merge the latest finding of each specialist into one analysis.
+
+    A critic send-back (Phase 10) appends newer findings; only the latest per specialist
+    counts.
+    """
+    findings = latest_findings(state.get("findings") or [])
+    analysis = build_analysis(state, findings)
     _record(
         state.get("investigation_id"),
         "synthesise",
@@ -307,8 +339,8 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
         {
             "severity": analysis.severity,
             "analysis_provider": analysis.analysis_provider,
-            "findings_ok": len(ok),
-            "findings_failed": len(failed),
+            "findings_ok": sum(f["status"] == "ok" for f in findings),
+            "findings_failed": sum(f["status"] == "failed" for f in findings),
         },
         severity=analysis.severity,
         suspected_cause=analysis.suspected_cause,
@@ -317,7 +349,55 @@ def synthesise(state: PaintOpsState) -> dict[str, Any]:
         analysis_provider=analysis.analysis_provider,
         findings_json=findings,
     )
-    return {"analysis": analysis.model_dump(), "severity": analysis.severity, "sop_results": sop_refs}
+    return {"analysis": analysis.model_dump(), "severity": analysis.severity, "sop_results": analysis.sop_references}
+
+
+def critique(state: PaintOpsState) -> dict[str, Any]:
+    """Phase 10 critic: challenge the analysis; lower confidence or send back once (app/graph/critic.py)."""
+    verdict = critic.review(dict(state))
+    reviewed = verdict.pop("reviewed_findings")
+    previous = state.get("critique") or {}
+    ceiling = previous.get("severity_before") or state.get("severity")
+    analysis = build_analysis(state, reviewed)
+    severity = critic.cap_severity(analysis.severity, ceiling)
+    lines = [f"Critic ({i['kind'].replace('_', ' ')}, {i['specialist']}): {i['detail']}" for i in verdict["issues"]]
+    if verdict["send_back"]:
+        lines.append("Critic: sent back for one more round: " + ", ".join(sorted(verdict["send_back"])))
+    elif previous.get("send_back"):
+        # Second pass: synthesise rebuilt the analysis, so say again what the first pass did.
+        lines.insert(0, "Critic: sent back for one more round (done): " + ", ".join(sorted(previous["send_back"])))
+    uncertainty = analysis.uncertainty
+    if any(i["kind"] == "missing_check" for i in verdict["issues"]) and not verdict["send_back"]:
+        uncertainty += " The critic found checks still missing."
+    analysis = analysis.model_copy(
+        update={
+            "severity": severity,
+            "evidence": [*analysis.evidence, *lines],
+            "uncertainty": uncertainty,
+            "rationale": analysis.rationale + (f"; capped at {ceiling} by the critic" if severity != analysis.severity else ""),
+        }
+    )
+    verdict["severity_before"] = ceiling
+    verdict["severity_after"] = severity
+    _record(
+        state.get("investigation_id"),
+        "critique",
+        "analysis_critiqued",
+        {k: v for k, v in verdict.items()},
+        severity=severity,
+        suspected_cause=analysis.suspected_cause,
+        evidence_json=analysis.evidence,
+        sop_references_json=analysis.sop_references,
+        findings_json=reviewed,
+    )
+    return {
+        "critique": verdict,
+        "critique_round": verdict["pass"],
+        "reviewed_findings": reviewed,
+        "analysis": analysis.model_dump(),
+        "severity": severity,
+        "sop_results": analysis.sop_references,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -434,7 +514,28 @@ def human_review(state: PaintOpsState) -> dict[str, Any]:
     reviewer = decision.get("reviewer", "unknown")
     comment = decision.get("comment") or ""
     status = decision.get("decision", "rejected")
-    base = {"approval_decision": decision, "reviewer": reviewer, "review_comment": comment}
+    base: dict[str, Any] = {"approval_decision": decision, "reviewer": reviewer, "review_comment": comment}
+
+    # Phase 10: the reviewer may edit the draft and approve it as edited.
+    edits = decision.get("ticket_draft") or {}
+    if status == "approved" and edits:
+        current = state.get("ticket_draft") or {}
+        try:
+            edited = TicketDraft.model_validate({**current, **edits}).model_dump()
+        except ValidationError as exc:
+            edited = None
+            _record(state.get("investigation_id"), "human_review", "draft_edit_invalid", {"error": str(exc)[:500]})
+        if edited is not None:
+            changed = sorted(k for k in edited if edited[k] != current.get(k))
+            _record(
+                state.get("investigation_id"),
+                "human_review",
+                "draft_edited",
+                {"reviewer": reviewer, "fields": changed},
+                ticket_draft_json=edited,
+                proposed_action=edited["title"],
+            )
+            base["ticket_draft"] = edited
 
     if status == "revise":
         if not can_revise:
@@ -514,7 +615,14 @@ def record_rejection(state: PaintOpsState) -> dict[str, Any]:
     return {}
 
 
-def notify(state: PaintOpsState) -> dict[str, Any]:
+def _remember(state: PaintOpsState, store: BaseStore | None, node: str) -> None:
+    """Phase 10: write the outcome to long-term memory (forks do not write)."""
+    case = remember_outcome(store, dict(state))
+    if case is not None:
+        _record(state.get("investigation_id"), node, "memory_written", {"outcome": case["outcome"], "booth_id": case["booth_id"]})
+
+
+def notify(state: PaintOpsState, store: BaseStore) -> dict[str, Any]:
     """Queue a notification about the outcome. Delivery is n8n's job (Phase 6)."""
     investigation_id = str(state.get("investigation_id"))
     event = state.get("event") or {}
@@ -540,11 +648,12 @@ def notify(state: PaintOpsState) -> dict[str, Any]:
         session.commit()
     finally:
         session.close()
+    _remember(state, store, "notify")
     return {"notification": {"kind": kind, **payload}}
 
 
-def record_observation(state: PaintOpsState) -> dict[str, Any]:
-    """Mark investigation as monitored (no ticket)."""
+def record_observation(state: PaintOpsState, store: BaseStore) -> dict[str, Any]:
+    """Mark investigation as monitored (no ticket); remember the outcome."""
     _record(
         state.get("investigation_id"),
         "record_observation",
@@ -552,6 +661,7 @@ def record_observation(state: PaintOpsState) -> dict[str, Any]:
         {"route": "monitor"},
         status="monitored",
     )
+    _remember(state, store, "record_observation")
     return {}
 
 
