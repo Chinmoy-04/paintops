@@ -21,9 +21,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 6 | n8n workflows | ✅ merged | [#17](https://github.com/Chinmoy-04/paintops/pull/17) |
 | 7 | v2 milestone: evaluation, docs, demo | ✅ merged | [#18](https://github.com/Chinmoy-04/paintops/pull/18) · tag `v2.0` |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ merged | [#19](https://github.com/Chinmoy-04/paintops/pull/19) |
-| 8 | Observability and continuous evaluation | ✅ PR open | branch `v3/08-observability` |
-| 9 | Advanced RAG and a knowledge graph | ⏭ next | — |
-| 10–15 | See `MASTER_PLAN.md` | not started | — |
+| 8 | Observability and continuous evaluation | ✅ merged | [#20](https://github.com/Chinmoy-04/paintops/pull/20) |
+| 9 | Advanced RAG and a knowledge graph | ✅ PR open | branch `v3/09-advanced-rag` |
+| 10 | Agent memory, self-critique, dynamic planning | ⏭ next | — |
+| 11–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -639,7 +640,7 @@ Decisions (within the plan, no new libraries or services):
 
 ## Phase 8 — Observability and continuous evaluation ✅
 
-Branch `v3/08-observability` · lab [`L8`](learn/labs/08-observability-basics/README.md)
+PR: [#20](https://github.com/Chinmoy-04/paintops/pull/20) · branch `v3/08-observability` · lab [`L8`](learn/labs/08-observability-basics/README.md)
 (local only) · lesson [`learn/08-observability.md`](learn/08-observability.md) (local only)
 
 Built:
@@ -718,6 +719,103 @@ Decisions (within the plan):
   is tolerated, the prompt asks for 1 to 3.
 - Alerting is not in the Phase 8 plan, so the n8n error-workflow gap stays open (below).
 
+## Phase 9 — Advanced RAG and a knowledge graph ✅
+
+Branch `v3/09-advanced-rag` · lab `learn/labs/09-rag-basics/` · lesson
+`learn/09-advanced-rag.md` (both local only)
+
+Built:
+- Lab L9: chunking, embeddings, cosine top-k, BM25 by hand, rank fusion and a
+  cross-encoder on six bicycle workshop notes. No PaintOps code.
+- **Corpus** (`data/sops/`): 41 synthetic documents: 25 procedures (SOP-PAINT-001…025), 8
+  troubleshooting guides (TSG) and 8 past incident reports (INC), each with front matter
+  (`defects`, `booth_types`; incidents also `booths`, `batches`, `materials`).
+- **Retrieval pipeline** (`app/rag/`): `corpus.py` (front matter; each `##` section is a
+  parent; child chunks of at most 200 characters), `bm25.py` (BM25 written out, stop words,
+  plural folding, ids split and kept whole), `index.py` (LlamaIndex + Chroma, metadata
+  flags per chunk, embedding model loaded once), `query.py` (rewrite from the event's
+  defect words and telemetry hints), `rerank.py` (`cross-encoder/ms-marco-MiniLM-L6-v2`,
+  loaded once), `pipeline.py` (`RetrievalConfig` with a switch per technique; filter → BM25
+  + vectors → reciprocal rank fusion → rerank the top 12 → one result per document → the
+  chunk as `quote`, its parent section as `text`; a trace of every stage).
+  `search_sops` keeps its signature.
+- **Citation check** (`citations.py`): `synthesise` keeps a cited document only if it
+  exists, contains its quote and addresses the event's defect; one per document. Removals,
+  and document ids named in findings that do not exist, are stored as `citation_flags` on
+  the analysis and listed in the evidence.
+- **Knowledge graph** (`graph.py`, tables `kg_entities` / `kg_relations`, rebuilt at the end
+  of every seed): booths, lines, equipment, batches, materials, defects, documents.
+  `graph_lookup` walks up to 3 hops to the linked documents (defect matches first, at most
+  6) and retrieves each one's passage for the event's defect (GraphRAG).
+- **Process specialist:** its `search_sops` tool is event-aware (`search_sops_for_event`:
+  the event's defect, booth type and telemetry decide what is searched) and it has a new
+  `graph_lookup` tool.
+- **API** (`app/api/rag.py`): `GET /api/rag/search` (the whole trace, with the citation
+  check's verdicts), `GET /api/kg/entities`, `GET /api/kg/entities/{id}` (neighbourhood and
+  linked documents).
+- **UI:** *Retrieval* (`web/src/pages/Retrieval.tsx`): query, defect and booth; rewritten
+  query, BM25, vectors, fused, reranked and cited columns; one toggle per technique; each
+  investigation links to its own search. *Knowledge graph* (`KnowledgeGraph.tsx`): entity
+  search by kind, the neighbourhood at 1 or 2 hops, click a node to move to it, linked
+  documents with their paths.
+- **Evaluation:** `evaluation/retrieval.py` + `retrieval_cases.json` (21 questions, 12
+  agent-style queries, 8 multi-hop cases) write `evaluation/RETRIEVAL.md` and
+  `results/retrieval/ablation.json`. `evaluate.py` reports citations removed and missing
+  documents named.
+- **Compose:** `init` caches both models; the API runs with `HF_HUB_OFFLINE=1`.
+
+Measured (`evaluation/RETRIEVAL.md`, re-run in the finishing chat with the same numbers):
+
+| | Recall@5 | MRR | MRR, agent queries | Context recall |
+|---|---|---|---|---|
+| Vectors on the raw query (Phases 1–8) | 60% | 0.61 | 0.08 | 65% |
+| Full pipeline | 92% | 0.95 | 1.00 | 90% |
+
+Multi-hop (8 cases): `graph_lookup` recall 100% (precision 94%), plain retrieval 62.5%.
+Graph evaluation (40 cases, `evaluation/RESULTS.md`, all three runs with the judge,
+2026-12-19):
+- **Demo, local and A2A:** 100% on every rate, identical in both modes (judge 0.91, no
+  citation removed, no missing document named); only the seconds differ (0.6 vs 1.3 s per
+  case).
+- **LLM (Qwen2.5-3B-AWQ):** expected SOP retrieved **86%** (Phase 7: 47%; the expected
+  labels were relabelled for the grown corpus, so this is not an exact like-for-like
+  comparison), all tools called 94% (was 87%), specialists that called no tool 5 (was 11 of
+  36 process runs), route and plan 100%, no failed findings, no tickets without approval,
+  0 citations removed, 0 missing documents named, 0 ungrounded ids. Worse than the Phase 8
+  run: severity in band 86% (was 94%), planted signal found 85% (was 93%), judge
+  groundedness 0.57 (was 0.65; 27 findings below 0.5). False alarm still 100%. 8.0 s per
+  case. Phase 7 saw a few points between two runs of the same code; these drops are
+  larger and were not investigated here (known gap).
+
+Tests: 145 passing (131 before; `tests/test_rag.py` rewritten). `npm run lint` and
+`npm run build` clean. Checked in the browser on the rebuilt Docker stack: the retrieval
+inspector (BOOTH-05, every technique on and then only vectors), the graph explorer
+(BOOTH-05 at 1 and 2 hops, clicking a batch node re-centres on it, linked documents with
+paths), no console errors. The API logs no Hugging Face Hub request at start.
+
+Decisions (within the plan, no new libraries or services):
+- BM25 is written by hand (no new library). The cross-encoder comes from
+  `sentence-transformers`, already a dependency.
+- Query rewriting is deterministic (defect words + telemetry hints), not a model call.
+  Booth words were taken out of the rewrite: the booth type is a filter, and as words they
+  made the reranker pick weak "Applicable station" passages (checked again: clearcoat +
+  orange peel quotes SOP-PAINT-002's "Clearcoat booths (`BOOTH-03`…" line).
+- Defect guides and incidents are tagged `booth_types: all`; only 5 coat-specific process
+  documents keep a coat tag. A narrow tag made the booth filter drop relevant documents.
+- Child chunks are 200 characters so parent expansion adds context (context recall 80% →
+  90%).
+- The expected SOP labels in `evaluation/test_cases.json` were relabelled for the grown
+  corpus.
+- Knowledge-graph relations: `on_line`, `has`, `used_in`, `of_material`, `addressed_by`,
+  `involved`, `showed`. Graph walks stop at documents and do not pass through defect
+  nodes (otherwise BOOTH-05 links to 10 documents instead of 4: every SOP for a defect a
+  linked incident showed). Past incidents are evidence and citations, not signals: they do
+  not change a finding's confidence.
+- Root cause of the old "API contacts the Hugging Face Hub" gap: LlamaIndex cached the
+  embedding model in `~/.cache/llama_index`, outside the Docker volume. It now uses the
+  Hugging Face cache.
+- n8n error-email throttling: you assigned it to Phase 14 (recorded in `MASTER_PLAN.md`).
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -733,18 +831,19 @@ Decisions (within the plan):
 | ~~`notify` only queues after approve/reject; "approval needed" notifications are not sent~~ | done in Phase 6 |
 | ~~`evaluation/evaluate.py` still scores the old demo rules, not the graph~~ | done in Phase 7 |
 | ~~`/health` stays 200 while Postgres is down (it does not check the database)~~ | done in Phase 8 |
-| The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it (a warning, not an error) | Phase 9 (RAG) |
+| ~~The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it~~ | done in Phase 9 (HF cache, `HF_HUB_OFFLINE=1`) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
 | With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth | Phase 7/8 (evaluation), Phase 10 (self-critique), Phase 12 (fine-tuning) |
 | The real model sometimes calls no tools; the finding then says `Not checked: …` but still gives a hypothesis | Phase 10 (dynamic planning / self-critique) |
 | ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
 | Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100% in the Phase 7 evaluation), often a cause its own tools did not show; `synthesise` reads that as a signal and can lift low severity to medium. The prompt asks for "how well the tool results support it", the code reads "how strong the signal is" | Phase 10 (self-critique), Phase 12 (fine-tuning) |
-| Real model: the process agent searches SOPs with generic words ("synthetic paint inspection"), never the defect, and skipped its tools in 11 of 36 runs; the expected SOP comes back in 47% of cases | Phase 9 (advanced RAG), Phase 10 (dynamic planning) |
+| ~~Real model: the process agent searches SOPs with generic words, never the defect; the expected SOP comes back in 47% of cases~~ The search is now rewritten from the event: 86% in Phase 9. Specialists still skip their tools sometimes (5 runs) | Phase 9 done (retrieval); Phase 10 (dynamic planning) for skipped tools |
+| Real model, Phase 9 llm run vs Phase 8: severity in band 94% → 86%, planted signal 93% → 85%, judge groundedness 0.65 → 0.57. Not investigated: could be run-to-run variance, longer SOP passages (parent sections) in the prompt, or the new `graph_lookup` tool | Phase 10 (measure again with the critic; compare runs) |
 | The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss. The Phase 8 judge scores groundedness, not the signal, so this check is unchanged | Later evaluation work |
 | ~~The grounding check covers identifiers only, not numbers~~ | done in Phase 8 (the LLM judge checks numbers, including computed ones) |
 | Every demo scenario event is timed at the same moment of the seeded window, so earlier runs count as recurrences: after a few runs even `booth08_minor` goes to review. Demo from a fresh volume (`docker compose down -v`) | Later phase if scenarios need to repeat |
-| `retrieve_sops` builds the embedding model on every call (the "Loading weights" lines): about 10 s per call, the slowest node in the Phase 8 node-latency metrics | Phase 9 (RAG) |
-| The SOP list on a ticket can repeat a doc id (two chunks of the same SOP) | Phase 9 (RAG) |
+| ~~`retrieve_sops` builds the embedding model on every call (about 10 s per call)~~ | done in Phase 9 (both models loaded once: first search 6.3 s, then 0.11 s in the API container) |
+| ~~The SOP list on a ticket can repeat a doc id (two chunks of the same SOP)~~ | done in Phase 9 (one result per document, and the citation check keeps one per document) |
 | The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is | Remove when a later phase touches it |
 | Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
@@ -753,7 +852,7 @@ Decisions (within the plan):
 | Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
 | The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
 | A notification marked `failed` (three SMTP failures) is never retried; there is no requeue route | Later phase if needed |
-| The error workflow emails once per failed run: a long API outage sends one email every 30 s. Was assigned to Phase 8, but the Phase 8 plan has no alerting | Open: ask the user |
+| The error workflow emails once per failed run: a long API outage sends one email every 30 s | Phase 14 (your decision, 2026-12-19) |
 | Mailpit keeps mail in memory: a restart empties the inbox (the outbox rows stay `sent`) | Keep as is (demo inbox) |
 | The n8n editor's changes are replaced at the next start (`start.sh` re-imports `n8n/`); the simulator goes back to off | Keep as is (files are the source of truth) |
 | Escalation age is measured from the investigation's creation, not from its latest draft | Later phase if revisions get their own timing |
@@ -768,6 +867,8 @@ Decisions (within the plan):
 | The equipment agent's own logs are plain text, not the API's JSON lines | Later phase that touches the agent |
 | The LLM judge relies on the 3B model splitting a finding into one-fact claims; it often merges a true and an invented part, and the whole claim is then rejected | Phase 12 (fine-tuning) or a larger judge model |
 | The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
+| The full search can return fewer than `SOP_TOP_K` (3) documents: the reranker reads the top 12 chunks, and they can come from only two documents (orange peel on a basecoat booth gives 2) | Later retrieval work if a shorter list matters |
+| `init` itself still asks the Hub when it checks the cached models ("unauthenticated requests" warning); the API does not | Keep as is (`init` is where the models are fetched) |
 | With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode | Phase 10 (dynamic planning) |
 
 ## Decisions and deviations
@@ -816,37 +917,47 @@ Decisions (within the plan):
 - Phase 7: no plan deviations. Details chosen in the phase (graph state rather than the API, SQLite per case, the demo column as a wiring check, no score gate yet) are in the Phase 7 entry.
 - Phase 7A: no plan deviations. Details chosen in the phase (JSON text parts for the tool log, the sync/async node, the in-process stack for tests and the evaluation) are in the Phase 7A entry.
 - Phase 8: no plan deviations. Details chosen in the phase (Langfuse v4 sharing the PaintOps Postgres, the judge's computed claims, Prometheus on port 9190) are in the Phase 8 entry. The n8n alerting gap was assigned to Phase 8 in this log but is not in its plan; left open for you to decide.
+- Phase 9: no plan deviations. Details chosen in the phase (hand-written BM25, deterministic rewrite without booth words, `all` tags, 200-character chunks, relabelled SOP expectations, graph walk rules) are in the Phase 9 entry.
+- 2026-12-19, Phase 9 chat: **n8n error-email throttling assigned to Phase 14** (your decision); added to its scope in `MASTER_PLAN.md`.
 - No other deviations so far.
 
-## Next phase: start here — Phase 9, advanced RAG and a knowledge graph
+## Next phase: start here — Phase 10, agent memory, self-critique, dynamic planning
 
-- **Before starting:** check that `main` contains Phase 8 (the `v3/08-observability` PR)
-  and that its CI passed, then confirm the Phase 9 scope in one short message.
-- **Branch:** `v3/09-advanced-rag` from an up-to-date `main`.
-- **Lab first:** L9 (`docs/learn/labs/09-…/`), as named in `MASTER_PLAN.md`.
-- **Scope:** `MASTER_PLAN.md`, Phase 9: hybrid search (BM25 + vectors, rank fusion), a
-  cross-encoder reranker, query rewriting, metadata filters, parent-document expansion
-  (`search_sops` keeps its signature); the citation check; the corpus grown to ~40 SOPs;
-  the knowledge graph in Postgres with a `graph_lookup` tool; recall@k, MRR and citation
-  accuracy in the evaluation suite; a retrieval inspector and a graph explorer in the UI.
-- **Phase 8 things Phase 9 touches:**
-  - `retrieve_sops` reloads the embedding model on every call (about 10 s, the slowest
-    node in Grafana's *Node latency p95*). Load it once.
-  - Every retrieval step is traced in Langfuse and timed in `/metrics`
-    (`paintops_node_duration_seconds`): use them to compare before and after.
-  - The evaluation suite (`evaluation/evaluate.py`) is where the retrieval metrics go; with
-    the Langfuse keys set its scores are attached to each case's trace (`push_scores`).
-  - The LLM judge (`evaluation/judge.py`) checks findings, not tickets; the citation check
-    is new code in Phase 9.
-- **Open question for you:** the n8n error workflow sends one email per failed run (was
-  assigned to Phase 8 "alerting", which the plan does not have). Decide where it goes.
-- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start
-  `Docker Desktop.exe` if `docker info` fails); add `/d/Docker/DockerDesktop/resources/bin`
-  to Git Bash's PATH. Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus
-  :9190. Real model: `docker compose --profile gpu up -d vllm`, wait for
-  `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d
-  api equipment-agent`. `docker compose stop vllm` afterwards (about 5.7 GB of GPU memory).
-- **Evaluation with the judge:** set `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`, start
-  vLLM, then `python evaluation/evaluate.py --mode demo --judge` and `--mode llm --judge`.
+- **Before starting:** check that `main` contains Phase 9 (the `v3/09-advanced-rag` PR)
+  and that its CI passed, then confirm the Phase 10 scope in one short message.
+- **Branch:** `v3/10-agent-memory` from an up-to-date `main`.
+- **Lab first:** L10 (`docs/learn/labs/10-…/`): short-term (checkpoint) vs long-term
+  (store) memory in a toy chatbot.
+- **Scope:** `MASTER_PLAN.md`, Phase 10: LangGraph `Store` (Postgres) with past
+  investigations, reviewer decisions, revision notes and per-booth known issues, recalled
+  by semantic search; `notify` writes a memory; a critic node between `synthesise` and
+  `route_decision` (one send-back, can lower confidence, never raise severity); the
+  supervisor may add specialists or a round, never remove one; a `history_agent`; time
+  travel (fork from a checkpoint, compare runs); the reviewer edits the ticket draft at the
+  interrupt.
+- **Phase 9 things Phase 10 touches:**
+  - Semantic recall can reuse the embedding model already loaded once
+    (`app/rag/index.py::embed_model`); don't load a second copy.
+  - The critic can read `citation_flags` on the analysis (removed citations, ids a finding
+    invented) and the process finding's `graph_lookup` result (linked past incidents are
+    evidence, not signals).
+  - Open real-model gaps the critic and dynamic planning are meant to address: false alarm
+    100% (every specialist reports a cause), the process agent skipping its tools, the
+    remote agent calling a tool twice. Measure with `evaluate.py --mode llm --judge`.
+  - The retrieval inspector (`#/retrieval/<investigation id>`) shows what the process agent
+    searched for a run.
+- **Running the stack:** Docker Desktop is
+  at `D:\Docker\DockerDesktop` (start `Docker Desktop.exe` if `docker info` fails; add
+  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH). Demo mode is the default.
+  Langfuse :3000, Grafana :3001, Prometheus :9190. Real model: `docker compose --profile
+  gpu up -d vllm`, wait for `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker
+  compose --profile gpu up -d api equipment-agent`; `docker compose stop vllm` afterwards
+  (about 5.7 GB of GPU memory). If the laptop sleeps, Docker Desktop stops: a long
+  evaluation then stalls on Langfuse exports and dies; restart Docker and run it again.
+- **Evaluation:** set `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev` /
+  `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, start vLLM, then `python evaluation/evaluate.py
+  --mode demo --judge` and `--mode llm --judge`. `EQUIPMENT_MODE=a2a … --mode demo` writes
+  `results/demo.json` too: rename it to `demo-a2a.json`. Retrieval: `python
+  evaluation/retrieval.py` (about 45 s, no vLLM).
 - **Venv:** `pip install -e ".[dev]"` and `pip install -r agents/equipment_maf/requirements.txt`.
-- **After Phase 9:** Phase 10 (agent memory, self-critique, dynamic planning).
+- **After Phase 10:** Phase 11 (vision defect model).

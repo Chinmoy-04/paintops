@@ -280,6 +280,9 @@ Branch `v3/14-cicd-deploy`.
 - **Free deployment:** the public demo runs **without a GPU**: scripted demo model by default, CPU vision model, and optionally a free-tier hosted LLM through the same OpenAI-compatible client.
 - **Host choice is made at the start of this phase**, after checking current free-tier terms (they change): the leading candidate is one always-free cloud VM running the Compose stack or k3s with the Helm chart; the alternative is free container hosting for API + UI with a free managed Postgres. I will present the verified options and you pick; you create the accounts.
 - HTTPS, a public read-only demo mode with a reset job, rate limiting, and a secrets checklist.
+- *Added 2026-12-19 (your decision in the Phase 9 chat):* the n8n error workflow is
+  throttled, so a long outage sends one email per workflow per interval instead of one per
+  failed run.
 
 ### Phase 15 — Capstone
 Branch `v3/15-capstone`.

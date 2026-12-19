@@ -49,11 +49,25 @@ Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`
 
 `intake` → `triage` → `plan_investigation` → specialists in parallel → `synthesise` → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
 
-- **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOPs and checks the active material batch. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
+- **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOP library, checks the active material batch, and looks the booth up in the knowledge graph for linked past incidents. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
 - **The equipment specialist can run elsewhere** (Phase 7A): `agents/equipment_maf/` is the same specialist built on Microsoft Agent Framework and served over the A2A protocol. With `EQUIPMENT_MODE=a2a` (the Compose default) the graph sends the event to it, gets back its tool log (which tools, which arguments, what PaintOps' read-only API returned), validates it, and writes the finding itself with the same rules as the local specialist. The remote agent's own words never become the finding. If it is down, slow (30 s limit) or answers nonsense, the finding is `failed` and the run goes on. `EQUIPMENT_MODE=local` puts it back in the API process; demo results are identical either way.
 - **The model** chooses the tool calls and writes each finding as JSON, validated with one repair attempt. In `DEMO_MODE` a scripted model plays back fixed tool calls and deterministic rules write the finding.
 - **Routing is deterministic Python** (`app/graph/routing.py`): action required when the same defect recurs at least `RECURRENCE_ACTION_THRESHOLD` times in the window, or severity is high/critical. Severity comes from the camera's confidence and recurrence; a finding can raise it from low to medium, never higher, so the model cannot push an event into a ticket.
 - **A person approves every ticket**: `human_review` is a LangGraph `interrupt()`; the run is checkpointed and resumes when the reviewer decides.
+
+## Retrieval and the knowledge graph
+
+`app/rag/` holds the retrieval pipeline behind `search_sops` (Phase 9). The library in `data/sops/` has 41 synthetic documents: 25 procedures (SOP), 8 troubleshooting guides (TSG) and 8 past incident reports (INC), each with front matter naming the defects and booth types it covers.
+
+- **Query rewriting** from the event: the defect's words and telemetry hints (high humidity, low airflow, cold booth) go in front of the agent's own query, which with the real model is often generic.
+- **Metadata filters**: only documents that address the event's defect and fit the booth's coat.
+- **Hybrid search**: BM25 (`bm25.py`, written out by hand: it catches ids like `BOOTH-07` that embeddings miss) and vectors (LlamaIndex + Chroma), combined by reciprocal rank fusion.
+- **Reranking** of the top 12 chunks with a cross-encoder (`cross-encoder/ms-marco-MiniLM-L6-v2`).
+- **One result per document**, and each 200-character match expanded to its whole section (parent-document expansion).
+- **Citation check** (`citations.py`): `synthesise` keeps a cited document only if it exists, contains the quoted passage and addresses the defect; removals and ids a finding names that do not exist are flagged on the analysis and listed in the evidence.
+- **Knowledge graph** (`graph.py`, tables `kg_entities` / `kg_relations`, rebuilt at every seed): booths, lines, equipment, batches, materials, defects and documents, joined by `on_line`, `has`, `used_in`, `of_material`, `addressed_by`, `involved` and `showed`. The process agent's `graph_lookup` tool walks up to 3 hops to the documents linked to an entity (BOOTH-05 → its batch → material BC-SILVER-455 → a craters incident on another booth with the same material) and retrieves each one's passage for the event's defect. Past incidents are evidence and citations; they do not change a finding's confidence.
+
+Both models are loaded once per process and cached by `init`; the API runs with `HF_HUB_OFFLINE=1`. Every stage can be switched off (`RetrievalConfig`), which is how the evaluation measures each technique and how the UI's retrieval inspector shows them. API: `GET /api/rag/search`, `GET /api/kg/entities`, `GET /api/kg/entities/{id}`.
 
 ## Control room UI
 
@@ -62,6 +76,8 @@ Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`
 - **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the four named scenarios. In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
 - **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject.
 - **Review inbox**, **Tickets**, and **Workflows** (the LangGraph graph as the API describes it).
+- **Retrieval**: one SOP search stage by stage (rewritten query, BM25, vectors, fused, reranked, cited with the citation check's verdict), with a switch per technique; each investigation links to its own search.
+- **Knowledge graph**: search the entities, draw one's neighbourhood at 1 or 2 hops, click a node to move to it, and see the documents `graph_lookup` links to it with their paths.
 
 3D model credits: [`CREDITS.md`](CREDITS.md).
 
@@ -142,6 +158,8 @@ Each mode writes `evaluation/results/<mode>.json` (summary and every case) and r
 
 **LLM judge** (`--judge`, [`evaluation/judge.py`](evaluation/judge.py)): code can check that a finding names only ids a tool returned, but not that "the nozzle was cleaned 12 days ago" is what the tool said. The judge model splits each finding into claims and copies, for each, 1 to 3 short pieces of the tool results that support it. Code then checks every claim: each quote must be found in the tool results (all its numbers, and most of its words), the quotes must share a word with the claim, and every number in the claim must be in the tool results or follow from the quoted numbers by a difference, sum, ratio or percent change ("humidity up 20.16%" is 70.32 - 50.16; code does the arithmetic, not the model; the same key's value in another tool result also counts). Conclusions ("no anomaly found") and advice are left out: no tool result states them. The score is the share of claims accepted. Asked for a plain 0-1 score instead, the local 3B model gave 1.0 to a finding that invented a robot-arm fault.
 
+**Retrieval evaluation** ([`evaluation/retrieval.py`](evaluation/retrieval.py), cases in `retrieval_cases.json`) writes [`evaluation/RETRIEVAL.md`](evaluation/RETRIEVAL.md): recall@3/5, MRR, citation accuracy and context recall with one technique added per row, and `graph_lookup` against plain retrieval on multi-hop questions. Vectors on the raw query (Phases 1-8) gave MRR 0.61 and recall@5 60%; the full pipeline gives 0.95 and 92%. On agent-style queries MRR went from 0.08 to 1.00. On 8 multi-hop cases `graph_lookup` finds 100% of the linked incidents, plain retrieval 62.5%. `evaluate.py` also reports citations removed by the check and missing document ids named in findings. With the real model the expected SOP now comes back in 86% of the graph evaluation's cases (47% in Phase 7).
+
 With the Langfuse keys set, every case is traced (environment `evaluation`, one session per run) and its checks and judge scores are attached to its trace as Langfuse scores.
 
 Read the LLM column, not the demo one: in demo mode the tool calls are scripted and the findings come from the same rules the labels were checked against, so it mainly proves the graph's wiring. Limitations: synthetic data and labels, the defect type comes from the event (no vision model), the signal check matches keywords, and scores do not imply production readiness.
@@ -190,7 +208,7 @@ docker compose up --build
 | `api` | FastAPI + LangGraph | http://localhost:8000/docs |
 | `equipment-agent` | The equipment specialist on Microsoft Agent Framework, over A2A; reads plant data only through the API | inside the network only |
 | `postgres` | Business data **and** LangGraph checkpoints | inside the network only |
-| `init` | One-shot: creates tables, seeds the synthetic plant, builds the SOP index | exits when done |
+| `init` | One-shot: creates tables, seeds the synthetic plant and the knowledge graph, builds the SOP index and caches the embedding and reranker models | exits when done |
 | `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
 | `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
 | `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false` | http://localhost:8001 |
@@ -265,7 +283,7 @@ Reset local demo DBs (destructive):
 
 ## What comes next
 
-The plan continues with advanced RAG, agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
+The plan continues with agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
 
 ## Spec
 
