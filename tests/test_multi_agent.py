@@ -105,7 +105,12 @@ def test_dispatch_specialists_sends_one_task_per_planned_specialist() -> None:
     )
     assert all(isinstance(s, Send) for s in sends)
     assert [s.node for s in sends] == ["equipment_agent", "process_agent"]
-    assert sends[0].arg == {"event": {"event_id": "E1"}, "investigation_id": "I1", "recurrence_count": 2}
+    assert sends[0].arg == {
+        "event": {"event_id": "E1"},
+        "investigation_id": "I1",
+        "recurrence_count": 2,
+        "memory_lines": [],
+    }
 
 
 @pytest.mark.parametrize(
@@ -154,12 +159,16 @@ def test_specialists_find_the_planted_booth_03_pattern(sample_event_payload: dic
     assert any(e.startswith("[process] Past incident INC-PAINT-001") for e in values["analysis"]["evidence"])
     # Seeded history gives 5 orange-peel events in the window -> action required.
     assert values["route"] == "action_required"
+    # Phase 10: the recurrence makes the supervisor add the history specialist.
+    assert values["plan"]["base"] == ["environment", "equipment", "process"]
+    assert values["plan"]["added"] == ["history"]
+    assert by_name["history"]["status"] == "ok"
 
     session = get_session_factory()()
     try:
         inv = get_investigation(session, inv_id)
         assert inv.status == "awaiting_approval"
-        assert {f["specialist"] for f in inv.findings_json} == {"environment", "equipment", "process"}
+        assert {f["specialist"] for f in inv.findings_json} == {"environment", "equipment", "history", "process"}
     finally:
         session.close()
 

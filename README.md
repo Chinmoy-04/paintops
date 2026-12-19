@@ -22,38 +22,46 @@ flowchart TD
     API --> IN["intake: validate"]
     IN -->|"invalid"| RI["record_invalid"]
     IN -->|"valid"| TR["triage: SQL recurrence count"]
-    TR --> PL["plan_investigation"]
+    TR --> RM["recall_memory: similar past cases (Store)"]
+    RM --> PL["plan_investigation: fixed map, may add"]
     PL -->|"Send, in parallel"| ENV["environment agent"]
     PL -->|"Send"| EQ["equipment agent (local, or over A2A on Microsoft Agent Framework)"]
     PL -->|"Send"| PR["process agent"]
+    PL -->|"Send, if added"| HI["history agent"]
     ENV --> SY["synthesise: findings + deterministic severity"]
     EQ --> SY
     PR --> SY
-    SY --> RD{"route_decision: Python policy"}
+    HI --> SY
+    SY --> CR["critique"]
+    CR -.->|"send back once"| PL
+    CR --> RD{"route_decision: Python policy"}
     RD -->|"monitor"| RO["record_observation"]
     RD -->|"action_required"| DT["draft_ticket"]
     DT --> HR["human_review: interrupt"]
     HR -->|"revise"| DT
     HR -->|"approved"| CT["create_ticket"]
     HR -->|"rejected"| RJ["record_rejection"]
-    CT --> NO["notify: notification_outbox"]
+    CT --> NO["notify: notification_outbox + memory"]
     RJ --> NO
     NO -.-> N8N["n8n: emails to Mailpit"]
 ```
 
 Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`](docs/architecture.mmd).
 
-**Postgres** holds the business data and the LangGraph checkpoints (SQLite files are used when you run the API from a venv without Postgres). A run is an asyncio task inside the API; every step is stored in `investigation_steps` and streamed to the UI over SSE.
+**Postgres** (with pgvector) holds the business data, the LangGraph checkpoints and the long-term memory Store (SQLite files are used when you run the API from a venv without Postgres). A run is an asyncio task inside the API; every step is stored in `investigation_steps` and streamed to the UI over SSE.
 
 ## LangGraph workflow
 
-`intake` → `triage` → `plan_investigation` → specialists in parallel → `synthesise` → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
+`intake` → `triage` → `recall_memory` → `plan_investigation` → specialists in parallel → `synthesise` → `critique` (may send specialists back once) → `route_decision` → (`record_observation` | `draft_ticket` → `human_review` → `create_ticket` | `record_rejection` | back to `draft_ticket` on *revise*, at most twice) → `notify`.
 
 - **Specialists** (`app/graph/specialists/`) are subgraphs with their own agent → tools loop. Which ones run is a fixed map per defect type. *Environment* compares the booth's last hour of telemetry with its own baseline; *equipment* reads maintenance history and the booth's defect mix; *process* searches the SOP library, checks the active material batch, and looks the booth up in the knowledge graph for linked past incidents. Each returns a `Finding` (hypothesis, confidence, evidence, tool calls); a failed specialist returns an honest `failed` finding instead of sinking the run.
 - **The equipment specialist can run elsewhere** (Phase 7A): `agents/equipment_maf/` is the same specialist built on Microsoft Agent Framework and served over the A2A protocol. With `EQUIPMENT_MODE=a2a` (the Compose default) the graph sends the event to it, gets back its tool log (which tools, which arguments, what PaintOps' read-only API returned), validates it, and writes the finding itself with the same rules as the local specialist. The remote agent's own words never become the finding. If it is down, slow (30 s limit) or answers nonsense, the finding is `failed` and the run goes on. `EQUIPMENT_MODE=local` puts it back in the API process; demo results are identical either way.
 - **The model** chooses the tool calls and writes each finding as JSON, validated with one repair attempt. In `DEMO_MODE` a scripted model plays back fixed tool calls and deterministic rules write the finding.
 - **Routing is deterministic Python** (`app/graph/routing.py`): action required when the same defect recurs at least `RECURRENCE_ACTION_THRESHOLD` times in the window, or severity is high/critical. Severity comes from the camera's confidence and recurrence; a finding can raise it from low to medium, never higher, so the model cannot push an event into a ticket.
-- **A person approves every ticket**: `human_review` is a LangGraph `interrupt()`; the run is checkpointed and resumes when the reviewer decides.
+- **A person approves every ticket**: `human_review` is a LangGraph `interrupt()`; the run is checkpointed and resumes when the reviewer decides. The reviewer can edit the draft (title, description, priority) and approve it as edited.
+- **Long-term memory** (Phase 10, `app/memory/`): a LangGraph Store (`AsyncPostgresStore` with pgvector) keeps one item per finished investigation (outcome, reviewer comment, revision notes) and per-booth known issues. `recall_memory` finds similar past cases by meaning and passes them to the specialists; the new *history* specialist searches them with a tool and counts the defect across booths of the line and shifts.
+- **Dynamic supervisor and critic**: `plan_investigation` keeps the fixed map and may add specialists or a second round (rules, plus the model with a real LLM), never remove one. `critique` sends failed or tool-skipping specialists back once, and lowers the confidence of claims the tool results do not support; it never raises severity.
+- **Time travel**: `POST /api/investigations/{id}/fork` starts a what-if run from any checkpoint with edited state (event fields, recurrence, planned specialists). A fork is its own investigation, cannot be approved, writes no memory, and the UI compares it with the original side by side.
 
 ## Retrieval and the knowledge graph
 
@@ -74,7 +82,7 @@ Both models are loaded once per process and cached by `init`; the API runs with 
 `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui, React Flow, React Three Fiber):
 
 - **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the four named scenarios. In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
-- **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject.
+- **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject (with an editable draft). *Agents* shows the recalled memory, the plan (what the supervisor added and why) and the critic's review; *Time travel* forks the run from a checkpoint with edits and opens a side-by-side comparison.
 - **Review inbox**, **Tickets**, and **Workflows** (the LangGraph graph as the API describes it).
 - **Retrieval**: one SOP search stage by stage (rewritten query, BM25, vectors, fused, reranked, cited with the citation check's verdict), with a switch per technique; each investigation links to its own search.
 - **Knowledge graph**: search the entities, draw one's neighbourhood at 1 or 2 hops, click a node to move to it, and see the documents `graph_lookup` links to it with their paths.
@@ -283,7 +291,7 @@ Reset local demo DBs (destructive):
 
 ## What comes next
 
-The plan continues with agent memory and self-critique, a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
+The plan continues with a vision defect model, fine-tuning, Kubernetes, and a free public deployment.
 
 ## Spec
 

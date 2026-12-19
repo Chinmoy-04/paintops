@@ -69,7 +69,8 @@ x-langfuse-env: &langfuse-env
 
 services:
   postgres:
-    image: postgres:17-alpine
+    # Phase 10: Postgres 17 with the pgvector extension (semantic search in the LangGraph Store).
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-paintops}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-paintops}

@@ -64,6 +64,10 @@ class SpecialistInput(TypedDict, total=False):
     event: dict[str, Any]
     investigation_id: str
     recurrence_count: int
+    # Phase 10: lines from long-term memory (similar past cases, the booth's known issues),
+    # and, on a send-back round, what the critic asked this specialist to do.
+    memory_lines: list[str]
+    critic_notes: list[str]
 
 
 class SpecialistState(SpecialistInput, total=False):
@@ -145,12 +149,21 @@ def draft_finding(messages: list[AnyMessage]) -> FindingDraft:
     raise AssertionError("unreachable")
 
 
-def _brief(event: dict[str, Any], recurrence_count: int) -> str:
-    return (
+def _brief(
+    event: dict[str, Any], recurrence_count: int, memory_lines: list[str] | None = None, critic_notes: list[str] | None = None
+) -> str:
+    text = (
         "Investigate this SYNTHETIC paint inspection event. Use your tools, then stop.\n"
         f"Event: {json.dumps(event, default=str)}\n"
         f"Same-booth, same-defect events in the recurrence window: {recurrence_count}"
     )
+    if memory_lines:
+        text += "\nFrom past investigations (context, not proof; check with your tools):\n" + "\n".join(
+            f"- {line}" for line in memory_lines
+        )
+    if critic_notes:
+        text += "\nA reviewer of your earlier answer asked you to:\n" + "\n".join(f"- {note}" for note in critic_notes)
+    return text
 
 
 def build_specialist_graph(spec: SpecialistSpec):
@@ -163,7 +176,14 @@ def build_specialist_graph(spec: SpecialistSpec):
         if not history:
             new = [
                 SystemMessage(content=spec.system_prompt),
-                HumanMessage(content=_brief(event, int(state.get("recurrence_count") or 0))),
+                HumanMessage(
+                    content=_brief(
+                        event,
+                        int(state.get("recurrence_count") or 0),
+                        state.get("memory_lines"),
+                        state.get("critic_notes"),
+                    )
+                ),
             ]
         model = get_chat_model(demo_script=spec.demo_script(event)).bind_tools(spec.make_tools(event))
         response = model.invoke(history + new)

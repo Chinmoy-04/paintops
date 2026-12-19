@@ -52,6 +52,9 @@ export type Finding = {
   sop_references?: { doc_id: string; title: string; chunk_id?: string }[]
   tool_calls?: ToolCallRecord[]
   error?: string
+  /** Phase 10: set when the critic lowered the confidence. */
+  critic_note?: string | null
+  confidence_before_critic?: number | null
 }
 
 export type TicketDraft = {
@@ -78,6 +81,11 @@ export type InvestigationDetail = {
   ticket_draft: TicketDraft | null
   findings: Finding[]
   revision_count: number
+  /** Phase 10 time travel. */
+  fork_of: string | null
+  forked_from_checkpoint: string | null
+  fork_edits: ForkEdits | null
+  forks: ForkSummary[]
   reviewer: string | null
   review_comment: string | null
   created_at: string | null
@@ -266,3 +274,102 @@ export type KgEntityDetail = {
   entities: KgEntity[]
   edges: { source: string; relation: string; target: string }[]
 }
+
+// --- Phase 10: memory, supervisor, critic, time travel -------------------------------
+
+export type SimilarCase = {
+  investigation_id: string
+  score: number
+  booth_id: string
+  defect_type: string
+  outcome: "approved" | "rejected" | "monitored" | (string & {})
+  severity: string | null
+  suspected_cause: string | null
+  review_comment: string | null
+  revision_notes: string[]
+  ticket_id: string | null
+}
+
+export type KnownIssue = {
+  booth_id: string
+  defect_type: string
+  approved: number
+  rejected: number
+  monitored: number
+  last_outcome: string
+  last_cause: string | null
+  last_ticket_id: string | null
+  cases: string[]
+  text: string
+  updated_at: string
+}
+
+export type CriticIssue = { specialist: string; kind: "missing_check" | "unsupported_claim" | "model_note" | (string & {}); detail: string }
+
+export type AgentState = {
+  memories: { similar_cases: SimilarCase[]; known_issues: KnownIssue[] } | null
+  plan: {
+    base: string[]
+    added: string[]
+    second_round: string[]
+    reasons: string[]
+    source: string
+    error: string | null
+  } | null
+  specialists_planned: string[] | null
+  critique: {
+    pass: number
+    issues: CriticIssue[]
+    send_back: Record<string, string[]>
+    lowered: Record<string, number>
+    model_error: string | null
+    severity_before: string | null
+    severity_after: string | null
+  } | null
+  critique_round: number | null
+  reviewed_findings: Finding[] | null
+  route: string | null
+  severity: string | null
+  event: InvestigationDetail["event"]
+  recurrence_count: number | null
+  fork_of: string | null
+  next: string[]
+}
+
+export type Checkpoint = {
+  checkpoint_id: string
+  parent_checkpoint_id: string | null
+  step: number | null
+  source: string | null
+  next: string[]
+  created_at: string
+  summary: {
+    severity: string | null
+    route: string | null
+    recurrence_count: number | null
+    specialists_planned: string[] | null
+    findings: number
+    critique_round: number | null
+    model_confidence: number | null
+    telemetry: Record<string, number> | null
+  }
+}
+
+export type ForkEdits = {
+  event?: { defect_type?: string; model_confidence?: number; telemetry?: Record<string, number> }
+  recurrence_count?: number
+  specialists_planned?: string[]
+}
+
+export type ForkSummary = {
+  investigation_id: string
+  status: InvestigationStatus
+  severity: string | null
+  checkpoint_id: string | null
+  edits: ForkEdits | null
+  created_at: string | null
+}
+
+export type ForkResult = { investigation_id: string; fork_of: string; checkpoint_id: string; as_node: string; next: string[] }
+
+export type TicketDraftEdit = { title?: string; description?: string; priority?: string; ticket_type?: string }

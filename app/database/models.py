@@ -38,16 +38,16 @@ class InspectionEvent(Base):
     source: Mapped[str] = mapped_column(String(64), default="synthetic_cv_inspection")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
 
-    investigation: Mapped[Investigation | None] = relationship(
-        back_populates="event", uselist=False
-    )
+    # Phase 10: an event can have forks (time travel) besides its investigation.
+    investigations: Mapped[list[Investigation]] = relationship(back_populates="event")
 
 
 class Investigation(Base):
     """Investigation record linked to one inspection event."""
 
     __tablename__ = "investigations"
-    __table_args__ = (UniqueConstraint("event_id", name="uq_investigation_event_id"),)
+    # Phase 10: event_id is no longer unique: a fork shares its original's event. Only one
+    # investigation per event has parent_investigation_id NULL (enforced in accept_event).
 
     investigation_id: Mapped[str] = mapped_column(
         String(36), primary_key=True, default=new_uuid
@@ -71,12 +71,18 @@ class Investigation(Base):
     review_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     findings_json: Mapped[list[Any] | None] = mapped_column(JSON, nullable=True)
     revision_count: Mapped[int] = mapped_column(Integer, default=0)
+    # Phase 10 time travel: set on a fork (a what-if run started from a checkpoint).
+    parent_investigation_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("investigations.investigation_id"), nullable=True, index=True
+    )
+    forked_from_checkpoint: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    fork_edits_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=_utc_now, onupdate=_utc_now
     )
 
-    event: Mapped[InspectionEvent] = relationship(back_populates="investigation")
+    event: Mapped[InspectionEvent] = relationship(back_populates="investigations")
     ticket: Mapped[ActionTicket | None] = relationship(
         back_populates="investigation", uselist=False
     )

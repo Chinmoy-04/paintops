@@ -22,9 +22,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 7 | v2 milestone: evaluation, docs, demo | ✅ merged | [#18](https://github.com/Chinmoy-04/paintops/pull/18) · tag `v2.0` |
 | 7A | Equipment specialist on Microsoft Agent Framework, over A2A (added 2026-12-08) | ✅ merged | [#19](https://github.com/Chinmoy-04/paintops/pull/19) |
 | 8 | Observability and continuous evaluation | ✅ merged | [#20](https://github.com/Chinmoy-04/paintops/pull/20) |
-| 9 | Advanced RAG and a knowledge graph | ✅ PR open | branch `v3/09-advanced-rag` |
-| 10 | Agent memory, self-critique, dynamic planning | ⏭ next | — |
-| 11–15 | See `MASTER_PLAN.md` | not started | — |
+| 9 | Advanced RAG and a knowledge graph | ✅ merged | [#21](https://github.com/Chinmoy-04/paintops/pull/21) |
+| 10 | Agent memory, self-critique, dynamic planning | ✅ PR open | branch `v3/10-agent-memory` |
+| 11 | Vision defect model | ⏭ next | — |
+| 12–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -816,6 +817,127 @@ Decisions (within the plan, no new libraries or services):
   Hugging Face cache.
 - n8n error-email throttling: you assigned it to Phase 14 (recorded in `MASTER_PLAN.md`).
 
+## Phase 10 — Agent memory, self-critique, dynamic planning ✅
+
+Branch `v3/10-agent-memory` · lab `learn/labs/10-agent-memory-basics/` · lesson
+`learn/10-agent-memory.md` (both local only)
+
+Built:
+- Lab L10: a rule-based toy chatbot (no LLM) with an `InMemorySaver` (one thread) and an
+  `InMemoryStore` with an embedding index (every thread, per user), then a fork from an
+  old checkpoint. No PaintOps code.
+- **Long-term memory** (`app/memory/`): `store.py` opens an `AsyncPostgresStore` (Postgres
+  + pgvector, same database) or an `InMemoryStore` (SQLite runs, tests); both embed the
+  item's `text` with the Phase 9 embedding model (`embed_model`, no second copy).
+  `cases.py`: one *case* per finished investigation (`("paintops", "cases")`: event,
+  cause, severity, route, outcome, reviewer, comment, revision notes, ticket) and one
+  *known issue* per booth and defect (`("paintops", "known_issues", booth)`, read by key).
+  `notify` and `record_observation` write them; forks write nothing.
+- **Graph** (`app/graph/builder.py`): `recall_memory` (after `triage`) and `critique`
+  (between `synthesise` and `route_decision`); the critic's send-back is a conditional
+  edge with one `Send` per specialist. The graph is compiled with the store.
+- **Dynamic supervisor** (`app/graph/supervisor.py`): the fixed map plus rules (add
+  `history` at recurrence ≥ 2 or when memory has related cases; a second round of the
+  non-process specialists when the reviewer rejected or revised the last case of this
+  defect at this booth) plus, with a real model, the model's `{"add", "second_round",
+  "reason"}` (validated; unknown names dropped; a failure leaves the rules' plan).
+  Nothing is removed. The plan and its reasons are stored in the state and the audit log.
+- **History specialist** (`app/graph/specialists/history.py`, same `SpecialistSpec`
+  pattern): `get_recurrence_pattern` (the defect per booth, other booths of the line, and
+  per shift A/B/C at this booth; `plant_context.recurrence_pattern`) and
+  `recall_similar_cases` (the store, through `get_store()` inside the subgraph). Not in
+  the fixed map; the supervisor adds it.
+- **Critic** (`app/graph/critic.py`, `nodes.critique`): sends a failed or tool-skipping
+  specialist back once (with notes that go into its brief); lowers a finding to the
+  rule-based reading (`assess()`) of its own tool results when its confidence is more
+  than 0.15 above it and that reading found no signal; caps at 0.4 a finding that names a
+  document that does not exist; with a real model, lists the model critic's flags and caps
+  a flagged finding only when the rule-based reading agrees. The severity after the critic
+  is capped at the severity before its first pass. After a send-back, `latest_findings`
+  keeps the newer finding unless it is worse (failed, or no tool where the earlier one
+  called tools).
+- **Time travel** (`app/services/time_travel.py`): `POST /api/investigations/{id}/fork`
+  copies a checkpoint's state plus edits (event fields, `recurrence_count`,
+  `specialists_planned`) into a new thread with `aupdate_state(..., as_node=<parent's
+  next node>)` and runs it as a new investigation (`parent_investigation_id`,
+  `forked_from_checkpoint`, `fork_edits_json`). A fork cannot be approved (409), writes no
+  memory, and is not counted in lists, stats, booths or metrics. `GET .../history?summary=true`
+  is the light checkpoint list; `GET .../agent` returns memory, plan and critique.
+- **Human edits:** `DecisionRequest.ticket_draft` (title, description, priority, ticket
+  type), only with `approved` (422 otherwise). `human_review` validates the merged draft,
+  records `draft_edited` (or `draft_edit_invalid` and keeps the draft), and the ticket is
+  created from the edited draft.
+- **Memory API:** `GET /api/memory/cases?q=` and `GET /api/memory/known-issues/{booth}`.
+- **UI:** Investigation page tabs *Agents* (recalled cases and known issues, the plan with
+  what was added and why, the critic's issues, send-back and lowered confidences) and
+  *Time travel* (pick a checkpoint, edit defect type / model confidence / humidity /
+  recurrence, fork); a *Compare* page (`#/compare/<original>/<fork>`) with the differing
+  rows marked; the review panel edits the draft ("Approve as edited"); findings show the
+  critic's note; the graph shows *Recall memory*, *History* and *Critic*.
+- **Evaluation:** scores the findings after the critic; new rows: false alarm before the
+  critic, specialists added, second rounds planned, send-backs, findings lowered. The plan
+  is correct when every expected specialist ran (the supervisor may add). The history
+  specialist is not scored for signals or false alarms (the cases do not label
+  cross-booth patterns).
+- **Compose and CI:** `pgvector/pgvector:pg17` instead of `postgres:17-alpine`.
+
+Measured (`evaluation/RESULTS.md`, 40 cases, all with the judge, 2026-12-19):
+- **Demo, local and A2A:** 100% on every rate, identical in both modes (judge 0.89; the
+  history findings are judged too), no send-back (the scripted specialists call all their
+  tools), history added in 10 cases; 0.6 vs 0.9 s per case.
+- **LLM (Qwen2.5-3B-AWQ), after the fixes below:**
+
+| | Phase 9 | Phase 10, first run | Phase 10, final |
+|---|---|---|---|
+| False alarm (signal where none planted) | 100% | 6% | **0%** (98% before the critic) |
+| Planted signal found | 85% | 48% | **85%** |
+| Severity in band | 86% | 94% | **94%** |
+| Expected SOP retrieved | 86% | 67% | **86%** |
+| All tools called / runs with no tool | 94% / 5 | 79% / 26 | **90% / 12** (5 process, 7 history) |
+| Judge groundedness (mean) | 0.574 | 0.576 | **0.588** |
+| Seconds per case (mean / max) | 8.0 / 24 | 19.6 / 190 | **20.0 / 191** |
+
+  Route and plan 100%, no failed findings, no ticket without approval, 0 citations
+  removed. The supervisor added 39 specialists (history 36, environment 3) and asked for a
+  second round in 16 cases; the critic sent back 34 of 36 cases and lowered 86 findings.
+  The cost is time: about 2.5 times longer per case (the extra specialist, the send-back
+  round, two more model calls).
+- **What the first run showed, and the fixes:** the 3B model critic flagged real findings
+  too, and its 0.4 cap removed 8 of the planted signals; a send-back round could replace a
+  good finding (with tool calls) with one that called no tool; a finding with no tool call
+  skipped the support check. Fixed: the model critic's flag lowers only when the
+  rule-based reading agrees (`model_note` otherwise), a worse second-round finding does
+  not replace the first, and a finding with no tool call is checked against the reading
+  of no results.
+
+Tests: 162 passing, 1 skipped on SQLite (the pgvector test, which passes against
+Postgres). New: `tests/test_memory.py` (memory written and recalled, monitored outcome,
+second round and send-back, failed specialist sent back once, unsupported claim lowered,
+no-tool finding lowered, model flag alone does not lower, worse second round kept out,
+severity cap, supervisor adds never removes, forks write no memory, draft edit and invalid
+edit, pgvector search) and `tests/test_time_travel.py` (fork before the plan with an
+edited event, fork at the review cannot be approved, bad fork requests, decision with draft
+edits, memory endpoints). `npm run lint` and `npm run build` clean. Checked in the browser on
+the rebuilt Docker stack (A2A mode, Postgres + pgvector): a rejected BOOTH-03 case recalled
+by the next run (similarity 0.72) with its reviewer comment; history added; second round and
+critic send-back (Critic ×2 on the graph); a fork from "before Plan" with `color_mismatch`
+compared side by side (equipment did not run, history found no pattern); the draft edited and
+approved as edited (ticket with the new title); no console errors.
+
+Decisions:
+- pgvector image (your decision, recorded in `MASTER_PLAN.md`); the old `pgdata` volume
+  was deleted once (your approval).
+- The critic is a node with rule checks plus one model call, not a `SpecialistSpec`
+  agent: it needs no tools, and its rule checks reuse each specialist's `assess()`.
+- Monitored outcomes also write a memory (from `record_observation`): they are past
+  investigations too, and known issues count them.
+- The severity cap applies across the send-back round as well (new evidence cannot
+  escalate either), the conservative reading of "never raise severity".
+- A fork is a new investigation that shares the event (the unique constraint on
+  `investigations.event_id` is gone; the original is the one with no parent). Forks are
+  what-if runs: no decision, no memory, not counted.
+- Fork edits are limited to the event, the recurrence count and the planned specialists.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -823,7 +945,7 @@ Decisions (within the plan, no new libraries or services):
 | ~~`DecisionRequest` and the API don't accept `revise` yet~~ | done in Phase 2 |
 | ~~The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401~~ | done in Phase 6 |
 | Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
-| `/history` returns full state at every checkpoint (about 48 KB for one run); the Phase 3 UI does not use it | Trim if a later phase reads it |
+| ~~`/history` returns full state at every checkpoint (about 48 KB for one run)~~ `?summary=true` gives a light list | done in Phase 10 (the full list stays for tools) |
 | ~~The web UI is not in Compose~~ | done in Phase 4 |
 | No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL`. Compose now starts on a fresh Postgres; still no migrations tool, so a schema change needs `docker compose down -v` | Later phase that changes the schema |
 | ~~`VITE_PAINTOPS_KEY` is compiled into the browser bundle, so it is a development key only~~ | done in Phase 6 (nginx / Vite proxy adds the key) |
@@ -833,12 +955,12 @@ Decisions (within the plan, no new libraries or services):
 | ~~`/health` stays 200 while Postgres is down (it does not check the database)~~ | done in Phase 8 |
 | ~~The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it~~ | done in Phase 9 (HF cache, `HF_HUB_OFFLINE=1`) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
-| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth | Phase 7/8 (evaluation), Phase 10 (self-critique), Phase 12 (fine-tuning) |
-| The real model sometimes calls no tools; the finding then says `Not checked: …` but still gives a hypothesis | Phase 10 (dynamic planning / self-critique) |
+| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth. Phase 10: the critic lowers claims its tool results do not support, but the text stays as written (judge groundedness 0.59) | Phase 12 (fine-tuning) |
+| ~~The real model sometimes calls no tools~~ Phase 10: the critic sends such a specialist back once; 12 runs still call no tool after it (5 process, 7 history) and are lowered to "not assessed" | Phase 12 (fine-tuning) |
 | ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
-| Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100% in the Phase 7 evaluation), often a cause its own tools did not show; `synthesise` reads that as a signal and can lift low severity to medium. The prompt asks for "how well the tool results support it", the code reads "how strong the signal is" | Phase 10 (self-critique), Phase 12 (fine-tuning) |
+| ~~Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100%)~~ The critic lowers it to the rule-based reading: 0% after the critic in Phase 10 (98% before). The model itself still does it | done in Phase 10 (critic); Phase 12 (fine-tuning) for the model |
 | ~~Real model: the process agent searches SOPs with generic words, never the defect; the expected SOP comes back in 47% of cases~~ The search is now rewritten from the event: 86% in Phase 9. Specialists still skip their tools sometimes (5 runs) | Phase 9 done (retrieval); Phase 10 (dynamic planning) for skipped tools |
-| Real model, Phase 9 llm run vs Phase 8: severity in band 94% → 86%, planted signal 93% → 85%, judge groundedness 0.65 → 0.57. Not investigated: could be run-to-run variance, longer SOP passages (parent sections) in the prompt, or the new `graph_lookup` tool | Phase 10 (measure again with the critic; compare runs) |
+| Real model, Phase 9 vs Phase 8: severity in band 94% → 86%, planted signal 93% → 85%, judge groundedness 0.65 → 0.57. Phase 10: severity 94%, signal 85%, judge 0.59; the cause of the Phase 9 drop was not isolated | Later evaluation work |
 | The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss. The Phase 8 judge scores groundedness, not the signal, so this check is unchanged | Later evaluation work |
 | ~~The grounding check covers identifiers only, not numbers~~ | done in Phase 8 (the LLM judge checks numbers, including computed ones) |
 | Every demo scenario event is timed at the same moment of the seeded window, so earlier runs count as recurrences: after a few runs even `booth08_minor` goes to review. Demo from a fresh volume (`docker compose down -v`) | Later phase if scenarios need to repeat |
@@ -869,7 +991,13 @@ Decisions (within the plan, no new libraries or services):
 | The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
 | The full search can return fewer than `SOP_TOP_K` (3) documents: the reranker reads the top 12 chunks, and they can come from only two documents (orange peel on a basecoat booth gives 2) | Later retrieval work if a shorter list matters |
 | `init` itself still asks the Hub when it checks the cached models ("unauthenticated requests" warning); the API does not | Keep as is (`init` is where the models are fetched) |
-| With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode | Phase 10 (dynamic planning) |
+| With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode. Not changed in Phase 10 (harmless) | Keep as is |
+| Phase 10 real-model runs take about 20 s per case (8 s in Phase 9): the history specialist, the send-back round (34 of 36 cases) and two more model calls. One case took 191 s | Phase 12 (a fine-tuned model that calls its tools first time needs fewer send-backs) |
+| The model supervisor asks for a second round often (16 of 36 cases) with reasons the 3B model invents | Phase 12 (fine-tuning), or limit it if the time matters |
+| Memory in SQLite runs (venv without Postgres) is an `InMemoryStore`: it is lost when the API stops | Keep as is (Compose uses Postgres) |
+| A fork copies the state only; it does not show the original's steps up to the checkpoint in its live view (it starts from the fork point) | Later UI work if needed |
+| The schema changed (fork columns, `event_id` no longer unique): an old database needs `docker compose down -v` (still no migration tool) | Later phase that changes the schema again |
+| On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
 
 ## Decisions and deviations
 
@@ -918,46 +1046,42 @@ Decisions (within the plan, no new libraries or services):
 - Phase 7A: no plan deviations. Details chosen in the phase (JSON text parts for the tool log, the sync/async node, the in-process stack for tests and the evaluation) are in the Phase 7A entry.
 - Phase 8: no plan deviations. Details chosen in the phase (Langfuse v4 sharing the PaintOps Postgres, the judge's computed claims, Prometheus on port 9190) are in the Phase 8 entry. The n8n alerting gap was assigned to Phase 8 in this log but is not in its plan; left open for you to decide.
 - Phase 9: no plan deviations. Details chosen in the phase (hand-written BM25, deterministic rewrite without booth words, `all` tags, 200-character chunks, relabelled SOP expectations, graph walk rules) are in the Phase 9 entry.
+- 2026-12-19, Phase 10 chat: **Postgres image changed to `pgvector/pgvector:pg17`** (your decision): the `PostgresStore`'s semantic search needs pgvector. Recorded in `MASTER_PLAN.md`. Other details chosen in the phase (critic as a node, memory for monitored outcomes, the severity cap across the send-back, forks as investigations sharing the event) are in the Phase 10 entry.
 - 2026-12-19, Phase 9 chat: **n8n error-email throttling assigned to Phase 14** (your decision); added to its scope in `MASTER_PLAN.md`.
 - No other deviations so far.
 
-## Next phase: start here — Phase 10, agent memory, self-critique, dynamic planning
+## Next phase: start here — Phase 11, vision defect model
 
-- **Before starting:** check that `main` contains Phase 9 (the `v3/09-advanced-rag` PR)
-  and that its CI passed, then confirm the Phase 10 scope in one short message.
-- **Branch:** `v3/10-agent-memory` from an up-to-date `main`.
-- **Lab first:** L10 (`docs/learn/labs/10-…/`): short-term (checkpoint) vs long-term
-  (store) memory in a toy chatbot.
-- **Scope:** `MASTER_PLAN.md`, Phase 10: LangGraph `Store` (Postgres) with past
-  investigations, reviewer decisions, revision notes and per-booth known issues, recalled
-  by semantic search; `notify` writes a memory; a critic node between `synthesise` and
-  `route_decision` (one send-back, can lower confidence, never raise severity); the
-  supervisor may add specialists or a round, never remove one; a `history_agent`; time
-  travel (fork from a checkpoint, compare runs); the reviewer edits the ticket draft at the
-  interrupt.
-- **Phase 9 things Phase 10 touches:**
-  - Semantic recall can reuse the embedding model already loaded once
-    (`app/rag/index.py::embed_model`); don't load a second copy.
-  - The critic can read `citation_flags` on the analysis (removed citations, ids a finding
-    invented) and the process finding's `graph_lookup` result (linked past incidents are
-    evidence, not signals).
-  - Open real-model gaps the critic and dynamic planning are meant to address: false alarm
-    100% (every specialist reports a cause), the process agent skipping its tools, the
-    remote agent calling a tool twice. Measure with `evaluate.py --mode llm --judge`.
-  - The retrieval inspector (`#/retrieval/<investigation id>`) shows what the process agent
-    searched for a run.
-- **Running the stack:** Docker Desktop is
-  at `D:\Docker\DockerDesktop` (start `Docker Desktop.exe` if `docker info` fails; add
-  `/d/Docker/DockerDesktop/resources/bin` to Git Bash's PATH). Demo mode is the default.
-  Langfuse :3000, Grafana :3001, Prometheus :9190. Real model: `docker compose --profile
-  gpu up -d vllm`, wait for `curl localhost:8001/v1/models`, then `DEMO_MODE=false docker
-  compose --profile gpu up -d api equipment-agent`; `docker compose stop vllm` afterwards
-  (about 5.7 GB of GPU memory). If the laptop sleeps, Docker Desktop stops: a long
-  evaluation then stalls on Langfuse exports and dies; restart Docker and run it again.
+- **Before starting:** check that `main` contains Phase 10 (the `v3/10-agent-memory` PR)
+  and that its CI passed, then confirm the Phase 11 scope in one short message.
+- **Branch:** `v3/11-vision` from an up-to-date `main`.
+- **Lab first:** L11 (`docs/learn/labs/11-…/`): PyTorch tensors, a training loop, a
+  train/validation split on a toy dataset.
+- **Scope:** `MASTER_PLAN.md`, Phase 11: `vision/generate.py` (synthetic panel images, 6
+  defects + "no defect", splits); fine-tune a small pretrained CNN on the GPU; accuracy,
+  confusion matrix, calibration; ONNX export; a `vision` container (FastAPI + ONNX
+  Runtime) with `/classify` (type, confidence, Grad-CAM heatmap); a `classify_defect` node
+  for events that arrive with an image; low confidence → a human labelling queue; image
+  upload, gallery and heatmap overlay in the UI; the n8n simulator sends images.
+- **Risks to check first:** the GPU is shared with vLLM (stop vLLM while training:
+  `docker compose stop vllm`); which PyTorch build supports the RTX 5060 (Blackwell) on
+  Windows and in the container.
+- **Phase 10 things Phase 11 touches:**
+  - A new node before `intake`'s result is used changes the graph: the UI graph labels
+    (`web/src/lib/graph.ts` `NODE_INFO`) and `tests/test_api.py`'s node order.
+  - The investigation table has no migrations: a new column needs `docker compose down -v`
+    (ask first; it deletes the Langfuse database too).
+  - Forks copy the state at a checkpoint: an image on the event must survive the copy
+    (`time_travel.apply_edits` validates the event with `InspectionEventCreate`).
+- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start `Docker
+  Desktop.exe` if `docker info` fails; add `/d/Docker/DockerDesktop/resources/bin` to Git
+  Bash's PATH). Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus :9190.
+  Real model: `docker compose --profile gpu up -d vllm`, wait for `curl
+  localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api
+  equipment-agent`; `docker compose stop vllm` afterwards.
 - **Evaluation:** set `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev` /
   `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, start vLLM, then `python evaluation/evaluate.py
-  --mode demo --judge` and `--mode llm --judge`. `EQUIPMENT_MODE=a2a … --mode demo` writes
-  `results/demo.json` too: rename it to `demo-a2a.json`. Retrieval: `python
-  evaluation/retrieval.py` (about 45 s, no vLLM).
+  --mode demo --judge` and `--mode llm --judge` (the llm run takes about 20 minutes now). `EQUIPMENT_MODE=a2a
+  … --mode demo` writes `results/demo.json` too: rename it to `demo-a2a.json`.
 - **Venv:** `pip install -e ".[dev]"` and `pip install -r agents/equipment_maf/requirements.txt`.
-- **After Phase 10:** Phase 11 (vision defect model).
+- **After Phase 11:** Phase 12 (fine-tuning the local LLM).

@@ -12,6 +12,7 @@ export type Route =
   | { name: "observability" }
   | { name: "retrieval"; investigation?: string }
   | { name: "graph"; entity?: string }
+  | { name: "compare"; left: string; right: string }
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean)
@@ -30,6 +31,8 @@ export function parseHash(hash: string): Route {
       return parts[1] ? { name: "retrieval", investigation: parts[1] } : { name: "retrieval" }
     case "graph":
       return parts[1] ? { name: "graph", entity: decodeURIComponent(parts[1]) } : { name: "graph" }
+    case "compare":
+      return parts[1] && parts[2] ? { name: "compare", left: parts[1], right: parts[2] } : { name: "review" }
     default:
       return { name: "control" }
   }
@@ -45,6 +48,8 @@ export function href(route: Route): string {
       return route.investigation ? `#/retrieval/${route.investigation}` : "#/retrieval"
     case "graph":
       return route.entity ? `#/graph/${encodeURIComponent(route.entity)}` : "#/graph"
+    case "compare":
+      return `#/compare/${route.left}/${route.right}`
     default:
       return `#/${route.name}`
   }

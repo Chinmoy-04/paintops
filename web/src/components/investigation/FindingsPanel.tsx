@@ -34,6 +34,11 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
               )}
             </div>
             <p className="text-sm">{f.status === "failed" ? (f.error ?? f.hypothesis) : f.hypothesis}</p>
+            {f.critic_note && (
+              <p className="text-xs text-st-wait">
+                Critic lowered confidence from {f.confidence_before_critic?.toFixed(2)}: {f.critic_note}
+              </p>
+            )}
             {f.evidence.length > 0 && (
               <ul className="flex list-disc flex-col gap-0.5 pl-4 text-xs text-muted-foreground marker:text-muted-foreground/50">
                 {f.evidence.map((e) => (

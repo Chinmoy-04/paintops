@@ -7,11 +7,14 @@ export const NODE_INFO: Record<string, { label: string; job: string }> = {
   intake: { label: "Intake", job: "Validates the event against the schema." },
   triage: { label: "Triage", job: "Counts recent defects at the booth (recurrence)." },
   record_invalid: { label: "Record invalid", job: "Ends a run whose event failed validation." },
-  plan_investigation: { label: "Plan", job: "Picks the specialists for this defect type." },
+  recall_memory: { label: "Recall memory", job: "Finds similar past cases and the booth's known issues." },
+  plan_investigation: { label: "Plan", job: "Fixed map per defect; may add specialists or a second round, never remove." },
   environment_agent: { label: "Environment", job: "Compares booth telemetry with its baseline." },
   equipment_agent: { label: "Equipment", job: "Checks maintenance history and the booth's defect mix." },
   process_agent: { label: "Process", job: "Finds SOPs and checks the active material batch." },
+  history_agent: { label: "History", job: "Recurrence across booths and shifts; similar past cases." },
   synthesise: { label: "Synthesise", job: "Merges findings; severity stays deterministic." },
+  critique: { label: "Critic", job: "Challenges the analysis; lowers confidence or sends back once." },
   route_decision: { label: "Route", job: "Deterministic policy: observe, or act." },
   record_observation: { label: "Record observation", job: "Monitor only, no ticket." },
   draft_ticket: { label: "Draft ticket", job: "Writes the maintenance ticket draft." },
@@ -27,7 +30,7 @@ export const NODE_INFO: Record<string, { label: string; job: string }> = {
 
 export const nodeLabel = (id: string) => NODE_INFO[id]?.label ?? id.replaceAll("_", " ")
 export const isTerminal = (id: string) => id === "__start__" || id === "__end__"
-export const SPECIALIST_NODES = ["environment_agent", "equipment_agent", "process_agent"]
+export const SPECIALIST_NODES = ["environment_agent", "equipment_agent", "history_agent", "process_agent"]
 
 const ROW = 92
 const COL = 196
@@ -40,7 +43,10 @@ const TERMINAL_ROW = 44
 export function layoutGraph(shape: GraphShape): Map<string, { x: number; y: number }> {
   const out = new Map<string, string[]>()
   for (const n of shape.nodes) out.set(n.id, [])
-  for (const e of shape.edges) if (e.source !== e.target) out.get(e.source)?.push(e.target)
+  // The critic's send-back (Phase 10) loops up to the specialists: a back edge, kept out
+  // of the search so it cannot reorder the specialists below the critic.
+  const sendBack = (e: { source: string; target: string }) => e.source === "critique" && SPECIALIST_NODES.includes(e.target)
+  for (const e of shape.edges) if (e.source !== e.target && !sendBack(e)) out.get(e.source)?.push(e.target)
 
   // Back edges found by depth-first search (target still on the stack).
   const back = new Set<string>()
@@ -55,6 +61,7 @@ export function layoutGraph(shape: GraphShape): Map<string, { x: number; y: numb
   }
   visit("__start__")
   for (const n of shape.nodes) if (!state.has(n.id)) visit(n.id)
+  for (const e of shape.edges) if (sendBack(e)) back.add(`${e.source}>${e.target}`)
 
   const rank = new Map<string, number>()
   const rankOf = (id: string, seen = new Set<string>()): number => {

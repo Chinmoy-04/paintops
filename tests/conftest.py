@@ -32,7 +32,8 @@ def _empty_postgres() -> None:
 
     engine = get_engine()
     Base.metadata.drop_all(bind=engine)
-    checkpoint_tables = {"checkpoints", "checkpoint_blobs", "checkpoint_writes"}
+    # Phase 10: the Store tables too (long-term memory); their migration tables stay.
+    checkpoint_tables = {"checkpoints", "checkpoint_blobs", "checkpoint_writes", "store", "store_vectors"}
     present = checkpoint_tables & set(inspect(engine).get_table_names())
     if present:
         with engine.begin() as conn:

@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-SpecialistName = Literal["environment", "equipment", "process"]
+SpecialistName = Literal["environment", "equipment", "history", "process"]
 
 
 class ToolCallRecord(BaseModel):
@@ -34,6 +34,10 @@ class Finding(BaseModel):
     tool_calls: list[ToolCallRecord] = Field(default_factory=list)
     provider: str = "demo_scripted"
     error: str | None = None
+    # Phase 10: set when the critic lowered this finding's confidence (the model's value
+    # is kept in confidence_before_critic).
+    critic_note: str | None = None
+    confidence_before_critic: float | None = None
 
     @classmethod
     def failed(cls, specialist: SpecialistName, error: str, provider: str = "") -> Finding:

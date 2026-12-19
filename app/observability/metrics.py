@@ -169,9 +169,9 @@ class PlantCollector(Collector):
                 "paintops_investigations", "Investigations in the database, by status and severity", labels=["status", "severity"]
             )
             for status, severity, n in session.execute(
-                select(Investigation.status, Investigation.severity, func.count()).group_by(
-                    Investigation.status, Investigation.severity
-                )
+                select(Investigation.status, Investigation.severity, func.count())
+                .where(Investigation.parent_investigation_id.is_(None))  # forks are what-if runs
+                .group_by(Investigation.status, Investigation.severity)
             ).all():
                 investigations.add_metric([str(status), str(severity or "none")], n)
 

@@ -15,6 +15,7 @@ from app.config import get_settings
 from app.graph import nodes
 from app.graph.routing import (
     approval_route,
+    critique_route,
     dispatch_specialists,
     route_from_state,
     validation_route,
@@ -22,6 +23,7 @@ from app.graph.routing import (
 from app.graph.specialists import SPECS, remote
 from app.graph.specialists.base import SpecialistInput
 from app.graph.state import PaintOpsState
+from app.memory.store import open_store
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +33,13 @@ _compiled = None
 SPECIALIST_NODES = [f"{name}_agent" for name in SPECS]
 
 
-def build_graph(checkpointer: Any | None = None):
-    """Build the multi-agent investigation graph, compiled with an optional checkpointer.
+def build_graph(checkpointer: Any | None = None, store: Any | None = None):
+    """Build the multi-agent investigation graph, compiled with an optional checkpointer
+    and an optional Store (long-term memory; without one, nothing is recalled or written).
 
-    intake -> triage -> plan_investigation =Send=> specialists (parallel)
-        -> synthesise -> route_decision -> record_observation | draft_ticket
+    intake -> triage -> recall_memory -> plan_investigation =Send=> specialists (parallel)
+        -> synthesise -> critique =Send=> specialists (once) | route_decision
+        -> record_observation | draft_ticket
         -> human_review -> create_ticket | record_rejection | draft_ticket (revise)
         -> notify
     """
@@ -43,6 +47,7 @@ def build_graph(checkpointer: Any | None = None):
 
     graph.add_node("intake", nodes.intake)
     graph.add_node("triage", nodes.triage)
+    graph.add_node("recall_memory", nodes.recall_memory)
     graph.add_node("plan_investigation", nodes.plan_investigation)
     for name in SPECS:
         node: Any = nodes.make_specialist_node(name)
@@ -51,6 +56,7 @@ def build_graph(checkpointer: Any | None = None):
             node = nodes.make_remote_specialist_node(name, remote.investigate_equipment)
         graph.add_node(f"{name}_agent", node, input_schema=SpecialistInput)
     graph.add_node("synthesise", nodes.synthesise)
+    graph.add_node("critique", nodes.critique)
     graph.add_node("route_decision", nodes.route_decision)
     graph.add_node("draft_ticket", nodes.draft_ticket)
     graph.add_node("human_review", nodes.human_review)
@@ -66,13 +72,16 @@ def build_graph(checkpointer: Any | None = None):
         validation_route,
         {"valid": "triage", "invalid": "record_invalid"},
     )
-    graph.add_edge("triage", "plan_investigation")
+    graph.add_edge("triage", "recall_memory")
+    graph.add_edge("recall_memory", "plan_investigation")
     # Fan out: dispatch_specialists returns one Send per planned specialist.
     graph.add_conditional_edges("plan_investigation", dispatch_specialists, SPECIALIST_NODES)
     # Fan in: synthesise runs once, after every dispatched specialist has finished.
     for node in SPECIALIST_NODES:
         graph.add_edge(node, "synthesise")
-    graph.add_edge("synthesise", "route_decision")
+    graph.add_edge("synthesise", "critique")
+    # The critic sends named specialists back once (Send), or lets the analysis through.
+    graph.add_conditional_edges("critique", critique_route, [*SPECIALIST_NODES, "route_decision"])
     graph.add_conditional_edges(
         "route_decision",
         route_from_state,
@@ -95,9 +104,7 @@ def build_graph(checkpointer: Any | None = None):
     graph.add_edge("record_observation", END)
     graph.add_edge("record_invalid", END)
 
-    if checkpointer is not None:
-        return graph.compile(checkpointer=checkpointer)
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer, store=store)
 
 
 def postgres_conninfo(database_url: str) -> str | None:
@@ -147,9 +154,13 @@ async def open_graph() -> AsyncIterator[Any]:
     inside the FastAPI lifespan (or a script's asyncio.run), never at import time.
     """
     global _compiled
-    async with _open_checkpointer() as checkpointer:
-        _compiled = build_graph(checkpointer=checkpointer)
-        logger.info("Compiled PaintOps graph with %s checkpointer", type(checkpointer).__name__)
+    async with _open_checkpointer() as checkpointer, open_store(postgres_conninfo(get_settings().database_url)) as store:
+        _compiled = build_graph(checkpointer=checkpointer, store=store)
+        logger.info(
+            "Compiled PaintOps graph with %s checkpointer and %s",
+            type(checkpointer).__name__,
+            type(store).__name__,
+        )
         try:
             yield _compiled
         finally:

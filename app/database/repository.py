@@ -75,8 +75,9 @@ def get_event(session: Session, event_id: str) -> InspectionEvent | None:
 def get_investigation_by_event(
     session: Session, event_id: str
 ) -> Investigation | None:
+    """The event's investigation (not one of its forks)."""
     stmt: Select[tuple[Investigation]] = select(Investigation).where(
-        Investigation.event_id == event_id
+        Investigation.event_id == event_id, Investigation.parent_investigation_id.is_(None)
     )
     return session.scalars(stmt).first()
 
@@ -92,6 +93,9 @@ def create_investigation(
     *,
     event_id: str,
     investigation_id: str | None = None,
+    parent_investigation_id: str | None = None,
+    forked_from_checkpoint: str | None = None,
+    fork_edits: dict[str, Any] | None = None,
 ) -> Investigation:
     inv_id = investigation_id or new_uuid()
     investigation = Investigation(
@@ -99,6 +103,9 @@ def create_investigation(
         event_id=event_id,
         thread_id=inv_id,
         status="processing",
+        parent_investigation_id=parent_investigation_id,
+        forked_from_checkpoint=forked_from_checkpoint,
+        fork_edits_json=fork_edits,
     )
     session.add(investigation)
     session.flush()
@@ -117,7 +124,13 @@ def update_investigation(session: Session, investigation: Investigation, **field
 def list_investigations(
     session: Session, status: str | None = None, limit: int = 50
 ) -> list[Investigation]:
-    stmt = select(Investigation).order_by(Investigation.created_at.desc()).limit(limit)
+    """Investigations, newest first. Forks (Phase 10) are listed under their original only."""
+    stmt = (
+        select(Investigation)
+        .where(Investigation.parent_investigation_id.is_(None))
+        .order_by(Investigation.created_at.desc())
+        .limit(limit)
+    )
     if status:
         stmt = stmt.where(Investigation.status == status)
     return list(session.scalars(stmt).all())
@@ -405,3 +418,13 @@ def mark_notification_failed(
             row.status = "failed"
         session.flush()
     return row
+
+
+def list_forks(session: Session, investigation_id: str) -> list[Investigation]:
+    """Phase 10: the forks of an investigation, oldest first."""
+    stmt = (
+        select(Investigation)
+        .where(Investigation.parent_investigation_id == investigation_id)
+        .order_by(Investigation.created_at.asc())
+    )
+    return list(session.scalars(stmt).all())
