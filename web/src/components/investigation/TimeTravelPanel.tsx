@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { GitForkIcon } from "lucide-react"
+import { GitCompareArrowsIcon, GitForkIcon } from "lucide-react"
 import { useState } from "react"
+import { modelLabel } from "@/components/models/ModelSwitch"
 import { ErrorNote } from "@/components/page"
 import { StatusBadge } from "@/components/status"
 import { Button } from "@/components/ui/button"
@@ -35,6 +36,21 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
   const forkable = (checkpoints.data ?? []).filter((c) => c.next.length > 0 && c.parent_checkpoint_id)
   const chosen = forkable.find((c) => c.checkpoint_id === picked)
 
+  // Phase 12 A/B: the same event and plan, re-run from just before the specialists on
+  // another model. The earliest checkpoint whose next nodes are specialists (history is
+  // newest first) is the first round, not the critic's send-back.
+  const models = useQuery({ queryKey: ["models"], queryFn: api.models, retry: 0 })
+  const agent = useQuery({ queryKey: ["agent", id, detail.updated_at], queryFn: () => api.agent(id) })
+  const beforeSpecialists = [...forkable].reverse().find((c) => c.next.some((n) => n.endsWith("_agent")))
+  const runModel = agent.data?.llm_model ?? null
+  const others = (models.data?.available ?? []).filter((m) => m !== runModel)
+  const [modelB, setModelB] = useState("")
+  const ab = useMutation({
+    mutationFn: () => api.fork(id, beforeSpecialists!.checkpoint_id, {}, modelB || others[0]),
+    onSuccess: (r) => window.location.assign(`#/compare/${id}/${r.investigation_id}`),
+  })
+  const canAB = !detail.fork_of && !running && models.data && !models.data.demo_mode && others.length > 0
+
   const submit = () => {
     const edits: ForkEdits = {}
     const event: NonNullable<ForkEdits["event"]> = {}
@@ -67,6 +83,36 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {canAB && (
+        <div className="flex flex-col gap-2 rounded-sm border border-border p-3">
+          <h3 className="text-sm font-semibold">A/B: the same event on another model</h3>
+          <p className="text-xs text-muted-foreground">
+            This run used {modelLabel(runModel)}. The A/B run starts from just before the specialists, with the same event and
+            plan, and the specialists, critic and severity are worked out again by the other model.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Model for the A/B run"
+              value={modelB || others[0]}
+              onChange={(e) => setModelB(e.target.value)}
+              className="h-9 rounded-sm border border-input bg-transparent px-2 text-sm"
+            >
+              {others.map((m) => (
+                <option key={m} value={m}>
+                  {modelLabel(m)}
+                </option>
+              ))}
+            </select>
+            <Button type="button" onClick={() => ab.mutate()} disabled={!beforeSpecialists || ab.isPending}>
+              {ab.isPending ? <Spinner data-icon="inline-start" /> : <GitCompareArrowsIcon data-icon="inline-start" />}
+              Run A/B and compare
+            </Button>
+          </div>
+          {!beforeSpecialists && checkpoints.data && <p className="text-xs text-muted-foreground">No checkpoint before the specialists.</p>}
+          {ab.isError && <ErrorNote error={ab.error} />}
         </div>
       )}
 

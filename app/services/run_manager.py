@@ -33,12 +33,13 @@ from langgraph.types import Command, Interrupt
 
 from app.database.models import InvestigationStep
 from app.database.repository import add_audit_event, add_investigation_step, get_investigation, update_investigation
+from app.config import get_settings
 from app.database.session import get_session_factory
 from app.graph.builder import get_compiled_graph
 from app.observability.ids import bind_investigation, trace_id_for
 from app.observability.metrics import RUN_SECONDS, RUNS, TOOL_CALLS, RunMetrics, exemplar
 from app.observability.tracing import run_callbacks, run_metadata
-from app.services.llm import provider_name
+from app.services.llm import default_model, provider_name, use_model
 
 logger = logging.getLogger(__name__)
 
@@ -121,8 +122,24 @@ class RunManager:
     async def _run(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> str:
         """Stream one run to the end. Returns the investigation's final status. Never raises
         (except on cancellation): a failure is recorded and published as `run_failed`."""
-        with bind_investigation(investigation_id):
+        model = await self._model_for(thread_id, graph_input)
+        with bind_investigation(investigation_id), use_model(model):
             return await self._run_observed(investigation_id, thread_id, graph_input, mode)
+
+    async def _model_for(self, thread_id: str, graph_input: Any) -> str | None:
+        """Phase 12: a new run takes the current default model and keeps it in its state;
+        a resume or a fork continues with the model in its thread's state."""
+        if get_settings().demo_mode:
+            return None
+        if isinstance(graph_input, dict):
+            graph_input.setdefault("llm_model", default_model())
+            return graph_input["llm_model"]
+        try:
+            snap = await self._graph_getter().aget_state({"configurable": {"thread_id": thread_id}})
+        except Exception:  # noqa: BLE001 - the run itself will report a broken thread
+            logger.exception("Could not read the run's model; using the default")
+            return default_model()
+        return (snap.values or {}).get("llm_model") or default_model()
 
     async def _run_observed(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> str:
         trace_id = trace_id_for(investigation_id)

@@ -52,6 +52,8 @@ export type Finding = {
   sop_references?: { doc_id: string; title: string; chunk_id?: string }[]
   tool_calls?: ToolCallRecord[]
   error?: string
+  /** Which model wrote it ("demo_scripted", a model name, or "a2a:<model>"). */
+  provider?: string
   /** Phase 10: set when the critic lowered the confidence. */
   critic_note?: string | null
   confidence_before_critic?: number | null
@@ -337,6 +339,8 @@ export type AgentState = {
   event: InvestigationDetail["event"]
   recurrence_count: number | null
   fork_of: string | null
+  /** Phase 12: the model this run used (not set in demo mode). */
+  llm_model?: string | null
   next: string[]
 }
 
@@ -374,7 +378,10 @@ export type ForkSummary = {
   created_at: string | null
 }
 
-export type ForkResult = { investigation_id: string; fork_of: string; checkpoint_id: string; as_node: string; next: string[] }
+export type ForkResult = { investigation_id: string; fork_of: string; checkpoint_id: string; as_node: string; next: string[]; model?: string | null }
+
+/** Phase 12: the model new runs use and the models the server offers (base + adapters). */
+export type ModelInfo = { demo_mode: boolean; default: string; available: string[]; reachable: boolean }
 
 export type TicketDraftEdit = { title?: string; description?: string; priority?: string; ticket_type?: string }
 

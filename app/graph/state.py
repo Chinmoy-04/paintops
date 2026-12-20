@@ -55,4 +55,8 @@ class PaintOpsState(TypedDict, total=False):
     # no memory).
     fork_of: str
 
+    # Phase 12: the model this run uses (base or fine-tuned), fixed when the run starts so
+    # a resume after the review keeps it. Not set in demo mode.
+    llm_model: str
+
     errors: list[str]

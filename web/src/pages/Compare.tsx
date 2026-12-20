@@ -1,5 +1,6 @@
 import { useQueries } from "@tanstack/react-query"
 import { ArrowLeftIcon } from "lucide-react"
+import { modelLabel } from "@/components/models/ModelSwitch"
 import { ErrorNote, PageHeader } from "@/components/page"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -35,7 +36,7 @@ export function Compare({ left, right }: { left: string; right: string }) {
               <ArrowLeftIcon className="size-3.5" aria-hidden />
               Original
             </a>
-            <span>The fork re-ran from a checkpoint with edited state. Rows that differ are marked.</span>
+            <span>The fork re-ran from a checkpoint, with edited state or on another model. Rows that differ are marked.</span>
             <SyntheticStamp />
           </>
         }
@@ -86,12 +87,15 @@ export function Compare({ left, right }: { left: string; right: string }) {
 type Row = [string, (s: Side) => React.ReactNode, (s: Side) => string]
 
 const findings = (s: Side): Finding[] => s.agent.reviewed_findings ?? s.detail.findings
+const runModel = (s: Side): string => s.agent.llm_model ?? findings(s).find((f) => f.specialist !== "equipment")?.provider ?? "-"
 
 function rows(a: Side, b: Side): Row[] {
   const specialists = [...new Set([...findings(a), ...findings(b)].map((f) => f.specialist))].sort()
   const event = (s: Side) => s.agent.event ?? s.detail.event
   return [
     ["Status", (s) => <StatusBadge status={s.detail.status} />, (s) => s.detail.status],
+    // Phase 12: the model of the run (the specialists' provider when the state has none).
+    ["Model", (s) => <span className="text-xs">{modelLabel(runModel(s))}</span>, (s) => runModel(s)],
     [
       "Event",
       (s) => (
@@ -120,12 +124,15 @@ function rows(a: Side, b: Side): Row[] {
                 {f.confidence_before_critic != null && ` (critic lowered from ${f.confidence_before_critic.toFixed(2)})`}
               </span>
               <span className="text-xs">{f.hypothesis}</span>
+              <span className="text-xs text-muted-foreground">
+                tools: {(f.tool_calls ?? []).map((t) => t.name).join(", ") || "none called"}
+              </span>
             </div>
           )
         },
         (s) => {
           const f = findings(s).find((x) => x.specialist === name)
-          return f ? `${f.status}${f.confidence}${f.hypothesis}` : ""
+          return f ? `${f.status}${f.confidence}${f.hypothesis}${(f.tool_calls ?? []).map((t) => t.name).join()}` : ""
         },
       ],
     ),

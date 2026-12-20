@@ -8,11 +8,20 @@ demo free of GPUs and API keys.
 
 DEMO_MODE=false returns ChatOpenAI pointed at LLM_BASE_URL: any OpenAI-compatible
 server (vLLM from `docker compose --profile gpu up`, or Ollama's /v1 as a fallback).
+
+Phase 12: which model a run uses can change without a restart. vLLM serves the base
+model and the fine-tuned LoRA adapter side by side, each under its own model name, so
+switching is only a different `model` in the request:
+- `set_default_model` (the UI's model switch) picks the model for new runs;
+- `use_model` pins one run to a model (the run manager wraps each run in it, so an A/B
+  fork runs on its own model while other runs keep theirs).
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 from langchain_core.callbacks import CallbackManagerForLLMRun
@@ -71,9 +80,40 @@ class ScriptedChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=message)])
 
 
+# The model of the run in progress (copied into the run's asyncio task and the threads
+# LangGraph runs sync nodes in), and the default for new runs (None: LLM_MODEL).
+_run_model: ContextVar[str | None] = ContextVar("paintops_run_model", default=None)
+_default_model: str | None = None
+
+
+def set_default_model(name: str | None) -> None:
+    """Model for runs started from now on; None goes back to LLM_MODEL."""
+    global _default_model
+    _default_model = name
+
+
+def default_model() -> str:
+    return _default_model or get_settings().llm_model
+
+
+def active_model() -> str:
+    """The model this run uses: its pinned model, else the default."""
+    return _run_model.get() or default_model()
+
+
+@contextmanager
+def use_model(name: str | None) -> Iterator[None]:
+    """Pin the code inside (one graph run) to `name`; None keeps the default."""
+    token = _run_model.set(name)
+    try:
+        yield
+    finally:
+        _run_model.reset(token)
+
+
 def provider_name() -> str:
     """Label stored on findings so the UI can show which model produced them."""
-    return DEMO_PROVIDER if get_settings().demo_mode else get_settings().llm_model
+    return DEMO_PROVIDER if get_settings().demo_mode else active_model()
 
 
 def get_chat_model(*, demo_script: list[dict[str, Any]] | None = None) -> BaseChatModel:
@@ -83,7 +123,7 @@ def get_chat_model(*, demo_script: list[dict[str, Any]] | None = None) -> BaseCh
         return ScriptedChatModel(script=list(demo_script or []))
     return ChatOpenAI(
         base_url=settings.llm_base_url,
-        model=settings.llm_model,
+        model=active_model(),
         # Local servers ignore the key, but the client requires one.
         api_key=settings.openai_api_key or "not-needed",
         temperature=settings.llm_temperature,

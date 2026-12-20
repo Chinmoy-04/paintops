@@ -262,9 +262,9 @@ def investigation_detail(session: Session, investigation_id: str) -> dict[str, A
 
 
 def investigation_summaries(
-    session: Session, status: str | None = None
+    session: Session, status: str | None = None, limit: int = 50
 ) -> list[dict[str, Any]]:
-    rows = list_investigations(session, status=status)
+    rows = list_investigations(session, status=status, limit=limit)
     out: list[dict[str, Any]] = []
     for inv in rows:
         event = inv.event

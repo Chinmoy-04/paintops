@@ -11,6 +11,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.models import check_model
 from app.database.repository import get_investigation, list_investigation_steps
 from app.database.session import get_session, get_session_factory
 from app.graph.builder import get_compiled_graph
@@ -24,9 +25,10 @@ router = APIRouter(prefix="/api", tags=["investigations"])
 @router.get("/investigations")
 def list_investigations_endpoint(
     status: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=2000, description="Newest first (Phase 12: the dataset builder reads them all)"),
     session: Session = Depends(get_session),
 ) -> list[dict[str, Any]]:
-    return investigation_summaries(session, status=status)
+    return investigation_summaries(session, status=status, limit=limit)
 
 
 @router.get("/investigations/{investigation_id}")
@@ -188,6 +190,7 @@ async def get_agent_state(found: tuple[str, str] = Depends(require_investigation
             "event": values.get("event"),
             "recurrence_count": values.get("recurrence_count"),
             "fork_of": values.get("fork_of"),
+            "llm_model": values.get("llm_model"),
             "next": list(snap.next),
         }
     )
@@ -198,13 +201,19 @@ class ForkRequest(BaseModel):
 
     checkpoint_id: str = Field(..., min_length=1)
     edits: dict[str, Any] = Field(default_factory=dict)
+    # Phase 12: run the fork on this model (A/B view); None keeps the original's.
+    model: str | None = Field(default=None, max_length=128)
 
 
 @router.post("/investigations/{investigation_id}/fork", status_code=202)
 async def post_fork(investigation_id: str, payload: ForkRequest, session: Session = Depends(get_session)) -> dict[str, Any]:
     """Phase 10 time travel: start a what-if run from a checkpoint (202; follow its stream)."""
     try:
-        return await fork_investigation(session, investigation_id, payload.checkpoint_id, payload.edits, get_run_manager())
+        if payload.model:
+            check_model(payload.model)
+        return await fork_investigation(
+            session, investigation_id, payload.checkpoint_id, payload.edits, get_run_manager(), payload.model
+        )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except ValueError as exc:

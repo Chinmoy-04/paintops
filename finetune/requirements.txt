@@ -1,0 +1,7 @@
+# Training environment for the LLM fine-tune (Phase 12), installed in finetune/Dockerfile.
+# torch comes from the CUDA 13.0 index there (sm_120 / RTX 50-series; cu128 stops at 2.11).
+transformers==5.27.1
+peft==0.22.0
+bitsandbytes==0.51.0
+accelerate==1.16.0
+datasets==5.2.0

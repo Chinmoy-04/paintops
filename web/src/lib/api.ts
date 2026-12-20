@@ -16,6 +16,7 @@ import type {
   KgEntity,
   KgEntityDetail,
   KnownIssue,
+  ModelInfo,
   Observability,
   RagSearch,
   Stats,
@@ -84,11 +85,19 @@ export const api = {
   // Phase 10: agent memory, plan and critic; checkpoints and forks (time travel).
   agent: (id: string) => request<AgentState>(`/api/investigations/${id}/agent`),
   checkpoints: (id: string) => request<Checkpoint[]>(`/api/investigations/${id}/history?summary=true`),
-  fork: (id: string, checkpointId: string, edits: ForkEdits) =>
+  fork: (id: string, checkpointId: string, edits: ForkEdits, model?: string) =>
     request<ForkResult>(`/api/investigations/${id}/fork`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ checkpoint_id: checkpointId, edits }),
+      body: JSON.stringify({ checkpoint_id: checkpointId, edits, ...(model ? { model } : {}) }),
+    }),
+  // Phase 12: the model switch (base or fine-tuned) for new runs.
+  models: () => request<ModelInfo>("/api/models"),
+  setDefaultModel: (model: string) =>
+    request<ModelInfo>("/api/models/default", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model }),
     }),
   memoryCases: (q?: string) => request<(SimilarCase & { key: string; text: string })[]>(`/api/memory/cases${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   knownIssues: (booth: string) => request<KnownIssue[]>(`/api/memory/known-issues/${encodeURIComponent(booth)}`),

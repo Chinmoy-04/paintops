@@ -344,17 +344,51 @@ services:
   vllm:
     profiles: ["gpu"]
     image: vllm/vllm-openai:latest
+    # Phase 12: when finetune/train.py has written an adapter, vLLM also serves it as the
+    # model "paintops-ft", beside the base model (LoRA on the AWQ base; same GPU memory).
+    # Without an adapter it serves the base model only, as before. Run name: VLLM_LORA_RUN.
+    entrypoint: ["/bin/sh", "-c"]
     command:
-      - --model=${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ}
-      - --max-model-len=${VLLM_MAX_MODEL_LEN:-8192}
-      - --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.70}
-      # Lets the model return tool calls in OpenAI format (Qwen2.5 uses the hermes style).
-      - --enable-auto-tool-choice
-      - --tool-call-parser=hermes
+      - |
+        LORA=""
+        ADAPTER=/adapters/${VLLM_LORA_RUN:-paintops-ft}/adapter
+        if [ -f "$$ADAPTER/adapter_config.json" ]; then
+          LORA="--enable-lora --max-lora-rank=16 --lora-modules paintops-ft=$$ADAPTER"
+        fi
+        # Tool calls in OpenAI format: Qwen2.5 uses the hermes style.
+        exec vllm serve \
+          --model=${VLLM_MODEL:-Qwen/Qwen2.5-3B-Instruct-AWQ} \
+          --max-model-len=${VLLM_MAX_MODEL_LEN:-8192} \
+          --gpu-memory-utilization=${VLLM_GPU_MEMORY_UTILIZATION:-0.70} \
+          --enable-auto-tool-choice \
+          --tool-call-parser=hermes \
+          $$LORA
     ports:
       - "8001:8000"
     volumes:
       - hf-cache:/root/.cache/huggingface
+      - ./finetune/output:/adapters:ro
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # Phase 12: QLoRA training (finetune/train.py). Shares the GPU with vLLM, so stop vLLM
+  # first: docker compose stop vllm. ./finetune is mounted, so data and adapters stay on
+  # the host. docker compose --profile finetune run --rm finetune python -m finetune.train
+  finetune:
+    profiles: ["finetune"]
+    build:
+      context: .
+      dockerfile: finetune/Dockerfile
+    image: paintops-finetune
+    volumes:
+      - hf-cache:/root/.cache/huggingface
+      - ./finetune:/work/finetune
     ipc: host
     deploy:
       resources:

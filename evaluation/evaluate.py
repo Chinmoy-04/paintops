@@ -9,6 +9,9 @@ the API runs it, up to its first stop: `human_review` (paused for a person),
     python evaluation/evaluate.py --mode demo   # scripted model, no GPU
     python evaluation/evaluate.py --mode llm    # the model at LLM_BASE_URL (vLLM)
     python evaluation/evaluate.py --mode llm --judge   # plus the LLM judge (judge.py)
+    python evaluation/evaluate.py --mode llm --judge --model paintops-ft
+        # Phase 12: the agents use the fine-tuned adapter; the judge stays on LLM_MODEL,
+        # so both runs are scored by the same judge. Writes results/llm-paintops-ft.json.
 
 The suite (Phase 8) has two layers:
   deterministic checks   route, severity, plan, SOP retrieved, citation check, tools called,
@@ -49,6 +52,12 @@ EVAL_DB = ROOT / "data" / "eval" / "eval.db"
 # by hyphens, at least one digit. A finding that names one must have seen it.
 IDENTIFIER = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b")
 SIGNAL_CONFIDENCE = 0.5
+
+
+def _model_tag() -> str:
+    from app.services.llm import provider_name
+
+    return provider_name()
 
 
 def _configure(mode: str) -> None:
@@ -159,7 +168,7 @@ def _run_graph(
         "metadata": {
             "langfuse_session_id": session_id,
             "langfuse_trace_name": f"evaluation {case_id}",
-            "langfuse_tags": ["evaluation", f"mode:{mode}", f"case:{case_id}"],
+            "langfuse_tags": ["evaluation", f"mode:{mode}", f"case:{case_id}", f"model:{_model_tag()}"],
         },
         "run_name": "investigation",
     }
@@ -482,9 +491,14 @@ def main() -> None:
     parser.add_argument("--mode", choices=["demo", "llm"], default="demo")
     parser.add_argument("--only", nargs="*", help="Run only these case ids")
     parser.add_argument("--judge", action="store_true", help="Score groundedness with the LLM judge (needs LLM_BASE_URL)")
+    parser.add_argument("--model", help="Phase 12: the model the agents use (e.g. paintops-ft); the judge keeps LLM_MODEL")
     args = parser.parse_args()
 
     _configure(args.mode)
+    if args.model:
+        from app.services.llm import set_default_model
+
+        set_default_model(args.model)
     if (args.mode == "llm" or args.judge) and (problem := _llm_reachable()):
         sys.exit(problem)
     from app.observability.tracing import init_tracing, shutdown_tracing
@@ -511,7 +525,7 @@ def main() -> None:
         print("Partial run (--only): result files not written.")
         return
     RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"{args.mode}.json"
+    out = RESULTS_DIR / (f"{args.mode}-{args.model.replace('/', '_')}.json" if args.model else f"{args.mode}.json")
     out.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(f"Wrote {out.relative_to(ROOT)} and {write_report().relative_to(ROOT)}")
 
