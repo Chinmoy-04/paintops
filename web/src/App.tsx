@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { ActivityIcon, FactoryIcon, InboxIcon, NetworkIcon, SearchCheckIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
+import { ModelSwitch } from "@/components/models/ModelSwitch"
 import { api } from "@/lib/api"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
@@ -76,6 +77,7 @@ function Sidebar({ route }: { route: Route }) {
           <span className={cn("size-1.5 rounded-full", health.isError ? "bg-st-fail" : health.data ? "bg-st-ok" : "bg-st-idle")} aria-hidden />
           {health.isError ? "API unreachable" : health.data ? "API connected" : "Checking API"}
         </span>
+        <ModelSwitch />
         <span>Synthetic plant data only.</span>
       </div>
     </aside>

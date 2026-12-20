@@ -115,12 +115,83 @@ API: `GET /api/images` (`?status=needs_label` is the queue), `GET /api/images/{i
 NVIDIA GPU and the CUDA build of PyTorch in its own venv (`vision/requirements-train.txt`);
 stop vLLM first (`docker compose stop vllm`): the 8 GB card cannot hold both.
 
+## Fine-tuning the local LLM
+
+Phase 12 fine-tunes the agents' model (Qwen2.5-3B-Instruct) on PaintOps' own traces, with
+QLoRA on the same 8 GB GPU, and serves the result next to the base model. `finetune/`:
+
+- **Dataset:** `collect.py` sends synthetic events through the normal API in demo mode
+  and approves the ones that pause, as the reviewer "dataset-collector (scripted)".
+  `build_dataset.py` reads the stored investigations back through the API and rebuilds,
+  for every specialist finding, the conversation the specialist had: the brief (event,
+  recurrence, recalled memory), each tool call with its real result, and the finding as
+  JSON. The targets are the demo-mode findings, written by the specialists' rules over the
+  real tool results, so they never state a fact no tool returned. 1,342 examples from 400
+  investigations, split by investigation (1,085 / 109 / 148), nothing near an evaluation
+  case. Half the briefs (fixed by hash) leave out the recalled memory lines: with all of
+  them in, the first adapter learnt to copy the memory instead of reading the tools.
+  What is in it and its limits: [`finetune/DATA_CARD.md`](finetune/DATA_CARD.md).
+- **Training:** `train.py` in the `finetune` container (PEFT + Transformers +
+  bitsandbytes, CUDA 13): the base in 4-bit NF4, LoRA r=16 on every linear layer (0.96% of
+  the weights), loss on the assistant's tokens only. 2 epochs took 1 h 31 min with a peak
+  of 4.0 GB; validation loss 1.027 → 0.0041. `--probe N` checks one step of N tokens
+  fits before a long run.
+- **Serving:** when `finetune/output/paintops-ft/adapter/` exists, vLLM loads it with
+  `--enable-lora` and serves it as the model `paintops-ft` beside the AWQ base, in the
+  same GPU memory. The adapter (120 MB) is not in git: rerun `train.py` to make it.
+- **Model switch:** the sidebar picks the model for new runs (`GET /api/models`,
+  `POST /api/models/default`); each run keeps the model it started with, resume included.
+- **A/B:** an investigation's *Time travel* tab re-runs the same event from just before
+  the specialists on the other model and opens the side-by-side comparison (model and
+  tool calls per specialist included).
+
+Measured on the held-out test split ([`finetune/HELDOUT.md`](finetune/HELDOUT.md)) and
+on the Phase 8 suite ([`evaluation/RESULTS.md`](evaluation/RESULTS.md)):
+
+| Held-out test split (148 specialist conversations) | base (AWQ) | fine-tuned |
+|---|---|---|
+| First turn calls a tool (valid name and JSON arguments) | 28% | 100% |
+| Confidence error vs the reference (mean) | 0.39 | 0.13 |
+| False alarm (reference < 0.5, model ≥ 0.5) | 100% | 31% |
+| Missed signal (reference ≥ 0.5, model < 0.5) | 0% | 7% |
+| Every number in the evidence found in the tool results | 94% | 93% |
+| Seconds per example | 8.1 | 2.9 |
+
+| Phase 8 suite, 36 valid cases, judged by the base model | base | fine-tuned | first adapter (all memory lines) |
+|---|---|---|---|
+| Every planned tool called | 92% | 100% | 100% |
+| Runs that call no tool | 4 | 0 | 0 |
+| Planted signal found | 89% | 67% | 0% |
+| False alarm before the critic | 100% | 43% | 1% |
+| False alarm after the critic | 1% | 4% | 0% |
+| Critic send-backs | 36 | 6 | 0 |
+| Severity in band / SOP hit | 94% / 89% | 97% / 100% | 94% / 100% |
+| Judge groundedness (mean) | 0.60 | 0.56 | 0.84 |
+| Seconds per case (mean / max) | 16.8 / 65.1 | 7.4 / 22.5 | 6.0 / 14.2 |
+
+The fine-tuned model always calls its tools, overstates much less often and runs more
+than twice as fast (fewer send-backs). It finds fewer of the planted signals than the base
+model with the critic (67% vs 89%), and its findings are no better grounded by the judge
+(0.56 vs 0.60). Its rule-style sentences sometimes get a computed delta wrong (7% of
+held-out findings have a number found nowhere in the tools or the reference; base 6%),
+which the judge rejects. The first adapter's high judge score came from findings
+that claimed little: it copied the outcome in the recalled memory instead of reading the
+tools, and found none of the signals. Both runs are in Langfuse, tagged `model:<name>`.
+
+```bash
+docker compose stop vllm                                   # the GPU holds one of them
+docker compose --profile finetune run --rm finetune python -m finetune.train
+docker compose --profile gpu up -d vllm                    # now also serves paintops-ft
+.\.venv\Scripts\python.exe -m finetune.heldout
+.\.venv\Scripts\python.exe evaluation\evaluate.py --mode llm --judge --model paintops-ft
+```
+
 ## Control room UI
 
 `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui, React Flow, React Three Fiber):
 
 - **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the four named scenarios. In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
-- **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject (with an editable draft). *Agents* shows the recalled memory, the plan (what the supervisor added and why) and the critic's review; *Time travel* forks the run from a checkpoint with edits and opens a side-by-side comparison.
+- **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject (with an editable draft). *Agents* shows the recalled memory, the plan (what the supervisor added and why) and the critic's review; *Time travel* forks the run from a checkpoint with edits, or re-runs it on the other model (A/B, Phase 12), and opens a side-by-side comparison. The sidebar switches the model new runs use (base or fine-tuned).
 - **Review inbox**, **Tickets**, and **Workflows** (the LangGraph graph as the API describes it).
 - **Retrieval**: one SOP search stage by stage (rewritten query, BM25, vectors, fused, reranked, cited with the citation check's verdict), with a switch per technique; each investigation links to its own search.
 - **Knowledge graph**: search the entities, draw one's neighbourhood at 1 or 2 hops, click a node to move to it, and see the documents `graph_lookup` links to it with their paths.
@@ -258,7 +329,8 @@ docker compose up --build
 | `init` | One-shot: creates tables, seeds the synthetic plant and the knowledge graph, builds the SOP index and caches the embedding and reranker models | exits when done |
 | `n8n` | Ingestion, notifications, escalation, simulator and error workflows, imported from `n8n/` at start | http://localhost:5678 |
 | `mailpit` | Catches email sent inside the stack | http://localhost:8025 |
-| `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false` | http://localhost:8001 |
+| `vllm` | Model server on an NVIDIA GPU, only with `--profile gpu`; the agents use it when `DEMO_MODE=false`. Also serves the fine-tuned adapter as `paintops-ft` when one has been trained | http://localhost:8001 |
+| `finetune` | One-shot QLoRA training on the GPU, only with `--profile finetune` (stop `vllm` first) | — |
 | `langfuse-web`, `langfuse-worker` | Langfuse: traces of every investigation (UI and ingestion; background writer). Its tables live in the `langfuse` schema of the same Postgres | http://localhost:3000 |
 | `clickhouse`, `langfuse-redis`, `langfuse-minio` | Langfuse's trace store, queue and raw-event storage | inside the network only |
 | `prometheus` | Scrapes the API's `/metrics` every 15 s, keeps 7 days and the exemplars | http://localhost:9190 |
@@ -327,11 +399,11 @@ Reset local demo DBs (destructive):
 - No login or roles: anyone who can open the UI can review and start demo scenarios.
 - Runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`.
 - The vision model is trained and tested on synthetic images only; real panel photos would need real labelled data.
-- With the real 3B model, findings can state facts no tool returned and the model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). Severity and routing do not depend on the model's text.
+- With the real 3B model, findings can state facts no tool returned and the base model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). The fine-tuned model calls its tools every time but misses more signals and can get computed numbers wrong. Severity and routing do not depend on the model's text.
 
 ## What comes next
 
-The plan continues with fine-tuning the local LLM, Kubernetes, and a free public deployment.
+The plan continues with Kubernetes and a free public deployment.
 
 ## Spec
 

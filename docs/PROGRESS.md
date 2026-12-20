@@ -24,9 +24,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 8 | Observability and continuous evaluation | ✅ merged | [#20](https://github.com/Chinmoy-04/paintops/pull/20) |
 | 9 | Advanced RAG and a knowledge graph | ✅ merged | [#21](https://github.com/Chinmoy-04/paintops/pull/21) |
 | 10 | Agent memory, self-critique, dynamic planning | ✅ merged | [#22](https://github.com/Chinmoy-04/paintops/pull/22) |
-| 11 | Vision defect model | ✅ PR open | branch `v3/11-vision` |
-| 12 | Fine-tuning the local LLM | ⏭ next | — |
-| 13–15 | See `MASTER_PLAN.md` | not started | — |
+| 11 | Vision defect model | ✅ merged | [#23](https://github.com/Chinmoy-04/paintops/pull/23) (Ollama path removed in [#24](https://github.com/Chinmoy-04/paintops/pull/24)) |
+| 12 | Fine-tuning the local LLM | ✅ PR open | branch `v3/12-finetune` |
+| 13 | Kubernetes | ⏭ next | — |
+| 14–15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -1046,6 +1047,94 @@ Decisions:
 - The vision service takes JSON base64, not multipart, the same form events carry.
 - The n8n simulator sends images half the time (it still starts scenarios otherwise).
 
+## Phase 12 — Fine-tuning the local LLM ✅
+
+Branch `v3/12-finetune` · lab `learn/labs/12-finetune-basics/` · lesson `learn/12-finetune.md`
+(both local only)
+
+Built:
+- Lab L12: LoRA by hand on one linear layer (equal to the base at init, 3.1% of the
+  weights, merge gives the same output), chat-template tokenisation with a label mask
+  (prefix-stable check), a tiny QLoRA run (held-out exact match 0% → 92%). No PaintOps code.
+- **Dataset** (`finetune/collect.py`, `finetune/build_dataset.py`, `finetune/data/`,
+  `finetune/DATA_CARD.md`): 400 synthetic events sent through `/api/events` in demo mode
+  (321 monitored, 79 approved by the reviewer "dataset-collector (scripted)"); the builder
+  reads them back through the API and rebuilds, per specialist finding, the conversation
+  (system prompt, `_brief`, each tool call and its stored result, `FINDING_REQUEST`, the
+  finding as JSON). Targets are the demo-mode (rule-based) findings. Split by investigation
+  by hash (train 1,085 / val 109 / test 148 examples); 13 findings near an evaluation case
+  skipped; memory lines left out of half the briefs by hash (679 keep them). Skipped:
+  failed findings, findings the critic sent back, tools not called.
+- **Training** (`finetune/train.py`, `finetune/Dockerfile`, `finetune/requirements.txt`,
+  Compose service `finetune`, profile `finetune`): python 3.12 + torch 2.14.1 cu130 +
+  transformers 5.27.1 + peft 0.22.0 + bitsandbytes 0.51.0. Qwen2.5-3B-Instruct in NF4,
+  LoRA r=16 / alpha 32 on all linear layers (29.9 M trainable, 0.96%), loss on assistant
+  tokens only (the vocabulary head runs on labelled positions only), gradient
+  checkpointing, `--probe N` memory check. Writes `finetune/output/<run>/` (git-ignored).
+- **Serving:** the `vllm` service starts through `sh -c` and adds `--enable-lora
+  --max-lora-rank=16 --lora-modules paintops-ft=…` when
+  `finetune/output/${VLLM_LORA_RUN:-paintops-ft}/adapter/adapter_config.json` exists
+  (mounted read-only at `/adapters`). The adapter is served on the AWQ base; no merge.
+- **Model per run** (`app/services/llm.py`, `run_manager.py`, `graph/state.py`): a
+  `ContextVar` model (`use_model`) over a process default (`set_default_model`), falling
+  back to `LLM_MODEL`; a new run is pinned to the default and stores `llm_model` in the
+  state, so a resume keeps it. Demo mode ignores it.
+- **API:** `GET /api/models` (demo mode, default, models vLLM serves, reachable),
+  `POST /api/models/default` (409 for demo mode, vLLM down or an unknown model); fork takes
+  `model` (checked the same way); `/agent` returns `llm_model`; the investigation list takes
+  `?limit=` (1–2000, default 50).
+- **UI:** a model switch in the sidebar footer ("Scripted (demo mode)" in demo mode); the
+  *Time travel* tab has an A/B section that forks from the earliest checkpoint before the
+  specialists on the other model and opens the compare page; Compare shows a Model row and
+  the tools each specialist called.
+- **Scoring:** `finetune/heldout.py` (test split, temperature 0: first-turn tool call and
+  validity, tool coverage, finding validity, confidence error, false alarm, missed signal
+  with and without memory, numbers grounded, latency) writes `finetune/HELDOUT.md`;
+  `evaluation/evaluate.py --model <name>` runs the Phase 8 suite on that model (the judge
+  stays `LLM_MODEL`), writes `results/llm-<name>.json` and tags Langfuse traces
+  `model:<name>`.
+
+Measured (2026-12-20):
+- Probe at 6,144 tokens: peak 4.79 GB allocated, 0.77 GB left: the 3B model fits, no 1.5B
+  fallback. Training: 2 epochs, 1 h 31 min, peak 3.96 GB, validation loss 1.027 → 0.0041.
+- Held-out (148 examples), base AWQ vs fine-tuned: first turn calls a valid tool 28% →
+  100%; confidence error 0.39 → 0.13; false alarm 100% → 31%; missed signal 0% → 7% (3%
+  with memory lines, 11% without); numbers grounded 94% → 93%; 8.1 → 2.9 s.
+- Phase 8 suite (36 valid cases, judge = base), base vs fine-tuned: all tools called 92%
+  → 100% (no-tool runs 4 → 0); signal found 89% → 67%; false alarm before the critic 100%
+  → 43%, after 1% → 4%; send-backs 36 → 6; severity in band 94% → 97%; SOP hit 89% →
+  100%; judge groundedness 0.60 → 0.56; 16.8 → 7.4 s per case (max 65 → 22 s).
+- First adapter (every brief with memory lines, kept as `finetune/output/paintops-ft-v1/`):
+  signal found **0%**, judge 0.84, false alarm 1%. On held-out briefs with a signal it kept
+  23 of 24 with the memory lines and 9 of 24 without: it copied the recalled latest cause
+  instead of reading the tools. Fixed by the memory dropout above; no label changed.
+- Real-model UI (vLLM + `DEMO_MODE=false`, rebuilt images): the switch lists both models;
+  a `booth03_orange_peel` run on the base, then *Run A/B and compare*: the fork ran on
+  `paintops-ft`, both paused for review, and the compare page marked Model, Environment,
+  History, Process (base: History and Process called no tool and the critic lowered them;
+  fine-tuned: every tool called), Critic and Route. `POST /api/models/default`: switch and
+  back worked, unknown model 409; with `VLLM_LORA_RUN=none` vLLM listed only the base and
+  `paintops-ft` got 409.
+
+Tests: 187 passing, 1 skipped on SQLite. New: `tests/test_finetune.py` (default and pinned
+model; demo mode ignores the switch; the pinned model reaches sync nodes and parallel
+`Send` branches; the run manager pins and stores the model; models API in demo mode and
+with stubbed vLLM models; fork with a model refused in demo mode; a dataset example's
+structure; held-out number grounding and summary). `npm run lint` and `npm run build`
+clean.
+
+Decisions:
+- Targets are the demo-mode findings (your choice): grounded by construction, so the model
+  learns tool habits and calibration from the rules, not new reasoning.
+- Approvals by a scripted reviewer through the decision endpoint (your choice); the data
+  card says so.
+- Memory lines dropped from half the briefs after the first adapter learnt to copy them.
+- `?limit=` on the investigation list (the builder needs every investigation).
+- The model switch is `POST`, not `PUT`: the API's CORS allows GET and POST only.
+- The adapter (120 MB) and training output are not committed; the dataset (2.2 MB) is.
+- vLLM's LoRA flags are added by a shell entrypoint, so a clone without an adapter still
+  starts.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -1063,10 +1152,10 @@ Decisions:
 | ~~`/health` stays 200 while Postgres is down (it does not check the database)~~ | done in Phase 8 |
 | ~~The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it~~ | done in Phase 9 (HF cache, `HF_HUB_OFFLINE=1`) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
-| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth. Phase 10: the critic lowers claims its tool results do not support, but the text stays as written (judge groundedness 0.59) | Phase 12 (fine-tuning) |
-| ~~The real model sometimes calls no tools~~ Phase 10: the critic sends such a specialist back once; 12 runs still call no tool after it (5 process, 7 history) and are lowered to "not assessed" | Phase 12 (fine-tuning) |
+| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth. Phase 10: the critic lowers claims its tool results do not support, but the text stays as written (judge groundedness 0.59). Phase 12: the fine-tuned model writes rule-style evidence but still gets computed deltas wrong (judge 0.56 vs base 0.60) | Later model work (a tool that returns the delta, or a larger model) |
+| ~~The real model sometimes calls no tools~~ Phase 10: the critic sends such a specialist back once; 12 runs still call no tool after it (5 process, 7 history) and are lowered to "not assessed". Phase 12: the fine-tuned model calls every tool (0 no-tool runs) | done in Phase 12 (with `paintops-ft`) |
 | ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
-| ~~Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100%)~~ The critic lowers it to the rule-based reading: 0% after the critic in Phase 10 (98% before). The model itself still does it | done in Phase 10 (critic); Phase 12 (fine-tuning) for the model |
+| ~~Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100%)~~ The critic lowers it to the rule-based reading: 0% after the critic in Phase 10 (98% before). Phase 12: 43% before the critic with `paintops-ft` | done in Phase 10 (critic); reduced in Phase 12 |
 | ~~Real model: the process agent searches SOPs with generic words, never the defect; the expected SOP comes back in 47% of cases~~ The search is now rewritten from the event: 86% in Phase 9. Specialists still skip their tools sometimes (5 runs) | Phase 9 done (retrieval); Phase 10 (dynamic planning) for skipped tools |
 | Real model, Phase 9 vs Phase 8: severity in band 94% → 86%, planted signal 93% → 85%, judge groundedness 0.65 → 0.57. Phase 10: severity 94%, signal 85%, judge 0.59; the cause of the Phase 9 drop was not isolated | Later evaluation work |
 | The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss. The Phase 8 judge scores groundedness, not the signal, so this check is unchanged | Later evaluation work |
@@ -1095,13 +1184,13 @@ Decisions:
 | Langfuse and Grafana run with development secrets (keys, salt, encryption key, passwords in Compose defaults) | Phase 14 (deployment secrets) |
 | Langfuse v4 scores can't be read back through its public API (they show in the UI and are stored in ClickHouse) | Keep as is unless a later phase reads them |
 | The equipment agent's own logs are plain text, not the API's JSON lines | Later phase that touches the agent |
-| The LLM judge relies on the 3B model splitting a finding into one-fact claims; it often merges a true and an invented part, and the whole claim is then rejected | Phase 12 (fine-tuning) or a larger judge model |
+| The LLM judge relies on the 3B model splitting a finding into one-fact claims; it often merges a true and an invented part, and the whole claim is then rejected | A larger judge model (not fine-tuned in Phase 12) |
 | The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
 | The full search can return fewer than `SOP_TOP_K` (3) documents: the reranker reads the top 12 chunks, and they can come from only two documents (orange peel on a basecoat booth gives 2) | Later retrieval work if a shorter list matters |
 | `init` itself still asks the Hub when it checks the cached models ("unauthenticated requests" warning); the API does not | Keep as is (`init` is where the models are fetched) |
 | With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode. Not changed in Phase 10 (harmless) | Keep as is |
-| Phase 10 real-model runs take about 20 s per case (8 s in Phase 9): the history specialist, the send-back round (34 of 36 cases) and two more model calls. One case took 191 s | Phase 12 (a fine-tuned model that calls its tools first time needs fewer send-backs) |
-| The model supervisor asks for a second round often (16 of 36 cases) with reasons the 3B model invents | Phase 12 (fine-tuning), or limit it if the time matters |
+| Phase 10 real-model runs take about 20 s per case (8 s in Phase 9): the history specialist, the send-back round (34 of 36 cases) and two more model calls. One case took 191 s. Phase 12: 7.4 s per case with `paintops-ft` (6 send-backs) | done in Phase 12 (with `paintops-ft`) |
+| The model supervisor asks for a second round often (16 of 36 cases) with reasons the 3B model invents. The fine-tuned model was trained on specialists only, but when selected it also plans and critiques (specialists added in 52 runs) | Later model work, or limit it if the time matters |
 | Memory in SQLite runs (venv without Postgres) is an `InMemoryStore`: it is lost when the API stops | Keep as is (Compose uses Postgres) |
 | A fork copies the state only; it does not show the original's steps up to the checkpoint in its live view (it starts from the fork point) | Later UI work if needed |
 | The schema changed (fork columns, `event_id` no longer unique): an old database needs `docker compose down -v` (still no migration tool) | Later phase that changes the schema again |
@@ -1110,6 +1199,10 @@ Decisions:
 | The labelling threshold (0.9) is a setting, but the Image tab's text does not show it | Later UI work if the threshold changes |
 | Images are stored in Postgres (`event_images.image_data`); there is no size cap per day or clean-up | Phase 14 (public demo reset job) |
 | `vision/train.py` is not run in CI (needs the GPU and the dataset); the committed model is tested instead | Keep as is |
+| The fine-tuned model finds fewer planted signals than the base with the critic (67% vs 89% on the Phase 8 suite) | Later model work (more varied targets, or real-model findings the judge accepts) |
+| The A2A equipment agent keeps its own `LLM_MODEL`: the switch and A/B do not change it in `a2a` mode (the evaluation runs it locally) | Later phase that touches the agent |
+| The adapter is not in git; a fresh clone serves the base only until `train.py` is rerun (1 h 31 min) | Keep as is (120 MB) |
+| `finetune/train.py` and `heldout.py` are not run in CI (GPU, vLLM) | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
 
 ## Decisions and deviations
@@ -1163,47 +1256,43 @@ Decisions:
 - 2026-12-19, Phase 9 chat: **n8n error-email throttling assigned to Phase 14** (your decision); added to its scope in `MASTER_PLAN.md`.
 - Phase 11: no plan deviations. Details chosen in the phase (training venv on the host, Grad-CAM inside the ONNX graph, `unclassified` placeholder and a new table instead of a reset, `record_no_defect`, JSON base64) are in the Phase 11 entry.
 - 2026-12-19, Phase 11 chat: **removed the unused `ChatOllama` path** (your request): `analysis_service.py` keeps only `demo_severity` and `demo_cause_hypothesis`; the `LLM_PROVIDER` and `OLLAMA_BASE_URL` settings and the `langchain-community` dependency are gone. Ollama still works as a fallback through its OpenAI-compatible `/v1` at `LLM_BASE_URL`.
+- Phase 12: no plan deviations. Details chosen in the phase (demo-mode targets, scripted approvals, memory dropout, `?limit=`, POST for the switch, the vLLM shell entrypoint, adapter not committed) are in the Phase 12 entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 12, fine-tuning the local LLM
+## Next phase: start here — Phase 13, Kubernetes
 
-- **Before starting:** check that `main` contains Phase 11 (the `v3/11-vision` PR) and
-  that its CI passed, then confirm the Phase 12 scope in one short message.
-- **Branch:** `v3/12-finetune` from an up-to-date `main`.
-- **Lab first:** L12 (`docs/learn/labs/12-…/`): LoRA/QLoRA on a tiny model, PEFT adapters,
-  a held-out split, before touching the Phase 5 model.
-- **Scope:** `MASTER_PLAN.md`, Phase 12: dataset from stored investigation traces and
-  approved tickets (with a test split and a data card), QLoRA of the Phase 5 model family
-  in its own container (`finetune/train.py`, PEFT + Transformers; fall back to 1.5B if 8 GB
-  is not enough, verified first), the adapter in vLLM (or a merged model), base vs
-  fine-tuned on the Phase 8 evaluation suite, a model switch and A/B view in the UI.
-- **Risks to check first:** whether 8 GB holds a QLoRA run of the 3B model; LoRA adapter
-  serving on the AWQ base in vLLM; the GPU is shared (stop vLLM while training:
-  `docker compose stop vllm`).
-- **Phase 11 things Phase 12 meets:**
-  - The CUDA PyTorch that works on the RTX 5060 is `torch 2.14.1+cu130` (index
-    `https://download.pytorch.org/whl/cu130`; `cu128` stops at 2.11). `.venv-vision` has it;
-    Phase 12's training container needs a CUDA 12.8+ build too.
-  - The graph now starts `intake → classify_defect → triage`. Traces of image events
-    have a `vision` key in the state; a label from a person shows as confidence 1.0.
-  - Investigations can end as `no_defect` or wait as `awaiting_label`: leave those out of
-    the training data (no findings, no ticket).
+- **Before starting:** check that `main` contains Phase 12 (the `v3/12-finetune` PR) and
+  that its CI passed, then confirm the Phase 13 scope in one short message.
+- **Branch:** `v3/13-kubernetes` from an up-to-date `main`.
+- **Lab first:** L13 (`docs/learn/labs/13-…/`): kind, Pods, Deployments, Services,
+  ConfigMaps and Secrets on a toy app, then a Helm chart, before the PaintOps stack.
+- **Scope:** `MASTER_PLAN.md`, Phase 13: a kind cluster; raw manifests (Deployments,
+  Services, ConfigMaps, Secrets, a Postgres StatefulSet, an `init` Job), then the same as a
+  Helm chart in `deploy/helm/paintops/`; probes, requests and limits, an Ingress, an HPA on
+  the API, a rolling update and a rollback; investigations moved to a worker Deployment fed
+  by a Postgres-backed job queue; Prometheus and Grafana scraping the cluster; vLLM stays
+  on the host GPU, reached by URL.
+- **Phase 12 things Phase 13 meets:**
+  - Model choice lives in the API process (`set_default_model`) and in each run's state
+    (`llm_model`). With several API pods and workers, the process default is per pod: the
+    worker must read `llm_model` from the job/state (the run manager's `_model_for` does
+    this today), and the switch needs a shared place (database or ConfigMap) if it should
+    hold across pods.
+  - vLLM serves `paintops-ft` only when `finetune/output/paintops-ft/adapter/` exists on
+    the host; the cluster's `LLM_BASE_URL` points at the host vLLM.
+  - The `finetune` service is a one-off GPU job, not part of the cluster.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start `Docker
   Desktop.exe` if `docker info` fails; add `/d/Docker/DockerDesktop/resources/bin` to Git
-  Bash's PATH). Demo mode is the default. Langfuse :3000, Grafana :3001, Prometheus :9190,
-  vision :8002. Real model: `docker compose --profile gpu up -d vllm`, wait for `curl
-  localhost:8001/v1/models`, then `DEMO_MODE=false docker compose --profile gpu up -d api
-  equipment-agent`; `docker compose stop vllm` afterwards. n8n's CLI can run a workflow
-  once beside the running server with another broker port: `docker compose exec -e
-  N8N_RUNNERS_BROKER_PORT=5690 n8n n8n execute --id PaintOpsLineSim1`.
-- **Evaluation:** set `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev` /
-  `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, start vLLM, then `python evaluation/evaluate.py
-  --mode demo --judge` and `--mode llm --judge` (the llm run takes about 20 minutes).
-  `EQUIPMENT_MODE=a2a … --mode demo` writes `results/demo.json` too: rename it to
-  `demo-a2a.json`.
+  Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). Demo mode is the default. Langfuse
+  :3000, Grafana :3001, Prometheus :9190, vision :8002. Real model: `docker compose
+  --profile gpu up -d vllm`, wait for `curl localhost:8001/v1/models`, then
+  `DEMO_MODE=false docker compose --profile gpu up -d api equipment-agent`; `docker
+  compose stop vllm` afterwards.
+- **Evaluation:** `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev`,
+  `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, `LANGFUSE_BASE_URL=http://localhost:3000`,
+  `LLM_BASE_URL=http://localhost:8001/v1`, `PYTHONIOENCODING=utf-8`, then `python
+  evaluation/evaluate.py --mode demo|llm --judge [--model paintops-ft]` (an llm run takes
+  10–20 minutes).
 - **Venv:** `pip install -e ".[dev]"`, `pip install -r agents/equipment_maf/requirements.txt`
-  and `pip install -r vision/requirements.txt`. Vision retraining: `.venv-vision` (see
-  `vision/requirements-train.txt`), `python vision/generate.py`, then
-  `PYTHONIOENCODING=utf-8 .venv-vision/Scripts/python.exe -m vision.train` (the ONNX
-  exporter prints characters the Windows console cannot encode otherwise).
-- **After Phase 12:** Phase 13 (Kubernetes).
+  and `pip install -r vision/requirements.txt`.
+- **After Phase 13:** Phase 14 (CI/CD and free public deployment).

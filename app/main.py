@@ -13,7 +13,7 @@ from prometheus_client.exposition import choose_encoder
 from sqlalchemy import text
 
 from app import __version__
-from app.api import decisions, events, investigations, memory, notifications, observability, plant, rag, vision
+from app.api import decisions, events, investigations, memory, models, notifications, observability, plant, rag, vision
 from app.config import DEFAULT_API_KEY, get_settings
 from app.database.session import get_session_factory, init_db
 from app.graph.builder import open_graph
@@ -79,6 +79,7 @@ app.include_router(observability.router)
 app.include_router(rag.router)
 app.include_router(memory.router)
 app.include_router(vision.router)
+app.include_router(models.router)
 
 
 @app.get("/health")

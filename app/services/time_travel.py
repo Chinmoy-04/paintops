@@ -8,6 +8,9 @@ the edited state. The original thread is not touched.
 
 A fork is a what-if run: it writes no long-term memory, and no reviewer decision is
 accepted on it, so it can never create a ticket.
+
+Phase 12: a fork may also run on another model (the A/B view: the same event and the
+same checkpoint, base model vs fine-tuned).
 """
 
 from __future__ import annotations
@@ -58,7 +61,12 @@ def apply_edits(values: dict[str, Any], edits: dict[str, Any]) -> dict[str, Any]
 
 
 async def fork_investigation(
-    session: Session, investigation_id: str, checkpoint_id: str, edits: dict[str, Any], manager: RunManager
+    session: Session,
+    investigation_id: str,
+    checkpoint_id: str,
+    edits: dict[str, Any],
+    manager: RunManager,
+    model: str | None = None,
 ) -> dict[str, Any]:
     """Create the fork and start its run. LookupError: unknown investigation or checkpoint;
     ValueError: the checkpoint cannot be forked or the edits are invalid."""
@@ -92,6 +100,8 @@ async def fork_investigation(
         fork_edits=edits,
     )
     values.update(investigation_id=fork.investigation_id, thread_id=fork.thread_id, fork_of=inv.investigation_id)
+    if model:
+        values["llm_model"] = model
     findings = latest_findings(values.get("findings") or [])
     analysis = values.get("analysis") or {}
     update_investigation(
@@ -111,7 +121,7 @@ async def fork_investigation(
         ),
         revision_count=values.get("revision_count") or 0,
     )
-    details = {"checkpoint_id": checkpoint_id, "as_node": as_node, "next": list(snap.next), "edits": edits}
+    details = {"checkpoint_id": checkpoint_id, "as_node": as_node, "next": list(snap.next), "edits": edits, "model": model}
     add_audit_event(session, investigation_id=fork.investigation_id, node_name="api", action="fork_created", details={**details, "fork_of": inv.investigation_id})
     add_audit_event(session, investigation_id=inv.investigation_id, node_name="api", action="forked", details={**details, "fork": fork.investigation_id})
     session.commit()

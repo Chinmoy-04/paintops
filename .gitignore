@@ -57,3 +57,7 @@ web/models-src/
 data/vision/
 vision/runs/
 .venv-vision/
+
+# Phase 12: trained adapters, logs and held-out scores (finetune/train.py, heldout.py).
+# The adapter is about 120 MB; retrain it with finetune/train.py.
+finetune/output/
