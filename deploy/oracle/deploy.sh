@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs or updates the public demo to one version of the pipeline's images:
-#   sudo sh deploy/oracle/deploy.sh 3.0.0        # a release tag (v3.0.0)
+#   sudo sh deploy/oracle/deploy.sh 3.0          # a release tag (v3.0)
 #   sudo sh deploy/oracle/deploy.sh sha-1a2b3c4  # any commit on main
 # A failed update goes back to the previous version by itself.
 set -eu

@@ -40,7 +40,7 @@
 ## 3. Images
 
 Merging to `main` publishes `ghcr.io/chinmoy-04/paintops-{api,web,vision,equipment-agent}`
-(tags `main` and `sha-<commit>`; a git tag `v3.0.0` adds `3.0.0`). A new package can start
+(tags `main` and `sha-<commit>`; a git tag `v3.0` adds `3.0`). A new package can start
 private: on GitHub, open each one under your profile's **Packages**, then *Package settings*
 -> *Change visibility* -> **Public**. Otherwise the VM gets `ImagePullBackOff`.
 
@@ -74,7 +74,7 @@ address, put it in `public.uiOrigin` in `deploy/oracle/secrets.yaml` and run `de
 ## 6. Everyday work (on the VM)
 
 ```bash
-git pull && sudo sh deploy/oracle/deploy.sh 3.0.0       # update; a failed one rolls back by itself
+git pull && sudo sh deploy/oracle/deploy.sh 3.0       # update; a failed one rolls back by itself
 sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm history paintops -n paintops
 sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm rollback paintops <revision> -n paintops
 sudo k3s kubectl -n paintops get pods

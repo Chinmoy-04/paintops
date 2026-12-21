@@ -1,5 +1,7 @@
 # PaintOps on Kubernetes (Phase 13)
 
+The public demo (Oracle VM + Vercel) has its own guide: [`oracle/README.md`](oracle/README.md).
+
 A local cluster with [kind](https://kind.sigs.k8s.io/), first with plain manifests
 (`deploy/k8s/`), then the whole stack as a Helm chart (`deploy/helm/paintops/`).
 Compose (`docker compose up`) stays the everyday way to run PaintOps; this is the same

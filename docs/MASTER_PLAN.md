@@ -288,6 +288,11 @@ Branch `v3/14-cicd-deploy`.
 - *Added 2026-12-19 (your decision in the Phase 9 chat):* the n8n error workflow is
   throttled, so a long outage sends one email per workflow per interval instead of one per
   failed run.
+- *Decided 2026-12-21 (your choice, after checking the free tiers):* the **UI runs on Vercel**
+  (Hobby, `*.vercel.app`) and **everything else on one Oracle Always Free VM** (2 Arm cores,
+  12 GB; halved in 2026) with **k3s and the Helm chart**. The API gets HTTPS on a free DuckDNS
+  name. The demo is strictly read-only. Fallback if Oracle has no capacity: a slim read-only
+  API on Render with Neon Postgres.
 
 ### Phase 15 — Capstone
 Branch `v3/15-capstone`.

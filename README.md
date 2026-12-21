@@ -377,6 +377,12 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 
 The same stack runs on a local [kind](https://kind.sigs.k8s.io/) cluster, as plain manifests (`deploy/k8s/`) or as a Helm chart (`deploy/helm/paintops/`), behind a Traefik Ingress at `http://paintops.localhost:8090`. There the API only queues runs in a Postgres table (`RUN_EXECUTOR=queue`), and a separate worker Deployment (`python -m app.worker`) runs them, so the API (autoscaled on CPU) and the workers scale separately. vLLM stays on the host GPU. Steps and exercises (autoscaling, rolling update, rollback, worker drain): [`deploy/README.md`](deploy/README.md).
 
+### Public demo and CI/CD
+
+Every pull request runs the lint, the tests (SQLite and Postgres), the web build, a demo-mode evaluation gate, Helm lint, and builds and scans the four images for x86 and Arm. Merges to `main` and `v*` tags publish them to GitHub Container Registry ([`ci.yml`](.github/workflows/ci.yml)).
+
+The public demo is designed for free hosting: the UI on Vercel, and the rest on one Oracle Always Free VM with k3s and the same Helm chart. It uses the scripted model, is read-only (`PUBLIC_READ_ONLY=true`: the API refuses writes without the key), is rate limited per visitor, and a job resets it every 6 hours. Setup and secrets checklist: [`deploy/oracle/README.md`](deploy/oracle/README.md).
+
 ### Example requests
 
 Direct FastAPI:
@@ -401,6 +407,8 @@ curl -X POST http://localhost:5678/webhook/paintops-event ^
 
 ```bash
 .\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\python.exe evaluation\evaluate.py --gate   # what CI requires
 .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
 # The same with the equipment specialist over A2A (agent and data endpoints start in-process):
 $env:EQUIPMENT_MODE="a2a"; .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
@@ -421,14 +429,14 @@ Reset local demo DBs (destructive):
 - No PLC / OPC-UA / MQTT / ERP integration.
 - No automatic production stop, parameter change, vehicle release, or rework authorisation.
 - Every action ticket requires human approval; rejections create no tickets.
-- No login or roles: anyone who can open the UI can review and start demo scenarios.
+- No login or roles: anyone who can open the UI can review and start demo scenarios, unless `PUBLIC_READ_ONLY=true`.
 - In Compose, runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`. On Kubernetes a stopping worker hands its runs back to the queue; a worker killed outright (OOM, node lost) leaves its job `running` (see `docs/PROGRESS.md`).
 - The vision model is trained and tested on synthetic images only; real panel photos would need real labelled data.
 - With the real 3B model, findings can state facts no tool returned and the base model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). The fine-tuned model calls its tools every time but misses more signals and can get computed numbers wrong. Severity and routing do not depend on the model's text.
 
 ## What comes next
 
-The plan continues with CI/CD and a free public deployment.
+The plan ends with the capstone: one full shift scenario, the final docs and a recorded demo.
 
 ## Spec
 
