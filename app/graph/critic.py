@@ -80,7 +80,7 @@ def model_review(findings: list[dict[str, Any]]) -> list[ModelIssue]:
     ]
     if not blocks:
         return []
-    reply = get_chat_model().invoke(REVIEW_PROMPT.replace("{findings}", "\n\n".join(blocks)))
+    reply = get_chat_model(base=True).invoke(REVIEW_PROMPT.replace("{findings}", "\n\n".join(blocks)))
     text = reply.content if isinstance(reply.content, str) else json.dumps(reply.content)
     return ModelReview.model_validate_json(_json_object(text)).issues
 

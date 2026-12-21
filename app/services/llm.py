@@ -116,14 +116,19 @@ def provider_name() -> str:
     return DEMO_PROVIDER if get_settings().demo_mode else active_model()
 
 
-def get_chat_model(*, demo_script: list[dict[str, Any]] | None = None) -> BaseChatModel:
-    """Return the chat model specialists use. `demo_script` is only used in DEMO_MODE."""
+def get_chat_model(
+    *, demo_script: list[dict[str, Any]] | None = None, base: bool = False
+) -> BaseChatModel:
+    """Return the chat model specialists use. `demo_script` is only used in DEMO_MODE.
+
+    `base=True` always uses LLM_MODEL, whatever the run's model: the supervisor and the
+    critic, which the Phase 12 adapter was not trained for."""
     settings = get_settings()
     if settings.demo_mode:
         return ScriptedChatModel(script=list(demo_script or []))
     return ChatOpenAI(
         base_url=settings.llm_base_url,
-        model=active_model(),
+        model=settings.llm_model if base else active_model(),
         # Local servers ignore the key, but the client requires one.
         api_key=settings.openai_api_key or "not-needed",
         temperature=settings.llm_temperature,

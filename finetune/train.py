@@ -70,10 +70,28 @@ def encode(tokenizer: Any, example: dict[str, Any]) -> dict[str, list[int]]:
     return {"input_ids": full, "labels": labels}
 
 
-def load_split(tokenizer: Any, name: str, max_len: int, limit: int = 0) -> tuple[list[dict[str, list[int]]], int]:
+def balance(rows: list[dict[str, Any]], min_positive: float) -> list[dict[str, Any]]:
+    """Repeat the findings with a cause (confidence >= 0.5) of any specialist where they
+    are fewer than `min_positive` of its examples, so "nothing found" is not the habit."""
+    out: list[dict[str, Any]] = []
+    for name in sorted({r["meta"]["specialist"] for r in rows}):
+        mine = [r for r in rows if r["meta"]["specialist"] == name]
+        pos = [r for r in mine if json.loads(r["messages"][-1]["content"])["confidence"] >= 0.5]
+        repeat = 1
+        while pos and (len(pos) * repeat) / (len(mine) + len(pos) * (repeat - 1)) < min_positive and repeat < 4:
+            repeat += 1
+        out += mine + pos * (repeat - 1)
+        print(f"{name}: {len(pos)} of {len(mine)} with a cause, repeated x{repeat}")
+    return out
+
+
+def load_split(
+    tokenizer: Any, name: str, max_len: int, limit: int = 0, min_positive: float = 0.0
+) -> tuple[list[dict[str, list[int]]], int]:
     """Encoded examples of one split, and how many were dropped for being too long."""
     rows = [json.loads(line) for line in (DATA_DIR / f"{name}.jsonl").read_text(encoding="utf-8").splitlines() if line]
     rows = rows[:limit] if limit else rows
+    rows = balance(rows, min_positive) if min_positive else rows
     encoded = [encode(tokenizer, row) for row in rows]
     kept = [e for e in encoded if len(e["input_ids"]) <= max_len]
     return kept, len(encoded) - len(kept)
@@ -131,7 +149,7 @@ def train(args: argparse.Namespace) -> None:
     torch.manual_seed(args.seed)
     model, tokenizer = load_model(args.base, args.rank)
     model.print_trainable_parameters()
-    train_rows, train_dropped = load_split(tokenizer, "train", args.max_len, args.limit)
+    train_rows, train_dropped = load_split(tokenizer, "train", args.max_len, args.limit, args.min_positive)
     val_rows, val_dropped = load_split(tokenizer, "val", args.max_len, args.limit)
     lengths = sorted(len(r["input_ids"]) for r in train_rows)
     print(f"train tokens per example: median {lengths[len(lengths) // 2]}, max {lengths[-1]}; "
@@ -204,6 +222,7 @@ def train(args: argparse.Namespace) -> None:
         "grad_accum": args.accum,
         "max_len": args.max_len,
         "train_examples": len(train_rows),
+        "min_positive": args.min_positive,
         "val_examples": len(val_rows),
         "dropped_too_long": train_dropped + val_dropped,
         "history": history,
@@ -250,6 +269,8 @@ def main() -> None:
     parser.add_argument("--accum", type=int, default=8, help="examples per optimiser step")
     parser.add_argument("--max-len", type=int, default=6144)
     parser.add_argument("--seed", type=int, default=12)
+    parser.add_argument("--min-positive", type=float, default=0.3,
+                        help="repeat a specialist's findings with a cause up to this share of its examples (0: off)")
     parser.add_argument("--limit", type=int, default=0, help="use only the first N examples of each split (smoke test)")
     parser.add_argument("--probe", type=int, default=0, help="only check that one step of this many tokens fits")
     args = parser.parse_args()

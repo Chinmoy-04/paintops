@@ -1057,20 +1057,29 @@ Built:
   weights, merge gives the same output), chat-template tokenisation with a label mask
   (prefix-stable check), a tiny QLoRA run (held-out exact match 0% → 92%). No PaintOps code.
 - **Dataset** (`finetune/collect.py`, `finetune/build_dataset.py`, `finetune/data/`,
-  `finetune/DATA_CARD.md`): 400 synthetic events sent through `/api/events` in demo mode
-  (321 monitored, 79 approved by the reviewer "dataset-collector (scripted)"); the builder
+  `finetune/DATA_CARD.md`): 550 synthetic events sent through `/api/events` in demo mode
+  into a separate database `paintops_ft` (410 monitored, 140 approved by the reviewer
+  "dataset-collector (scripted)"; 150 of them are `--process-events` at BOOTH-05, timed to
+  the seeded batches); the builder
   reads them back through the API and rebuilds, per specialist finding, the conversation
   (system prompt, `_brief`, each tool call and its stored result, `FINDING_REQUEST`, the
   finding as JSON). Targets are the demo-mode (rule-based) findings. Split by investigation
-  by hash (train 1,085 / val 109 / test 148 examples); 13 findings near an evaluation case
-  skipped; memory lines left out of half the briefs by hash (679 keep them). Skipped:
+  by hash (train 1,490 / val 174 / test 180 examples); nothing near an evaluation case;
+  memory lines left out of half the briefs by hash (929 keep them). Skipped:
   failed findings, findings the critic sent back, tools not called.
 - **Training** (`finetune/train.py`, `finetune/Dockerfile`, `finetune/requirements.txt`,
   Compose service `finetune`, profile `finetune`): python 3.12 + torch 2.14.1 cu130 +
   transformers 5.27.1 + peft 0.22.0 + bitsandbytes 0.51.0. Qwen2.5-3B-Instruct in NF4,
   LoRA r=16 / alpha 32 on all linear layers (29.9 M trainable, 0.96%), loss on assistant
   tokens only (the vocabulary head runs on labelled positions only), gradient
-  checkpointing, `--probe N` memory check. Writes `finetune/output/<run>/` (git-ignored).
+  checkpointing, `--probe N` memory check, `--min-positive 0.3` (repeats a specialist's
+  examples that name a cause, up to 4x, in the training split only). Writes
+  `finetune/output/<run>/` (git-ignored).
+- **Environment tool** (`app/graph/specialists/environment.py`): `compare_telemetry`
+  returns the last hour's mean, baseline mean and delta per metric; the rule (`assess`)
+  copies its numbers, and demo mode calls it third.
+- **Supervisor and critic on the base model** (`get_chat_model(base=True)`): the selected
+  model runs the specialists only.
 - **Serving:** the `vllm` service starts through `sh -c` and adds `--enable-lora
   --max-lora-rank=16 --lora-modules paintops-ft=…` when
   `finetune/output/${VLLM_LORA_RUN:-paintops-ft}/adapter/adapter_config.json` exists
@@ -1094,7 +1103,22 @@ Built:
   stays `LLM_MODEL`), writes `results/llm-<name>.json` and tags Langfuse traces
   `model:<name>`.
 
-Measured (2026-12-20):
+Measured, third adapter (2026-12-21; the shipped `paintops-ft`):
+- Training: 2 epochs on 1,649 examples, 2 h 29 min, peak 3.99 GB, validation loss
+  0.957 → 0.0014.
+- Held-out (180 examples), base AWQ vs fine-tuned: first turn calls a valid tool 30% →
+  100%; confidence error 0.37 → 0.06; false alarm 100% → 13%; missed signal 0% → 0%;
+  numbers grounded 95% → 93% (environment 60% → 100% vs the second adapter; history 100% →
+  77%); 6.0 → 3.3 s.
+- Phase 8 suite (36 valid cases, judge = base), base (rerun with the compare tool) vs
+  fine-tuned: all tools called 94% → 100% (no-tool runs 3 → 0); signal found 93% → 96%;
+  false alarm before the critic 100% → 7%, after 1% → 1%; severity in band 100% → 97%; SOP
+  hit 92% → 100%; judge groundedness 0.64 → 0.84 (33 fine-tuned findings make no factual
+  claim and are left out of the mean; demo mode 27); send-backs 36 → 36 (the base critic);
+  15.3 → 11.2 s per case. Demo mode rerun (environment calls three tools): signal 100%,
+  judge 0.88.
+
+Measured, second adapter (2026-12-20; kept as `finetune/output/paintops-ft-v2/`):
 - Probe at 6,144 tokens: peak 4.79 GB allocated, 0.77 GB left: the 3B model fits, no 1.5B
   fallback. Training: 2 epochs, 1 h 31 min, peak 3.96 GB, validation loss 1.027 → 0.0041.
 - Held-out (148 examples), base AWQ vs fine-tuned: first turn calls a valid tool 28% →
@@ -1116,11 +1140,13 @@ Measured (2026-12-20):
   back worked, unknown model 409; with `VLLM_LORA_RUN=none` vLLM listed only the base and
   `paintops-ft` got 409.
 
-Tests: 187 passing, 1 skipped on SQLite. New: `tests/test_finetune.py` (default and pinned
+Tests: 189 passing, 1 skipped on SQLite. New: `tests/test_finetune.py` (default and pinned
 model; demo mode ignores the switch; the pinned model reaches sync nodes and parallel
 `Send` branches; the run manager pins and stores the model; models API in demo mode and
 with stubbed vLLM models; fork with a model refused in demo mode; a dataset example's
-structure; held-out number grounding and summary). `npm run lint` and `npm run build`
+structure and grounded environment numbers; held-out number grounding and summary; the
+compare tool gives the rule's assessment; repetition and process events; `base=True`
+ignores the pinned model). `npm run lint` and `npm run build`
 clean.
 
 Decisions:
@@ -1129,6 +1155,11 @@ Decisions:
 - Approvals by a scripted reviewer through the decision endpoint (your choice); the data
   card says so.
 - Memory lines dropped from half the briefs after the first adapter learnt to copy them.
+- After the second adapter (you agreed, 2026-12-21): the compare tool, process events plus
+  repetition, and the supervisor and critic on the base model. The `paintops_ft` database
+  was used so the collector's 550 runs stay out of the main one.
+- The `demo-a2a` column of `evaluation/RESULTS.md` was not rerun (2026-12-19, before the
+  compare tool); only its environment tool count differs.
 - `?limit=` on the investigation list (the builder needs every investigation).
 - The model switch is `POST`, not `PUT`: the API's CORS allows GET and POST only.
 - The adapter (120 MB) and training output are not committed; the dataset (2.2 MB) is.
@@ -1152,10 +1183,10 @@ Decisions:
 | ~~`/health` stays 200 while Postgres is down (it does not check the database)~~ | done in Phase 8 |
 | ~~The API contacts the Hugging Face Hub when it first loads the embedding model, even though `init` cached it~~ | done in Phase 9 (HF cache, `HF_HUB_OFFLINE=1`) |
 | ~~The `vllm` service has not been run yet (GPU passthrough, model choice)~~ | done in Phase 5 |
-| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth. Phase 10: the critic lowers claims its tool results do not support, but the text stays as written (judge groundedness 0.59). Phase 12: the fine-tuned model writes rule-style evidence but still gets computed deltas wrong (judge 0.56 vs base 0.60) | Later model work (a tool that returns the delta, or a larger model) |
+| With the real 3B model, findings can state facts no tool returned (a made-up batch id when the process agent called no tools; orange peel named in a fisheye run; misread numbers). Validation checks the JSON's shape, not its truth. Phase 10: the critic lowers claims its tool results do not support, but the text stays as written (judge groundedness 0.59). Phase 12: the environment specialist gets its deltas from `compare_telemetry`; with `paintops-ft` judge 0.84 vs base 0.64, but the history specialist sometimes writes a count no tool returned (77% of held-out findings grounded) | Later model work (a larger model) |
 | ~~The real model sometimes calls no tools~~ Phase 10: the critic sends such a specialist back once; 12 runs still call no tool after it (5 process, 7 history) and are lowered to "not assessed". Phase 12: the fine-tuned model calls every tool (0 no-tool runs) | done in Phase 12 (with `paintops-ft`) |
 | ~~`evaluation/` has no run against the real model~~ (done in Phase 7; demo mode stays the default in Compose and CI) | done in Phase 7 |
-| ~~Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100%)~~ The critic lowers it to the rule-based reading: 0% after the critic in Phase 10 (98% before). Phase 12: 43% before the critic with `paintops-ft` | done in Phase 10 (critic); reduced in Phase 12 |
+| ~~Real model: every specialist with nothing to find still reports a cause at confidence >= 0.5 (false alarm 100%)~~ The critic lowers it to the rule-based reading: 0% after the critic in Phase 10 (98% before). Phase 12: 7% before the critic with `paintops-ft` | done in Phase 10 (critic); reduced in Phase 12 |
 | ~~Real model: the process agent searches SOPs with generic words, never the defect; the expected SOP comes back in 47% of cases~~ The search is now rewritten from the event: 86% in Phase 9. Specialists still skip their tools sometimes (5 runs) | Phase 9 done (retrieval); Phase 10 (dynamic planning) for skipped tools |
 | Real model, Phase 9 vs Phase 8: severity in band 94% → 86%, planted signal 93% → 85%, judge groundedness 0.65 → 0.57. Phase 10: severity 94%, signal 85%, judge 0.59; the cause of the Phase 9 drop was not isolated | Later evaluation work |
 | The evaluation's signal check matches label keywords; it scored one correct finding ("increase in fisheye craters") as a miss. The Phase 8 judge scores groundedness, not the signal, so this check is unchanged | Later evaluation work |
@@ -1189,8 +1220,8 @@ Decisions:
 | The full search can return fewer than `SOP_TOP_K` (3) documents: the reranker reads the top 12 chunks, and they can come from only two documents (orange peel on a basecoat booth gives 2) | Later retrieval work if a shorter list matters |
 | `init` itself still asks the Hub when it checks the cached models ("unauthenticated requests" warning); the API does not | Keep as is (`init` is where the models are fetched) |
 | With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode. Not changed in Phase 10 (harmless) | Keep as is |
-| Phase 10 real-model runs take about 20 s per case (8 s in Phase 9): the history specialist, the send-back round (34 of 36 cases) and two more model calls. One case took 191 s. Phase 12: 7.4 s per case with `paintops-ft` (6 send-backs) | done in Phase 12 (with `paintops-ft`) |
-| The model supervisor asks for a second round often (16 of 36 cases) with reasons the 3B model invents. The fine-tuned model was trained on specialists only, but when selected it also plans and critiques (specialists added in 52 runs) | Later model work, or limit it if the time matters |
+| Phase 10 real-model runs take about 20 s per case (8 s in Phase 9): the history specialist, the send-back round (34 of 36 cases) and two more model calls. One case took 191 s. Phase 12: 11.2 s per case with `paintops-ft` (the base critic still sends back 36) | Reduced in Phase 12; the send-backs remain |
+| The model supervisor asks for a second round often (16 of 36 cases) with reasons the 3B model invents. Phase 12: the supervisor and critic always use the base model, so this is unchanged with `paintops-ft` (36 send-backs) | Later model work, or limit it if the time matters |
 | Memory in SQLite runs (venv without Postgres) is an `InMemoryStore`: it is lost when the API stops | Keep as is (Compose uses Postgres) |
 | A fork copies the state only; it does not show the original's steps up to the checkpoint in its live view (it starts from the fork point) | Later UI work if needed |
 | The schema changed (fork columns, `event_id` no longer unique): an old database needs `docker compose down -v` (still no migration tool) | Later phase that changes the schema again |
@@ -1281,6 +1312,11 @@ Decisions:
   - vLLM serves `paintops-ft` only when `finetune/output/paintops-ft/adapter/` exists on
     the host; the cluster's `LLM_BASE_URL` points at the host vLLM.
   - The `finetune` service is a one-off GPU job, not part of the cluster.
+  - The Compose Postgres volume also holds the database `paintops_ft` (the collector's
+    550 runs). Nothing uses it after the build; drop it (`dropdb -U paintops paintops_ft`)
+    or leave it out of any data the cluster imports.
+  - The supervisor and critic call `get_chat_model(base=True)`: they always use
+    `LLM_MODEL`, whatever model a run is pinned to.
 - **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start `Docker
   Desktop.exe` if `docker info` fails; add `/d/Docker/DockerDesktop/resources/bin` to Git
   Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). Demo mode is the default. Langfuse

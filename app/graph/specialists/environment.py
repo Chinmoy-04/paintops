@@ -48,7 +48,38 @@ def make_tools(event: dict[str, Any]) -> list[BaseTool]:
         with get_session_factory()() as session:
             return plant_context.telemetry_baseline(session, booth_id=booth_id, as_of=as_of, hours=hours)
 
-    return [get_telemetry_window, get_telemetry_baseline]
+    @tool
+    def compare_telemetry(booth_id: str, hours: float = 6, baseline_hours: float = 48) -> dict:
+        """Compare a booth's last hour with its own baseline: per metric the two values, the
+        delta and whether it passes the demo signal threshold."""
+        with get_session_factory()() as session:
+            window = plant_context.telemetry_window(session, booth_id=booth_id, as_of=as_of, hours=hours)
+            baseline = plant_context.telemetry_baseline(
+                session, booth_id=booth_id, as_of=as_of, hours=baseline_hours
+            )
+        return compare(window, baseline)
+
+    return [get_telemetry_window, get_telemetry_baseline, compare_telemetry]
+
+
+def compare(window: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any]:
+    """Last hour vs baseline per metric. The tool does the arithmetic so a finding can copy
+    its numbers instead of computing them (Phase 12: the fine-tuned model got deltas wrong)."""
+    out: dict[str, Any] = {"booth_id": window.get("booth_id")}
+    if not window.get("readings") or not baseline.get("readings"):
+        return {**out, "readings": {"window": window.get("readings", 0), "baseline": baseline.get("readings", 0)}}
+    for metric, threshold in DEMO_SIGNAL_DELTAS.items():
+        recent = window[metric]["last_hour_mean"]
+        normal = baseline[metric]["mean"]
+        delta = round(recent - normal, 2)
+        out[metric] = {
+            "last_hour_mean": recent,
+            "baseline_mean": normal,
+            "delta": delta,
+            "demo_signal_delta": threshold,
+            "beyond_demo_threshold": (threshold > 0 and delta >= threshold) or (threshold < 0 and delta <= threshold),
+        }
+    return out
 
 
 def demo_script(event: dict[str, Any]) -> list[dict[str, Any]]:
@@ -56,6 +87,7 @@ def demo_script(event: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {"name": "get_telemetry_window", "args": {"booth_id": booth, "hours": 6}},
         {"name": "get_telemetry_baseline", "args": {"booth_id": booth, "hours": 48}},
+        {"name": "compare_telemetry", "args": {"booth_id": booth}},
     ]
 
 
@@ -78,15 +110,16 @@ def assess(event: dict[str, Any], results: dict[str, Any]) -> Assessment:
                       f"baseline={baseline.get('readings', 0)}."],
         )
 
+    # The model may skip compare_telemetry; the rule then computes the same comparison.
+    comparison = results.get("compare_telemetry") or compare(window, baseline)
     signals: list[str] = []
     evidence: list[str] = []
-    for metric, threshold in DEMO_SIGNAL_DELTAS.items():
-        recent = window[metric]["last_hour_mean"]
-        normal = baseline[metric]["mean"]
-        delta = round(recent - normal, 2)
+    for metric in DEMO_SIGNAL_DELTAS:
+        row = comparison[metric]
+        recent, normal, delta = row["last_hour_mean"], row["baseline_mean"], row["delta"]
         label, unit = LABELS[metric]
         evidence.append(f"{label}: last hour {recent}{unit} vs baseline {normal}{unit} (delta {delta:+}{unit})")
-        if (threshold > 0 and delta >= threshold) or (threshold < 0 and delta <= threshold):
+        if row["beyond_demo_threshold"]:
             direction = "up" if delta > 0 else "down"
             signals.append(f"{label} {direction} {abs(delta)}{unit}")
 

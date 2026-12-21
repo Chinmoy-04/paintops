@@ -126,57 +126,78 @@ QLoRA on the same 8 GB GPU, and serves the result next to the base model. `finet
   for every specialist finding, the conversation the specialist had: the brief (event,
   recurrence, recalled memory), each tool call with its real result, and the finding as
   JSON. The targets are the demo-mode findings, written by the specialists' rules over the
-  real tool results, so they never state a fact no tool returned. 1,342 examples from 400
-  investigations, split by investigation (1,085 / 109 / 148), nothing near an evaluation
-  case. Half the briefs (fixed by hash) leave out the recalled memory lines: with all of
+  real tool results, so they never state a fact no tool returned. 1,844 examples from 550
+  investigations, split by investigation (1,490 / 174 / 180), nothing near an evaluation
+  case. 150 of the events (`--process-events`) land at BOOTH-05 while, or just before, a
+  batch runs, because batch anomalies are otherwise rare (process positives 22 → 111).
+  Half the briefs (fixed by hash) leave out the recalled memory lines: with all of
   them in, the first adapter learnt to copy the memory instead of reading the tools.
   What is in it and its limits: [`finetune/DATA_CARD.md`](finetune/DATA_CARD.md).
 - **Training:** `train.py` in the `finetune` container (PEFT + Transformers +
   bitsandbytes, CUDA 13): the base in 4-bit NF4, LoRA r=16 on every linear layer (0.96% of
-  the weights), loss on the assistant's tokens only. 2 epochs took 1 h 31 min with a peak
-  of 4.0 GB; validation loss 1.027 → 0.0041. `--probe N` checks one step of N tokens
-  fits before a long run.
+  the weights), loss on the assistant's tokens only. In the training split, a specialist
+  whose findings name a cause in less than 30% of its examples gets those examples repeated
+  (`--min-positive`; environment x3, process x2: 1,649 training examples). 2 epochs took
+  2 h 29 min with a peak of 4.0 GB; validation loss 0.957 → 0.0014. `--probe N` checks one
+  step of N tokens fits before a long run.
 - **Serving:** when `finetune/output/paintops-ft/adapter/` exists, vLLM loads it with
   `--enable-lora` and serves it as the model `paintops-ft` beside the AWQ base, in the
   same GPU memory. The adapter (120 MB) is not in git: rerun `train.py` to make it.
+- **Where it is used:** the selected model runs the four specialists; the supervisor and
+  the critic always use the base model (`get_chat_model(base=True)`), because the adapter
+  was trained on specialist conversations only.
 - **Model switch:** the sidebar picks the model for new runs (`GET /api/models`,
   `POST /api/models/default`); each run keeps the model it started with, resume included.
 - **A/B:** an investigation's *Time travel* tab re-runs the same event from just before
   the specialists on the other model and opens the side-by-side comparison (model and
   tool calls per specialist included).
 
+The environment specialist also gained a tool, `compare_telemetry`, that returns the
+last hour's mean, the baseline mean and the delta per metric. Its rule copies those
+numbers, so a model trained on the rule copies them too instead of doing the arithmetic
+(the previous adapter got the delta wrong in 8 of 20 held-out environment findings).
+
 Measured on the held-out test split ([`finetune/HELDOUT.md`](finetune/HELDOUT.md)) and
 on the Phase 8 suite ([`evaluation/RESULTS.md`](evaluation/RESULTS.md)):
 
-| Held-out test split (148 specialist conversations) | base (AWQ) | fine-tuned |
+| Held-out test split (180 specialist conversations) | base (AWQ) | fine-tuned |
 |---|---|---|
-| First turn calls a tool (valid name and JSON arguments) | 28% | 100% |
-| Confidence error vs the reference (mean) | 0.39 | 0.13 |
-| False alarm (reference < 0.5, model ≥ 0.5) | 100% | 31% |
-| Missed signal (reference ≥ 0.5, model < 0.5) | 0% | 7% |
-| Every number in the evidence found in the tool results | 94% | 93% |
-| Seconds per example | 8.1 | 2.9 |
+| First turn calls a tool (valid name and JSON arguments) | 30% | 100% |
+| Confidence error vs the reference (mean) | 0.37 | 0.06 |
+| False alarm (reference < 0.5, model ≥ 0.5) | 100% | 13% |
+| Missed signal (reference ≥ 0.5, model < 0.5) | 0% | 0% |
+| Every number in the evidence found in the tool results | 95% | 93% |
+| Seconds per example | 6.0 | 3.3 |
 
-| Phase 8 suite, 36 valid cases, judged by the base model | base | fine-tuned | first adapter (all memory lines) |
-|---|---|---|---|
-| Every planned tool called | 92% | 100% | 100% |
-| Runs that call no tool | 4 | 0 | 0 |
-| Planted signal found | 89% | 67% | 0% |
-| False alarm before the critic | 100% | 43% | 1% |
-| False alarm after the critic | 1% | 4% | 0% |
-| Critic send-backs | 36 | 6 | 0 |
-| Severity in band / SOP hit | 94% / 89% | 97% / 100% | 94% / 100% |
-| Judge groundedness (mean) | 0.60 | 0.56 | 0.84 |
-| Seconds per case (mean / max) | 16.8 / 65.1 | 7.4 / 22.5 | 6.0 / 14.2 |
+| Phase 8 suite, 36 valid cases, judged by the base model | base | fine-tuned | previous adapter | first adapter (all memory lines) |
+|---|---|---|---|---|
+| Every planned tool called | 94% | 100% | 100% | 100% |
+| Runs that call no tool | 3 | 0 | 0 | 0 |
+| Planted signal found | 93% | 96% | 67% | 0% |
+| False alarm before the critic | 100% | 7% | 43% | 1% |
+| False alarm after the critic | 1% | 1% | 4% | 0% |
+| Severity in band / SOP hit | 100% / 92% | 97% / 100% | 97% / 100% | 94% / 100% |
+| Judge groundedness (mean) | 0.64 | 0.84 | 0.56 | 0.84 |
+| Findings with no factual claim (left out of the mean) | 0 | 33 | 25 | 43 |
+| Seconds per case (mean / max) | 15.3 / 23.4 | 11.2 / 20.5 | 7.4 / 22.5 | 6.0 / 14.2 |
 
-The fine-tuned model always calls its tools, overstates much less often and runs more
-than twice as fast (fewer send-backs). It finds fewer of the planted signals than the base
-model with the critic (67% vs 89%), and its findings are no better grounded by the judge
-(0.56 vs 0.60). Its rule-style sentences sometimes get a computed delta wrong (7% of
-held-out findings have a number found nowhere in the tools or the reference; base 6%),
-which the judge rejects. The first adapter's high judge score came from findings
-that claimed little: it copied the outcome in the recalled memory instead of reading the
-tools, and found none of the signals. Both runs are in Langfuse, tagged `model:<name>`.
+The fine-tuned model now beats the base on the suite: it always calls its tools, finds
+more of the planted signals (26 of 27 vs 25), rarely overstates before the critic, and its
+findings are better grounded. By specialist, judge groundedness base → fine-tuned:
+environment 0.96 → 0.99, equipment 0.63 → 0.85, history 0.53 → 0.75, process 0.48 → 0.76.
+Three things to keep in mind:
+
+- 33 of its findings make no factual claim ("no change at BOOTH-07"), as the rules'
+  quiet findings do (demo mode: 27). The judge's mean leaves them out, which is also how
+  the first adapter scored 0.84 while finding nothing. Here the signals are found too.
+- The critic still sends back 36 cases: it runs on the base model, which asks for a second
+  round in every case, so the run is only a third faster than the base, not twice.
+- On the held-out split the history specialist's numbers are found in its tools in 77%
+  of findings (previous adapter 100%): it sometimes writes a count the history tool did
+  not return.
+
+Both runs are in Langfuse, tagged `model:<name>`. The base column is a new run: the
+compare tool changed the base's environment results too (signal 7 → 8 of 8).
 
 ```bash
 docker compose stop vllm                                   # the GPU holds one of them

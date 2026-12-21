@@ -1,21 +1,21 @@
 {
   "mode": "llm",
   "model": "Qwen/Qwen2.5-3B-Instruct-AWQ",
-  "ran_at": "2026-12-20T02:01:30+00:00",
+  "ran_at": "2026-12-21T02:56:10+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
     "route_accuracy": 1.0,
-    "severity_in_band": 0.9444,
+    "severity_in_band": 1.0,
     "plan_accuracy": 1.0,
-    "sop_hit_rate": 0.8889,
+    "sop_hit_rate": 0.9167,
     "citations_removed": 0,
     "missing_docs_named": 0,
     "specialist_runs": 133,
     "failed_findings": 0,
-    "all_tools_called_rate": 0.9248,
-    "no_tool_call_runs": 4,
-    "signal_recall": 0.8889,
+    "all_tools_called_rate": 0.9398,
+    "no_tool_call_runs": 3,
+    "signal_recall": 0.9259,
     "signals_expected": 27,
     "false_alarm_rate": 0.0143,
     "false_alarm_rate_before_critic": 1.0,
@@ -28,13 +28,13 @@
     "ticket_draft_complete": 1.0,
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
-    "judged_findings": 129,
-    "judge_groundedness_mean": 0.604,
-    "judge_low_groundedness": 40,
+    "judged_findings": 130,
+    "judge_groundedness_mean": 0.643,
+    "judge_low_groundedness": 35,
     "judge_no_facts": 0,
     "judge_errors": 5,
-    "seconds_mean": 16.83,
-    "seconds_max": 65.14
+    "seconds_mean": 15.31,
+    "seconds_max": 23.38
   },
   "cases": [
     {
@@ -46,7 +46,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 24.36,
+      "seconds": 23.38,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -70,8 +70,9 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.5,
+          "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -89,25 +90,31 @@
                 "booth_id": "BOOTH-03",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in temperature and humidity may be contributing to the orange peel defect, though this is not conclusive.",
+          "hypothesis": "The increased humidity and airflow may be due to a malfunctioning ventilation system, affecting the paint quality.",
           "signal_expected": [
             "humidity",
             "airflow"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.667,
-            "claims": 3,
-            "unsupported": [
-              "Filter differential pressure increased by 5.07 Pa"
-            ],
+            "score": 1.0,
+            "claims": 2,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 3 claims supported by the tool results"
+            "reason": "2 of 2 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -195,15 +202,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The orange peel defect may be related to high humidity levels during the A shift in BOOTH-03.",
+          "hypothesis": "The orange peel defects may be caused by inconsistent booth temperature, which could lead to uneven paint application.",
           "judge": {
-            "score": 0.5,
-            "claims": 2,
+            "score": 0.0,
+            "claims": 3,
             "unsupported": [
-              "High humidity levels were recorded in BOOTH-03 during A shift"
+              "The orange peel defect was observed 13 times over the last 48 hours across the entire plant.",
+              "In BOOTH-03, the defect occurred 6 times during the A shift.",
+              "There were no similar past cases found that match this event specifically."
             ],
             "left_out": 0,
-            "reason": "1 of 2 claims supported by the tool results"
+            "reason": "0 of 3 claims supported by the tool results"
           }
         },
         "process": {
@@ -243,16 +252,16 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The high humidity and overdue spray nozzle may have caused the orange peel defect.",
+          "hypothesis": "High humidity levels and an overdue spray nozzle may have caused the orange peel defects.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 0.0,
             "claims": 3,
             "unsupported": [
-              "High booth humidity and overdue spray nozzle were contributing conditions",
-              "Telemetry showed high humidity",
-              "Orange peel defect was observed"
+              "Orange peel defects were observed on the clearcoat",
+              "High humidity levels were present during the incident",
+              "The spray nozzle was overdue for maintenance"
             ],
             "left_out": 0,
             "reason": "0 of 3 claims supported by the tool results"
@@ -269,7 +278,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "dc2f4620b94c446590710e3919c36e82"
+      "trace_id": "9a4986e16422431fb53f51bcaca37249"
     },
     {
       "case_id": "P02",
@@ -278,7 +287,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.67,
+      "seconds": 15.59,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -324,20 +333,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent occurrence of runs_sags could be due to a potential malfunction of the spray nozzle, which was cleaned 12.1 days ago.",
+          "hypothesis": "The recent occurrence of 'runs_sags' could be due to a temporary issue with the spray nozzle, which was cleaned 12.1 days ago.",
           "signal_expected": [
             "nozzle"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.333,
+            "score": 0.667,
             "claims": 3,
             "unsupported": [
-              "The spray nozzle was cleaned 12.1 days ago.",
-              "Over the last 24 hours, there have been 6 defects recorded."
+              "The spray nozzle was cleaned 12.1 days ago."
             ],
             "left_out": 0,
-            "reason": "1 of 3 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -431,7 +439,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "7d8119d42d644633a8a3478ec5979c4a"
+      "trace_id": "ed262d62441c4729a6a2f70ae8f19984"
     },
     {
       "case_id": "P03",
@@ -440,7 +448,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 18.05,
+      "seconds": 15.55,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -576,17 +584,15 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The worn nozzle tip in BOOTH-04 may have caused thin primer stripes showing through the basecoat, which could lead to similar issues in BOOTH-03.",
+          "hypothesis": "The worn nozzle tip on BOOTH-04 may be causing thin primer stripes that show through the basecoat, leading to uneven coverage.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.0,
+            "score": 1.0,
             "claims": 1,
-            "unsupported": [
-              "The worn nozzle tip in BOOTH-04 may have caused thin primer stripes showing through the basecoat."
-            ],
+            "unsupported": [],
             "left_out": 0,
-            "reason": "0 of 1 claims supported by the tool results"
+            "reason": "1 of 1 claims supported by the tool results"
           }
         }
       },
@@ -598,7 +604,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "5192d19072674c958bf8484e9944bf18"
+      "trace_id": "5acd20acdbfd416da7218ae0a76b508c"
     },
     {
       "case_id": "P04",
@@ -607,9 +613,9 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 15.24,
-      "severity": "low",
-      "severity_ok": false,
+      "seconds": 17.56,
+      "severity": "medium",
+      "severity_ok": true,
       "plan": [
         "environment",
         "process",
@@ -630,8 +636,9 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.3,
+          "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -649,23 +656,31 @@
                 "booth_id": "BOOTH-03",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, and airflow may contribute to the observed color mismatch, though this does not confirm a direct cause.",
+          "hypothesis": "The higher humidity and temperature may be causing the color mismatch due to changes in paint viscosity and drying time.",
           "signal_expected": [
             "humidity",
             "airflow"
           ],
-          "signal_found": false,
+          "signal_found": true,
           "judge": {
             "score": 1.0,
-            "claims": 4,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -762,7 +777,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "71a1991eae5740d6bdfb2a145c5418ae"
+      "trace_id": "7ced2a815d7449c5968fb5d281725227"
     },
     {
       "case_id": "P05",
@@ -771,7 +786,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 18.65,
+      "seconds": 19.22,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -796,12 +811,20 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.6,
+          "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
           "tool_args": [
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 48
+              }
+            },
             {
               "name": "get_telemetry_window",
               "args": {
@@ -810,28 +833,31 @@
               }
             },
             {
-              "name": "get_telemetry_baseline",
+              "name": "compare_telemetry",
               "args": {
                 "booth_id": "BOOTH-03",
-                "hours": 48
+                "hours": 6,
+                "baseline_hours": 48
               }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increases in temperature and humidity may be due to ambient environmental factors affecting the booth.",
+          "hypothesis": "The increased humidity and airflow decrease may be caused by blocked filters or malfunctioning ventilation systems.",
           "signal_expected": [
             "humidity",
             "airflow"
           ],
           "signal_found": true,
           "judge": {
-            "score": 1.0,
-            "claims": 3,
-            "unsupported": [],
+            "score": 0.0,
+            "claims": 1,
+            "unsupported": [
+              "The increased humidity and airflow decrease may be caused by blocked filters or malfunctioning ventilation systems."
+            ],
             "left_out": 0,
-            "reason": "3 of 3 claims supported by the tool results"
+            "reason": "0 of 1 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -943,7 +969,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "7572859e3af3468f9e38304c3dec6c4b"
+      "trace_id": "45546d14ea334b97906dab1115f6a8af"
     },
     {
       "case_id": "P06",
@@ -952,7 +978,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 15.55,
+      "seconds": 15.52,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -978,6 +1004,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -995,20 +1022,28 @@
                 "booth_id": "BOOTH-05",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter DP may be due to normal variations in environmental conditions.",
+          "hypothesis": "The slight temperature drift and significant increase in filter differential pressure may be indicative of airflow or humidity changes affecting booth conditions.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 6,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "6 of 6 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -1115,22 +1150,14 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent change in material batch and the presence of past crater incidents suggest that the current batch may be causing fisheye craters.",
+          "hypothesis": "The fischeye craters may be due to a new material batch starting recently, leading to contamination.",
           "signal_expected": [
             "viscosity",
             "batch"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.4,
-            "claims": 5,
-            "unsupported": [
-              "The current material batch for booth `BOOTH-05` is `BC-SILVER-455-L02-B`.",
-              "The model confidence for the defect type `fisheye_craters` is 0.92.",
-              "The model confidence indicates a high likelihood of the defect being caused by the current material batch."
-            ],
-            "left_out": 0,
-            "reason": "2 of 5 claims supported by the tool results"
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 373 (char 372)"
           }
         }
       },
@@ -1144,7 +1171,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "f2d3f3c9c72f47b5951280a30e87bbf6"
+      "trace_id": "9957bb421b3644ee82c9bcf9089f7036"
     },
     {
       "case_id": "P07",
@@ -1155,7 +1182,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 14.74,
+      "seconds": 14.56,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1181,6 +1208,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1198,20 +1226,28 @@
                 "booth_id": "BOOTH-05",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter DP may be due to normal variations without any significant underlying issues.",
+          "hypothesis": "The slight drift in temperature and the significant increase in filter differential pressure may indicate issues with the booth's cooling system or air filtration.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 6,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "6 of 6 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -1328,7 +1364,14 @@
           ],
           "signal_found": true,
           "judge": {
-            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 308 (char 307)"
+            "score": 0.333,
+            "claims": 3,
+            "unsupported": [
+              "The fisheye and crater issue in booth BOOTH-05 may be due to a new material batch starting recently",
+              "The new material batch BC-SILVER-455-L02-B led to inconsistent quality issues"
+            ],
+            "left_out": 0,
+            "reason": "1 of 3 claims supported by the tool results"
           }
         }
       },
@@ -1344,7 +1387,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "7da89dbc0e424e2ea5315a7b09a513c4"
+      "trace_id": "4fc17b5bfc104070b3a54dc901b716a6"
     },
     {
       "case_id": "P08",
@@ -1353,7 +1396,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 17.51,
+      "seconds": 16.81,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1378,6 +1421,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1397,25 +1441,28 @@
               }
             },
             {
-              "name": "get_telemetry_window",
+              "name": "compare_telemetry",
               "args": {
                 "booth_id": "BOOTH-05",
-                "hours": 6
+                "hours": 6,
+                "baseline_hours": 48
               }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in humidity and higher filter differential pressure may contribute to the observed color mismatch defect.",
+          "hypothesis": "The slight increase in filter differential pressure may be due to dust accumulation, potentially affecting paint quality.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 1.0,
-            "claims": 2,
-            "unsupported": [],
+            "score": 0.667,
+            "claims": 3,
+            "unsupported": [
+              "Dust accumulation may affect paint quality"
+            ],
             "left_out": 0,
-            "reason": "2 of 2 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -1517,7 +1564,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "9b613f9f1a5b440eacea0b38bd5215c5"
+      "trace_id": "fbe16556ffa2400d9df31b89d3f0868c"
     },
     {
       "case_id": "P09",
@@ -1526,7 +1573,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 22.47,
+      "seconds": 23.25,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1554,10 +1601,18 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
           "tool_args": [
+            {
+              "name": "get_telemetry_baseline",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 48
+              }
+            },
             {
               "name": "get_telemetry_window",
               "args": {
@@ -1566,25 +1621,26 @@
               }
             },
             {
-              "name": "get_telemetry_baseline",
+              "name": "compare_telemetry",
               "args": {
                 "booth_id": "BOOTH-05",
-                "hours": 48
+                "hours": 6,
+                "baseline_hours": 48
               }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, and airflow may be due to normal variations in environmental conditions.",
+          "hypothesis": "The slight decrease in temperature and significant increase in filter differential pressure may be due to changes in booth ventilation or body position.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 3,
+            "claims": 4,
             "unsupported": [],
             "left_out": 0,
-            "reason": "3 of 3 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -1613,15 +1669,15 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent cleaning and replacement of components may have temporarily reduced the incidence of runs sags, but the exact cause remains unclear.",
+          "hypothesis": "The recent cleaning and replacement of components may not directly address the runs sags issue, suggesting other factors such as paint viscosity or application technique could be contributing.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 5,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "5 of 5 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -1649,15 +1705,16 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The 'runs_sags' defect may be related to booth temperature and humidity levels, suggesting a need for adjustments in booth conditions.",
+          "hypothesis": "Given the recurrence pattern and limited historical data, the runs-sags defect may be related to booth temperature and humidity conditions.",
           "judge": {
-            "score": 0.833,
-            "claims": 6,
+            "score": 0.6,
+            "claims": 5,
             "unsupported": [
-              "This defect was observed in multiple booths across the line, including BOOTH-05 where it occurred 4 times."
+              "Runs-sags defect was observed 11 times over the last 48 hours.",
+              "The defect occurred 11 times across all booths."
             ],
-            "left_out": 0,
-            "reason": "5 of 6 claims supported by the tool results"
+            "left_out": 1,
+            "reason": "3 of 5 claims supported by the tool results"
           }
         },
         "process": {
@@ -1716,7 +1773,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "0f2b118d94b74e51b4e427cf368ec286"
+      "trace_id": "1dedd5d2fa004fd69fcba53d865fb03f"
     },
     {
       "case_id": "P10",
@@ -1725,7 +1782,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.84,
+      "seconds": 14.19,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1753,6 +1810,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1770,12 +1828,20 @@
                 "booth_id": "BOOTH-04",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight fluctuations in humidity and airflow may be due to ambient conditions, which could explain the minor deviations observed.",
+          "hypothesis": "The significant increase in filter differential pressure may indicate potential issues with booth cleanliness or airflow.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -1819,19 +1885,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent cleaning and replacement of components may indicate that the booth's performance has been affected by dust or debris, possibly leading to the observed defects.",
+          "hypothesis": "The recent cleaning and replacement of components may have mitigated the fisheye craters issue, but further investigation is needed.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.4,
-            "claims": 5,
+            "score": 0.667,
+            "claims": 3,
             "unsupported": [
-              "The spray nozzle was cleaned 2.1 days ago",
-              "The exhaust filter was replaced 9.2 days ago",
-              "The HVAC system was calibrated 23.0 days ago"
+              "Further investigation is needed."
             ],
             "left_out": 0,
-            "reason": "2 of 5 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -1926,7 +1990,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "cf6e6c2c10f34f24963597f7f1687b40"
+      "trace_id": "27895981c1554feaae2b735a37214ee4"
     },
     {
       "case_id": "P11",
@@ -1935,7 +1999,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.02,
+      "seconds": 17.21,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1960,10 +2024,18 @@
           "status": "ok",
           "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
           "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
             {
               "name": "get_telemetry_baseline",
               "args": {
@@ -1972,30 +2044,29 @@
               }
             },
             {
-              "name": "get_telemetry_window",
+              "name": "compare_telemetry",
               "args": {
                 "booth_id": "BOOTH-07",
-                "hours": 6
+                "hours": 6,
+                "baseline_hours": 48
               }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in filter differential pressure may indicate potential dust accumulation, which could affect paint quality.",
+          "hypothesis": "The increase in filter differential pressure may indicate contamination or blockage, potentially affecting booth performance.",
           "signal_expected": [
             "filter",
             "pressure"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.667,
+            "score": 1.0,
             "claims": 3,
-            "unsupported": [
-              "This increase suggests a possible build-up of dust or debris on the filter."
-            ],
+            "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 3 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2123,7 +2194,7 @@
       "sop_hit": false,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "f3ea8e31711e45f2ad57be7d23b16184"
+      "trace_id": "db9931651d8540859bd8920134c33a50"
     },
     {
       "case_id": "P12",
@@ -2134,7 +2205,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 19.22,
+      "seconds": 18.11,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -2159,10 +2230,18 @@
           "status": "ok",
           "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
           "tool_args": [
+            {
+              "name": "get_telemetry_window",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6
+              }
+            },
             {
               "name": "get_telemetry_baseline",
               "args": {
@@ -2171,30 +2250,29 @@
               }
             },
             {
-              "name": "get_telemetry_window",
+              "name": "compare_telemetry",
               "args": {
                 "booth_id": "BOOTH-07",
-                "hours": 6
+                "hours": 6,
+                "baseline_hours": 48
               }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in filter differential pressure may indicate potential dust accumulation, which could affect paint quality.",
+          "hypothesis": "The increase in filter differential pressure may indicate contamination or blockage, potentially affecting paint quality.",
           "signal_expected": [
             "filter",
             "pressure"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.667,
+            "score": 1.0,
             "claims": 3,
-            "unsupported": [
-              "This increase suggests a possible drift in booth cleanliness."
-            ],
+            "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 3 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2329,7 +2407,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "19a8587ff01a4d3c8981bc4e8cd4e03f"
+      "trace_id": "01a928f5e9b84e5db5bb6b00f5687b70"
     },
     {
       "case_id": "P13",
@@ -2338,7 +2416,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 14.05,
+      "seconds": 16.0,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2363,8 +2441,9 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.7,
+          "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2382,22 +2461,28 @@
                 "booth_id": "BOOTH-07",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in filter differential pressure may contribute to the fisheye craters due to potential accumulation of particles.",
+          "hypothesis": "The increase in filter differential pressure may indicate a blockage in the booth's filtration system, potentially causing the drift.",
           "false_alarm": true,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.8,
-            "claims": 5,
-            "unsupported": [
-              "This increase suggests possible accumulation of dust or particles."
-            ],
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 5 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2529,7 +2614,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "3024180814874aa58cdeb3376308b78e"
+      "trace_id": "2b538fda6dd849d898253dd7b3003830"
     },
     {
       "case_id": "P14",
@@ -2538,8 +2623,8 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 14.97,
-      "severity": "low",
+      "seconds": 15.11,
+      "severity": "medium",
       "severity_ok": true,
       "plan": [
         "environment",
@@ -2564,8 +2649,9 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.5,
+          "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2583,12 +2669,20 @@
                 "booth_id": "BOOTH-07",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter DP may be due to ambient environmental factors affecting the booth.",
+          "hypothesis": "The significant increase in filter differential pressure may indicate clogging, potentially affecting booth performance.",
           "signal_expected": [
             "filter",
             "pressure"
@@ -2596,10 +2690,10 @@
           "signal_found": true,
           "judge": {
             "score": 1.0,
-            "claims": 4,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2715,19 +2809,15 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The high humidity levels and an overdue spray nozzle may have contributed to the orange peel defect.",
+          "hypothesis": "The overdue spray nozzle may be causing the orange peel defect, as indicated by previous incidents.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.0,
-            "claims": 3,
-            "unsupported": [
-              "Orange peel occurred on eleven bodies",
-              "High humidity levels were present",
-              "An overdue spray nozzle was used"
-            ],
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "0 of 3 claims supported by the tool results"
+            "reason": "1 of 1 claims supported by the tool results"
           }
         }
       },
@@ -2739,7 +2829,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "03f566264e6a4d4bbf89bcc22ad68e17"
+      "trace_id": "1b7aac54dceb4701a0338666ff3e88e5"
     },
     {
       "case_id": "P15",
@@ -2748,7 +2838,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.85,
+      "seconds": 15.5,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2773,8 +2863,9 @@
       "specialists": {
         "environment": {
           "status": "ok",
-          "confidence": 0.5,
+          "confidence": 0.7,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2792,12 +2883,20 @@
                 "booth_id": "BOOTH-03",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature and humidity may be due to normal environmental variations.",
+          "hypothesis": "The increased humidity and airflow may be due to environmental factors affecting the booth, such as external air leaks or changes in HVAC settings.",
           "signal_expected": [
             "humidity",
             "airflow"
@@ -2805,10 +2904,10 @@
           "signal_found": true,
           "judge": {
             "score": 1.0,
-            "claims": 2,
+            "claims": 4,
             "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 2 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2917,19 +3016,21 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The orange peel issue may be caused by high humidity levels, leading to slow and uneven solvent release, as indicated by the telemetry.",
+          "hypothesis": "The orange peel may be caused by high humidity levels and slow solvent release, leading to uneven coating.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 0.0,
-            "claims": 3,
+            "claims": 5,
             "unsupported": [
               "Humidity above 65% in the telemetry",
+              "Airflow down from 2.1 to 1.8 m/s",
+              "First orange peel flagged within the hour",
               "Humidity starts climbing from 52% on a humid summer day",
-              "Humidity passes 70% and airflow down from 2.1 to 1.8 m/s"
+              "Humidity passes 70% and airflow down to 1.8 m/s"
             ],
             "left_out": 0,
-            "reason": "0 of 3 claims supported by the tool results"
+            "reason": "0 of 5 claims supported by the tool results"
           }
         }
       },
@@ -2941,7 +3042,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4cf129d9ba2643b284a5d6ed9eb2f4f2"
+      "trace_id": "5b7ff901d60344a7aaf32793d57e3795"
     },
     {
       "case_id": "T01",
@@ -2950,7 +3051,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.71,
+      "seconds": 16.34,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2978,6 +3079,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2995,23 +3097,28 @@
                 "booth_id": "BOOTH-03",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in booth temperature and decrease in humidity may have contributed to the occurrence of orange peel defects.",
+          "hypothesis": "The drift in booth temperature and filter differential pressure may indicate issues with booth ventilation or heating/cooling systems.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.5,
+            "score": 1.0,
             "claims": 4,
-            "unsupported": [
-              "Defect type was 'orange peel'",
-              "Evaluation event occurred between 2026-10-29T06:00:00 and 2026-10-29T12:00:00"
-            ],
+            "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 4 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -3040,21 +3147,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent orange peel defect may be due to a temporary issue with the spray nozzle, which could indicate a need for further cleaning.",
+          "hypothesis": "The orange peel defect may be caused by recent cleaning of the spray nozzle, which could have introduced new imperfections.",
           "signal_expected": [
             "nozzle"
           ],
           "signal_found": true,
           "judge": {
-            "score": 0.4,
-            "claims": 5,
+            "score": 0.667,
+            "claims": 3,
             "unsupported": [
-              "The recent orange peel defect may be due to a temporary issue with the spray nozzle",
-              "There is no indication of a pattern or concentration of defects related to the orange peel issue",
-              "The humidity level may contribute to orange peel issues"
+              "The spray nozzle was cleaned 11.1 days ago."
             ],
             "left_out": 0,
-            "reason": "2 of 5 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -3155,7 +3260,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "fc027da5f70441d4a33c1a2cb9c8ba10"
+      "trace_id": "010d427c04ef4d98b7336d6c1c98d695"
     },
     {
       "case_id": "T02",
@@ -3164,7 +3269,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 65.14,
+      "seconds": 14.21,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3193,6 +3298,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3210,20 +3316,28 @@
                 "booth_id": "BOOTH-05",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-05",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in filter dust particle count may indicate minor environmental changes, possibly due to ventilation adjustments.",
+          "hypothesis": "The slight increase in filter differential pressure may be due to minor changes in booth conditions that do not indicate a significant issue.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 2,
+            "claims": 4,
             "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 2 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -3326,15 +3440,15 @@
           ],
           "tool_args": [
             {
-              "name": "search_sops",
-              "args": {
-                "query": "fisheye craters inspection procedure"
-              }
-            },
-            {
               "name": "get_active_material_batch",
               "args": {
                 "booth_id": "BOOTH-05"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "fisheye_craters"
               }
             },
             {
@@ -3347,7 +3461,7 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent change in material supplier may have introduced fisheye craters at booth BOOTH-05.",
+          "hypothesis": "The change in supplier of BC-SILVER-455 may have introduced contaminants into the paint process, leading to fisheye craters.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -3363,13 +3477,12 @@
         "INC-PAINT-002",
         "INC-PAINT-007",
         "SOP-PAINT-007",
-        "SOP-PAINT-016",
         "TSG-PAINT-002"
       ],
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "0058232c5f284284be6d2f7c1b80411a"
+      "trace_id": "da73c97cc80747efb642acc304eb5290"
     },
     {
       "case_id": "T03",
@@ -3378,7 +3491,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 15.59,
+      "seconds": 15.4,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3404,6 +3517,7 @@
           "status": "ok",
           "confidence": 0.8,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3421,12 +3535,20 @@
                 "booth_id": "BOOTH-07",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in filter DP may be due to normal dust accumulation, but no significant issues are indicated.",
+          "hypothesis": "The significant increase in filter differential pressure may indicate a blockage or contamination affecting the booth environment.",
           "signal_expected": [
             "filter",
             "pressure"
@@ -3434,10 +3556,10 @@
           "signal_found": true,
           "judge": {
             "score": 1.0,
-            "claims": 5,
+            "claims": 3,
             "unsupported": [],
-            "left_out": 1,
-            "reason": "5 of 5 claims supported by the tool results"
+            "left_out": 0,
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -3550,7 +3672,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "8b9fe5afcea64eaeb81d7a197d540197"
+      "trace_id": "08d28170960847fc9f464531e626fbac"
     },
     {
       "case_id": "H01",
@@ -3559,7 +3681,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 15.98,
+      "seconds": 17.14,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -3587,6 +3709,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3604,12 +3727,20 @@
                 "booth_id": "BOOTH-01",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature and humidity may be due to minor environmental fluctuations.",
+          "hypothesis": "The drift in booth temperature and filter differential pressure may be due to changes in booth ventilation or heating/cooling system settings.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -3727,20 +3858,11 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The orange peel defect may be caused by an overdue spray nozzle due to high humidity, similar to the previous incident.",
+          "hypothesis": "High booth humidity and an overdue spray nozzle may have caused the orange peel defect.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.2,
-            "claims": 5,
-            "unsupported": [
-              "Orange peel defect was observed on clearcoat",
-              "High humidity was present during the incident",
-              "Overdue spray nozzle was identified as a contributing factor",
-              "The current batch of PR-GREY-210-L01-A had been running for 71.5 hours"
-            ],
-            "left_out": 0,
-            "reason": "1 of 5 claims supported by the tool results"
+            "error": "OpenAIInvalidRequestError: Error code: 400 - This model's maximum context length is 8192 tokens. However, your prompt contains at least 8193 input tokens, which exceeds this limit even without any output tokens. Please reduce the length of the input prompt. (parameter=input_tokens, value=8193)"
           }
         }
       },
@@ -3752,7 +3874,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "3917a6ba6e7143ef85ebf796b5b81559"
+      "trace_id": "043ad67e4d274346be9b0592c55989e1"
     },
     {
       "case_id": "H02",
@@ -3761,7 +3883,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 16.63,
+      "seconds": 16.28,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -3789,6 +3911,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3806,20 +3929,28 @@
                 "booth_id": "BOOTH-02",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, and airflow may be due to minor environmental fluctuations.",
+          "hypothesis": "The high differential pressure may indicate clogged filters, potentially causing airflow issues.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 7,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "7 of 7 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -3884,16 +4015,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The dust inclusion defect may be related to poor booth cleaning practices, which could be causing frequent occurrences.",
+          "hypothesis": "The dust inclusion defect may be related to poor ventilation or temperature control in booth BOOTH-02, which could indicate a systemic issue.",
           "judge": {
-            "score": 0.333,
-            "claims": 3,
+            "score": 0.5,
+            "claims": 6,
             "unsupported": [
               "The dust inclusion defect has recurred in multiple booths over the last 48 hours.",
-              "In the same line, it occurred 13 times in other booths."
+              "In the same booth (BOOTH-02), it occurred twice.",
+              "The defect occurred in multiple booths across the production line."
             ],
             "left_out": 0,
-            "reason": "1 of 3 claims supported by the tool results"
+            "reason": "3 of 6 claims supported by the tool results"
           }
         },
         "process": {
@@ -3927,7 +4059,7 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The dust inclusion may be caused by loaded exhaust filters due to low downdraft, as indicated by the troubleshooting guide.",
+          "hypothesis": "The dust inclusion may be due to loaded exhaust filters or low downdraft, as indicated by the troubleshooting guide.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -3947,7 +4079,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "33b050d4020e47c98c743e1589f1ef77"
+      "trace_id": "9cc75edf1dcb4d8e884a00ae716f75ff"
     },
     {
       "case_id": "H03",
@@ -3958,7 +4090,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 18.92,
+      "seconds": 18.78,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3986,6 +4118,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4003,24 +4136,28 @@
                 "booth_id": "BOOTH-04",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight decrease in booth temperature may be due to a small adjustment in cooling systems.",
+          "hypothesis": "The slight increase in filter differential pressure may be due to dust accumulation, which could impact the inspection accuracy.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.25,
-            "claims": 4,
-            "unsupported": [
-              "The mean temperature during the recent window decreased by 0.08\u00b0C compared to the baseline.",
-              "The mean temperature during the recent window decreased by 0.1\u00b0C compared to the previous window.",
-              "The mean temperature during the recent window is still within the expected range for the current evaluation."
-            ],
+            "score": 1.0,
+            "claims": 3,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "1 of 4 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -4053,14 +4190,14 @@
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.6,
-            "claims": 5,
+            "score": 0.5,
+            "claims": 4,
             "unsupported": [
               "Booth's airflow might not be sufficient",
               "Booth temperature and humidity within normal ranges"
             ],
-            "left_out": 1,
-            "reason": "3 of 5 claims supported by the tool results"
+            "left_out": 0,
+            "reason": "2 of 4 claims supported by the tool results"
           }
         },
         "history": {
@@ -4159,7 +4296,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "f2437278e11441eaa2860d157fd412d9"
+      "trace_id": "cb9818f882984ecbbd66ebd58d801d23"
     },
     {
       "case_id": "H04",
@@ -4170,7 +4307,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 19.21,
+      "seconds": 16.91,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -4300,14 +4437,14 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "Worn spray nozzles may be causing the uneven coverage due to thin primer stripes.",
+          "hypothesis": "The worn nozzle tip in the primer booth may be causing the uneven coverage issue.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 0.0,
             "claims": 1,
             "unsupported": [
-              "Worn spray nozzles may be causing the uneven coverage"
+              "The worn nozzle tip on BOOTH-04 caused thin primer stripes."
             ],
             "left_out": 0,
             "reason": "0 of 1 claims supported by the tool results"
@@ -4324,7 +4461,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "5518b50d7c614e2d99418780fdfd7df5"
+      "trace_id": "ab46e86cfc84475285ae25a48550e457"
     },
     {
       "case_id": "H05",
@@ -4333,7 +4470,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 14.62,
+      "seconds": 14.91,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -4361,6 +4498,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4378,20 +4516,28 @@
                 "booth_id": "BOOTH-08",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight drifts in temperature and airflow may be due to minor environmental changes affecting the booth.",
+          "hypothesis": "The slight increase in temperature and significant increase in filter differential pressure may be due to improper ventilation or overheating.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 4,
+            "claims": 5,
             "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "5 of 5 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -4524,7 +4670,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "7ccc801ce6ec483a842aa91016bcf288"
+      "trace_id": "9deb76a8b4944e2f81632e0e753cc4fd"
     },
     {
       "case_id": "H06",
@@ -4535,7 +4681,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 16.26,
+      "seconds": 18.26,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -4561,17 +4707,11 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
           "tool_args": [
-            {
-              "name": "get_telemetry_window",
-              "args": {
-                "booth_id": "BOOTH-09",
-                "hours": 6
-              }
-            },
             {
               "name": "get_telemetry_baseline",
               "args": {
@@ -4585,22 +4725,28 @@
                 "booth_id": "BOOTH-09",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in humidity and temperature may contribute to the color mismatch, though more investigation is needed.",
+          "hypothesis": "The high differential pressure may be due to accumulated dust or debris blocking the filter.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.667,
+            "score": 1.0,
             "claims": 3,
-            "unsupported": [
-              "There are no significant deviations from the baseline."
-            ],
+            "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 3 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -4688,18 +4834,17 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The color mismatch may be caused by a different shade lot in the new working panel compared to the master panel.",
+          "hypothesis": "The color mismatch may be caused by using an incorrect reference panel, leading to inconsistent shades.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.0,
-            "claims": 2,
+            "score": 0.667,
+            "claims": 3,
             "unsupported": [
-              "The new working panel was from a different shade lot.",
-              "Bodies measured against the master panel were within tolerance."
+              "The new working panel was from a different shade lot."
             ],
             "left_out": 0,
-            "reason": "0 of 2 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         }
       },
@@ -4713,7 +4858,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "2f7a7ac85978460284e754cddc87c209"
+      "trace_id": "5bc66453add948ecbc9a2d034ee083cc"
     },
     {
       "case_id": "H07",
@@ -4722,7 +4867,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 15.27,
+      "seconds": 17.16,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -4751,6 +4896,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4768,20 +4914,28 @@
                 "booth_id": "BOOTH-01",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-01",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight variations in temperature and humidity may be due to ambient environmental changes, which do not necessarily indicate a problem with the booth.",
+          "hypothesis": "The significant increase in filter differential pressure may be due to dust accumulation or improper cleaning.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 4,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -4849,15 +5003,13 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "Given the recurrence in the same booth and the absence of similar cases elsewhere, the fisheye craters may be related to booth-specific environmental conditions.",
+          "hypothesis": "The recurring fisheye craters may be due to booth-specific environmental conditions affecting paint quality.",
           "judge": {
-            "score": 0.833,
-            "claims": 6,
-            "unsupported": [
-              "The defect type matches the query."
-            ],
+            "score": 1.0,
+            "claims": 1,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "5 of 6 claims supported by the tool results"
+            "reason": "1 of 1 claims supported by the tool results"
           }
         },
         "process": {
@@ -4915,7 +5067,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "b358c587ab3a4e17bb9563987a4494c0"
+      "trace_id": "16e2a5d5446349acb2f8bf0824d3823b"
     },
     {
       "case_id": "H08",
@@ -4924,9 +5076,9 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 14.91,
-      "severity": "medium",
-      "severity_ok": false,
+      "seconds": 13.51,
+      "severity": "low",
+      "severity_ok": true,
       "plan": [
         "equipment",
         "process",
@@ -4975,20 +5127,27 @@
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.0,
-            "claims": 1,
+            "score": 0.125,
+            "claims": 8,
             "unsupported": [
-              "Recent changes in booth temperature or humidity may affect spray performance."
+              "The uneven coverage occurred over 24 hours",
+              "The tool results indicate the HVAC was calibrated 21 days ago",
+              "The tool results show the exhaust filter was replaced 7 days ago",
+              "The model confidence for the current event is 0.75",
+              "The maintenance history shows recent cleanings and replacements",
+              "The tool results indicate the HVAC was calibrated 21 days ago",
+              "The tool results indicate the exhaust filter was replaced 7 days ago"
             ],
             "left_out": 0,
-            "reason": "0 of 1 claims supported by the tool results"
+            "reason": "1 of 8 claims supported by the tool results"
           }
         },
         "history": {
           "status": "ok",
-          "confidence": 0.8,
+          "confidence": 0.5,
           "tools_called": [
-            "get_recurrence_pattern"
+            "get_recurrence_pattern",
+            "recall_similar_cases"
           ],
           "tool_args": [
             {
@@ -4997,22 +5156,30 @@
                 "defect_type": "uneven_coverage",
                 "hours": 48
               }
+            },
+            {
+              "name": "recall_similar_cases",
+              "args": {
+                "query": "uneven_coverage"
+              }
             }
           ],
-          "all_tools_called": false,
+          "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The uneven coverage may be caused by issues with booth temperature and humidity, similar to previous cases.",
+          "hypothesis": "Given the recurrence pattern and limited historical data, an issue with booth temperature or airflow might be contributing to the uneven coverage defects.",
           "judge": {
-            "score": 0.0,
-            "claims": 3,
+            "score": 0.167,
+            "claims": 6,
             "unsupported": [
               "uneven_coverage defect was observed 15 times over the last 48 hours",
-              "The resolution for similar past cases involved recalibrating booth temperature and humidity levels",
-              "The model confidence for the current event is 0.75"
+              "uneven_coverage defect was seen 3 times in BOOTH-02",
+              "uneven_coverage defect was seen 2 times in BOOTH-07",
+              "uneven_coverage defect was seen 2 times in BOOTH-08",
+              "uneven_coverage defect was seen 3 times in BOOTH-09"
             ],
             "left_out": 0,
-            "reason": "0 of 3 claims supported by the tool results"
+            "reason": "1 of 6 claims supported by the tool results"
           }
         },
         "process": {
@@ -5052,15 +5219,11 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The worn spray nozzle on BOOTH-02 may be causing the uneven coverage due to thin stripes showing through the basecoat.",
+          "hypothesis": "The worn nozzle tip on the left robot of BOOTH-04 may be causing thin stripes that show through the basecoat, leading to uneven coverage.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 1.0,
-            "claims": 1,
-            "unsupported": [],
-            "left_out": 0,
-            "reason": "1 of 1 claims supported by the tool results"
+            "error": "no valid reply after one repair: Expecting ',' delimiter: line 1 column 358 (char 357)"
           }
         }
       },
@@ -5072,7 +5235,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4ca9e8904ab24c10975409546a29aa6c"
+      "trace_id": "149deb3a49194d0983ea3a573ee217f6"
     },
     {
       "case_id": "H09",
@@ -5083,7 +5246,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 18.16,
+      "seconds": 16.99,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -5111,6 +5274,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -5128,23 +5292,28 @@
                 "booth_id": "BOOTH-08",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-08",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, airflow, and filter DP may be due to minor environmental fluctuations.",
+          "hypothesis": "The slight increase in temperature and significant increase in filter differential pressure may be due to ambient conditions affecting booth operations.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.75,
-            "claims": 8,
-            "unsupported": [
-              "The recent mean temperature change over the last hour is 0.82\u00b0C.",
-              "The recent mean humidity change over the last hour is -0.41%."
-            ],
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "6 of 8 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -5258,7 +5427,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "374f46da54bc4cebb15f214b742991ba"
+      "trace_id": "4975e7c2417647ca99760abdfba79e47"
     },
     {
       "case_id": "H10",
@@ -5267,7 +5436,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 19.88,
+      "seconds": 19.61,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -5295,6 +5464,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -5312,20 +5482,28 @@
                 "booth_id": "BOOTH-09",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in booth temperature and humidity may contribute to the formation of orange peel defects.",
+          "hypothesis": "The increase in humidity and filter differential pressure may be due to a malfunctioning filtration system.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 6,
+            "claims": 2,
             "unsupported": [],
             "left_out": 0,
-            "reason": "6 of 6 claims supported by the tool results"
+            "reason": "2 of 2 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -5446,15 +5624,13 @@
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.4,
-            "claims": 5,
+            "score": 0.667,
+            "claims": 3,
             "unsupported": [
-              "High humidity (54.5%) was observed",
-              "The batch started on October 27, 2026",
-              "The batch has been running for 77.5 hours"
+              "High booth humidity (54.5%) may be contributing to the orange peel defect"
             ],
             "left_out": 0,
-            "reason": "2 of 5 claims supported by the tool results"
+            "reason": "2 of 3 claims supported by the tool results"
           }
         }
       },
@@ -5466,7 +5642,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "45fcda9266c6450a8a6bfc0e0b6022de"
+      "trace_id": "ff2065dbabe947d6b65f0b9727848295"
     },
     {
       "case_id": "H11",
@@ -5475,7 +5651,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 13.96,
+      "seconds": 16.71,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -5501,6 +5677,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -5518,20 +5695,28 @@
                 "booth_id": "BOOTH-06",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in booth temperature and decrease in humidity may have contributed to the color mismatch, though more investigation is needed.",
+          "hypothesis": "The slight increase in temperature and humidity may be due to a minor malfunction in the ventilation system.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 2,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "2 of 2 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "history": {
@@ -5583,22 +5768,64 @@
         },
         "process": {
           "status": "ok",
-          "confidence": 0.0,
-          "tools_called": [],
-          "tool_args": [],
-          "all_tools_called": false,
-          "no_tools_called": true,
+          "confidence": 0.25,
+          "tools_called": [
+            "get_active_material_batch",
+            "graph_lookup",
+            "search_sops"
+          ],
+          "tool_args": [
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "color mismatch inspection procedure for synthetic paint"
+              }
+            },
+            {
+              "name": "get_active_material_batch",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
+            },
+            {
+              "name": "graph_lookup",
+              "args": {
+                "entity_id": "BOOTH-06"
+              }
+            },
+            {
+              "name": "search_sops",
+              "args": {
+                "query": "color mismatch inspection procedure for synthetic paint"
+              }
+            }
+          ],
+          "all_tools_called": true,
+          "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The color mismatch could be due to improper mixing of the synthetic paint batches, leading to inconsistent quality.",
+          "hypothesis": "The new working panel may have a different shade lot, causing the color mismatch.",
           "false_alarm": false,
-          "false_alarm_before_critic": true
+          "false_alarm_before_critic": true,
+          "judge": {
+            "score": 0.0,
+            "claims": 1,
+            "unsupported": [
+              "The new working panel was from a different shade lot."
+            ],
+            "left_out": 0,
+            "reason": "0 of 1 claims supported by the tool results"
+          }
         }
       },
-      "sop_ids": [],
-      "sop_hit": false,
+      "sop_ids": [
+        "INC-PAINT-004",
+        "SOP-PAINT-008",
+        "TSG-PAINT-005"
+      ],
+      "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c6507ac233a64261b7d6c028d4809702"
+      "trace_id": "5708df31ce6e4ef4ad7ef0aae79eccdd"
     },
     {
       "case_id": "H12",
@@ -5609,7 +5836,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 19.98,
+      "seconds": 18.5,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -5638,6 +5865,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -5655,20 +5883,28 @@
                 "booth_id": "BOOTH-04",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight variations in temperature, humidity, and airflow may be contributing to the observed orange peel defect.",
+          "hypothesis": "The increased temperature may be due to a malfunctioning cooling system.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 3,
+            "claims": 2,
             "unsupported": [],
             "left_out": 0,
-            "reason": "3 of 3 claims supported by the tool results"
+            "reason": "2 of 2 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -5739,7 +5975,16 @@
           "ungrounded_ids": [],
           "hypothesis": "The orange peel defect may be related to booth temperature and humidity conditions, possibly exacerbated by the current production line's airflow.",
           "judge": {
-            "error": "OpenAITimeoutError: Request timed out."
+            "score": 0.333,
+            "claims": 6,
+            "unsupported": [
+              "The orange peel defect was observed 9 times over the last 48 hours.",
+              "Thrice in BOOTH-04, which is the same booth where the current event occurred.",
+              "This defect was also noted once in BOOTH-06 on another production line.",
+              "The booth temperature was 23.69\u00b0C, which might not be ideal for certain paints."
+            ],
+            "left_out": 1,
+            "reason": "2 of 6 claims supported by the tool results"
           }
         },
         "process": {
@@ -5797,7 +6042,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "ae4ea6b375364d89a44aa6c45064ce7e"
+      "trace_id": "caba20e0d7394210bc2f81e6e19896d4"
     },
     {
       "case_id": "R01",
@@ -5808,7 +6053,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 16.76,
+      "seconds": 17.03,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -5948,17 +6193,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The runs and sags may be caused by issues with the spray nozzle, despite the material batch being within the expected viscosity range.",
+          "hypothesis": "The high viscosity of the PR-GREY-210-L01-A batch may be causing runs and sags due to poor atomization.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.667,
-            "claims": 3,
+            "score": 0.5,
+            "claims": 6,
             "unsupported": [
-              "Runs and sags occur when paint flows downward on vertical panels before setting"
+              "The current batch seems to be within acceptable ranges based on the telemetry data.",
+              "The body ID CAR-EVAL-R01 has a model confidence of 0.7.",
+              "There are no direct past incidents linked to this specific defect in BOOTH-01."
             ],
             "left_out": 0,
-            "reason": "2 of 3 claims supported by the tool results"
+            "reason": "3 of 6 claims supported by the tool results"
           }
         }
       },
@@ -5972,7 +6219,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "371128dcc7ff4bc38109887d282ce959"
+      "trace_id": "ceb9d9b8437049359feb1dc086eb881e"
     },
     {
       "case_id": "R02",
@@ -5981,7 +6228,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 19.73,
+      "seconds": 17.22,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -6008,6 +6255,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -6025,20 +6273,28 @@
                 "booth_id": "BOOTH-02",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-02",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature and humidity may contribute to the recurrence of the orange peel defect, though the exact cause remains unclear.",
+          "hypothesis": "The significant temperature drop and increased filter differential pressure may indicate environmental instability affecting paint quality.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
             "score": 1.0,
-            "claims": 4,
+            "claims": 3,
             "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "3 of 3 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -6186,7 +6442,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "39246d18d03f4d9d8a462f150835511b"
+      "trace_id": "5fc924c20cde41acbabfaa89e49fa000"
     },
     {
       "case_id": "R03",
@@ -6195,7 +6451,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 13.59,
+      "seconds": 13.62,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -6339,7 +6595,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "5ee4b8aac397434e93cc3e09c6258b9b"
+      "trace_id": "5deabd2069734fbea8cb8351d4f83f6a"
     },
     {
       "case_id": "R04",
@@ -6350,7 +6606,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 21.31,
+      "seconds": 18.07,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -6376,6 +6632,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -6393,12 +6650,20 @@
                 "booth_id": "BOOTH-09",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increases in temperature and humidity, along with the slight rise in filter differential pressure, may be due to changes in ambient conditions.",
+          "hypothesis": "The increase in filter differential pressure may indicate contamination affecting the booth's air filtration system.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -6532,16 +6797,14 @@
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.0,
-            "claims": 4,
+            "score": 0.333,
+            "claims": 3,
             "unsupported": [
               "The dust inclusion may be caused by an overdue filter change",
-              "The past incidents involved dust inclusions from an overdue filter on BOOTH-07",
-              "There were two incidents linked to booth BOOTH-09",
-              "The current material batch in booth BOOTH-09 is CC-2K-HS-900-L03-A"
+              "The past incidents involve dust inclusions from an overdue filter on BOOTH-07"
             ],
             "left_out": 0,
-            "reason": "0 of 4 claims supported by the tool results"
+            "reason": "1 of 3 claims supported by the tool results"
           }
         }
       },
@@ -6551,7 +6814,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "8a7b216a129a4fd2b41bfef15f3c6d9a"
+      "trace_id": "d773ae79de964c0ba97e2adc96e7b8c3"
     },
     {
       "case_id": "R05",
@@ -6560,7 +6823,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 18.86,
+      "seconds": 18.01,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -6588,6 +6851,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -6605,25 +6869,28 @@
                 "booth_id": "BOOTH-04",
                 "hours": 6
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-04",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight changes in temperature, humidity, and airflow may be due to minor environmental variations during the evaluation period.",
+          "hypothesis": "The slight decrease in temperature and airflow may be due to changes in environmental conditions outside the booth.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "score": 0.5,
-            "claims": 8,
-            "unsupported": [
-              "The temperature decreased in the recent hour by 0.47\u00b0C",
-              "The humidity increased in the recent hour by 1.33%",
-              "The airflow increased in the recent hour by 0.12 m/s",
-              "The filter DP increased in the recent hour by 5.58 Pa"
-            ],
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
             "left_out": 0,
-            "reason": "4 of 8 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -6659,7 +6926,7 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The recent cleaning and replacement of components may have temporarily reduced fisheye craters, but the even distribution suggests no clear cause.",
+          "hypothesis": "The recent cleaning and replacement of components may not be sufficient to address the ongoing fisheye craters, suggesting potential underlying issues.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -6737,11 +7004,19 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The change in supplier may have introduced contaminants leading to fisheye craters.",
+          "hypothesis": "The change in the PR-GREY-210-L02-A batch may have introduced fisheye craters due to potential quality issues.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
-            "error": "no valid reply after one repair: Extra data: line 1 column 1167 (char 1166)"
+            "score": 0.4,
+            "claims": 5,
+            "unsupported": [
+              "The current batch running in booth BOOTH-04 is PR-GREY-210-L02-A",
+              "Fisheye craters appeared on the silver basecoat about four hours after batch BC-SILVER-455-L03-F was loaded",
+              "Fisheye craters appeared about four hours after the new supplier's batch was loaded"
+            ],
+            "left_out": 0,
+            "reason": "2 of 5 claims supported by the tool results"
           }
         }
       },
@@ -6754,7 +7029,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4af677cf462e4278a20538ecfec62a79"
+      "trace_id": "86b2b99396f0465abb66060e934632b5"
     },
     {
       "case_id": "R06",
@@ -6765,7 +7040,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 20.32,
+      "seconds": 20.25,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -6791,6 +7066,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -6808,12 +7084,20 @@
                 "booth_id": "BOOTH-06",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-06",
+                "hours": 6,
+                "baseline_hours": 48
+              }
             }
           ],
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The slight increase in booth temperature may contribute to the color mismatch, though more investigation is needed.",
+          "hypothesis": "The slight increase in booth temperature and filter differential pressure may be contributing to color mismatch issues.",
           "false_alarm": false,
           "false_alarm_before_critic": true,
           "judge": {
@@ -6862,13 +7146,13 @@
           "all_tools_called": true,
           "no_tools_called": false,
           "ungrounded_ids": [],
-          "hypothesis": "The color mismatch may be caused by inconsistent booth temperature, which could lead to variations in paint quality.",
+          "hypothesis": "The color mismatch may be due to inconsistent paint quality during the morning shift at Booth 06.",
           "judge": {
             "score": 0.333,
             "claims": 3,
             "unsupported": [
-              "The color mismatch occurred in booth BOOTH-06",
-              "The booth temperature was 23.31\u00b0C"
+              "The color mismatch occurred in the morning shift at Booth 06.",
+              "The color mismatch was observed in the morning shift (Shift A) at Booth 06."
             ],
             "left_out": 0,
             "reason": "1 of 3 claims supported by the tool results"
@@ -6949,7 +7233,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "b1189ecd58134804b247a755ceb4ee38"
+      "trace_id": "54937ff364aa45c3971e6c92a6771b51"
     },
     {
       "case_id": "I01",
