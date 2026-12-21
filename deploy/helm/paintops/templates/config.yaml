@@ -1,0 +1,45 @@
+# Settings every PaintOps container reads (envFrom). Service names are DNS names.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: paintops-config
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+  DEMO_MODE: {{ .Values.demoMode | quote }}
+  LOG_LEVEL: {{ .Values.logLevel }}
+  POSTGRES_USER: paintops
+  POSTGRES_DB: paintops
+  RUN_EXECUTOR: queue
+  WORKER_CONCURRENCY: {{ .Values.worker.concurrency | quote }}
+  WORKER_DRAIN_SECONDS: {{ .Values.worker.drainSeconds | quote }}
+  EQUIPMENT_MODE: a2a
+  EQUIPMENT_A2A_URL: http://equipment-agent:8010
+  VISION_URL: http://vision:8002
+  PAINTOPS_API_BASE: http://api:8000
+  WEB_BASE_URL: {{ include "paintops.url" (list . "app") }}
+  LLM_BASE_URL: {{ .Values.llm.baseUrl }}
+  LLM_MODEL: {{ .Values.llm.model }}
+  CORS_ORIGINS: '["{{ include "paintops.url" (list . "app") }}"]'
+  HF_HUB_OFFLINE: "1"
+  {{- if .Values.langfuse.enabled }}
+  LANGFUSE_BASE_URL: http://langfuse-web:3000
+  LANGFUSE_PUBLIC_URL: {{ include "paintops.url" (list . "langfuse") }}
+  {{- end }}
+  {{- if .Values.monitoring.enabled }}
+  GRAFANA_URL: {{ include "paintops.url" (list . "grafana") }}
+  {{- end }}
+---
+# Base64 in etcd, not encrypted. `helm get values` shows them too.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: paintops-secrets
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  POSTGRES_PASSWORD: {{ .Values.secrets.postgresPassword | quote }}
+  PAINTOPS_API_KEY: {{ .Values.secrets.apiKey | quote }}
+  {{- if .Values.langfuse.enabled }}
+  LANGFUSE_PUBLIC_KEY: {{ .Values.secrets.langfusePublicKey | quote }}
+  LANGFUSE_SECRET_KEY: {{ .Values.secrets.langfuseSecretKey | quote }}
+  {{- end }}

@@ -1,0 +1,273 @@
+{{- if .Values.langfuse.enabled }}
+{{- $root := . }}
+{{- $s := .Values.secrets }}
+# Langfuse, as in Compose: langfuse-web (UI + ingestion), langfuse-worker, ClickHouse,
+# Redis, MinIO; users and projects in the PaintOps Postgres, schema "langfuse".
+apiVersion: v1
+kind: Secret
+metadata:
+  name: langfuse-secrets
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  SALT: {{ $s.langfuseSalt | quote }}
+  NEXTAUTH_SECRET: {{ $s.langfuseNextauthSecret | quote }}
+  ENCRYPTION_KEY: {{ $s.langfuseEncryptionKey | quote }}
+  CLICKHOUSE_PASSWORD: {{ $s.clickhousePassword | quote }}
+  REDIS_AUTH: {{ $s.redisPassword | quote }}
+  MINIO_PASSWORD: {{ $s.minioPassword | quote }}
+  LANGFUSE_INIT_PROJECT_PUBLIC_KEY: {{ $s.langfusePublicKey | quote }}
+  LANGFUSE_INIT_PROJECT_SECRET_KEY: {{ $s.langfuseSecretKey | quote }}
+  LANGFUSE_INIT_USER_PASSWORD: {{ $s.langfuseAdminPassword | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: langfuse-config
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+  NEXTAUTH_URL: {{ include "paintops.url" (list . "langfuse") }}
+  TELEMETRY_ENABLED: "false"
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: clickhouse
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: langfuse-redis
+  REDIS_PORT: "6379"
+  {{- range $kind := list "EVENT" "MEDIA" }}
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_REGION: auto
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_ACCESS_KEY_ID: minio
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_ENDPOINT: http://langfuse-minio:9000
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_{{ $kind }}_UPLOAD_PREFIX: {{ ternary "events/" "media/" (eq $kind "EVENT") }}
+  {{- end }}
+  HOSTNAME: 0.0.0.0
+  LANGFUSE_INIT_ORG_ID: paintops
+  LANGFUSE_INIT_ORG_NAME: PaintOps
+  LANGFUSE_INIT_PROJECT_ID: paintops
+  LANGFUSE_INIT_PROJECT_NAME: PaintOps
+  LANGFUSE_INIT_USER_EMAIL: admin@paintops.local
+  LANGFUSE_INIT_USER_NAME: PaintOps admin
+{{- range $name, $c := dict "langfuse-web" (dict "image" .Values.langfuse.webImage "res" .Values.langfuse.resources.web "port" 3000) "langfuse-worker" (dict "image" .Values.langfuse.workerImage "res" .Values.langfuse.resources.worker "port" 3030) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list $root $name) | nindent 4 }}
+  ports:
+    - port: {{ $c.port }}
+      targetPort: {{ $c.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list $root $name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list $root $name) | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" $root | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $c.image }}
+          envFrom:
+            - configMapRef: {name: langfuse-config}
+            - secretRef: {name: langfuse-secrets}
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: paintops-secrets, key: POSTGRES_PASSWORD}}
+            - name: DATABASE_URL
+              value: postgresql://paintops:$(POSTGRES_PASSWORD)@postgres:5432/paintops?schema=langfuse
+            - name: LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY
+              value: $(MINIO_PASSWORD)
+            - name: LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY
+              value: $(MINIO_PASSWORD)
+          ports:
+            - containerPort: {{ $c.port }}
+          {{- if eq $name "langfuse-web" }}
+          # The first start runs the database migrations: allow it 5 minutes.
+          startupProbe:
+            httpGet: {path: /api/public/health, port: 3000}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /api/public/health, port: 3000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/public/health, port: 3000}
+            periodSeconds: 30
+          {{- else }}
+          livenessProbe:
+            tcpSocket: {port: 3030}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          {{- end }}
+          resources: {{- toYaml $c.res | nindent 12 }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {{- include "paintops.selector" (list . "clickhouse") | nindent 4 }}
+  ports:
+    - {name: http, port: 8123}
+    - {name: native, port: 9000}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  serviceName: clickhouse
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "clickhouse") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "clickhouse") | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      securityContext:
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+      containers:
+        - name: clickhouse
+          image: {{ .Values.langfuse.clickhouseImage }}
+          env:
+            - {name: CLICKHOUSE_DB, value: default}
+            - {name: CLICKHOUSE_USER, value: clickhouse}
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom: {secretKeyRef: {name: langfuse-secrets, key: CLICKHOUSE_PASSWORD}}
+          ports:
+            - containerPort: 8123
+            - containerPort: 9000
+          readinessProbe:
+            httpGet: {path: /ping, port: 8123}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /ping, port: 8123}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.langfuse.resources.clickhouse | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/clickhouse}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.langfuse.storage.clickhouse }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse-redis
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "langfuse-redis") | nindent 4 }}
+  ports:
+    - port: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langfuse-redis
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "langfuse-redis") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "langfuse-redis") | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      containers:
+        - name: redis
+          image: {{ .Values.langfuse.redisImage }}
+          args: ["--requirepass", "$(REDIS_AUTH)", "--maxmemory-policy", "noeviction"]
+          env:
+            - name: REDIS_AUTH
+              valueFrom: {secretKeyRef: {name: langfuse-secrets, key: REDIS_AUTH}}
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec: {command: ["sh", "-c", "redis-cli -a \"$REDIS_AUTH\" ping"]}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 6379}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.langfuse.resources.redis | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: langfuse-minio
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {{- include "paintops.selector" (list . "langfuse-minio") | nindent 4 }}
+  ports:
+    - port: 9000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: langfuse-minio
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  serviceName: langfuse-minio
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "langfuse-minio") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "langfuse-minio") | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      securityContext:
+        fsGroup: 65532   # the chainguard image's nonroot user
+      containers:
+        - name: minio
+          image: {{ .Values.langfuse.minioImage }}
+          command: ["sh", "-c", "mkdir -p /data/langfuse && minio server --address :9000 --console-address :9001 /data"]
+          env:
+            - {name: MINIO_ROOT_USER, value: minio}
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: langfuse-secrets, key: MINIO_PASSWORD}}
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet: {path: /minio/health/ready, port: 9000}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /minio/health/live, port: 9000}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.langfuse.resources.minio | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: {{ .Values.langfuse.storage.minio }}
+{{- end }}

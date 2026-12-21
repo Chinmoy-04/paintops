@@ -72,6 +72,16 @@ class Settings(BaseSettings):
     # Browser origins allowed to call the API (the Vite dev server from Phase 3).
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+    # Phase 13: "inline" runs investigations in the API process (Compose, tests); "queue"
+    # puts them in the run_jobs table for worker pods (`python -m app.worker`, Kubernetes).
+    run_executor: Literal["inline", "queue"] = "inline"
+    # Runs one worker process does at the same time, and the port of its /metrics.
+    worker_concurrency: int = 2
+    worker_metrics_port: int = 9101
+    # On SIGTERM a worker takes no new jobs and waits this long for its runs; what is still
+    # running then goes back to the queue (keep it below terminationGracePeriodSeconds).
+    worker_drain_seconds: float = 25.0
+
     # Phase 8: Langfuse tracing, off unless both keys are set (Compose sets them).
     langfuse_public_key: str | None = None
     langfuse_secret_key: str | None = None

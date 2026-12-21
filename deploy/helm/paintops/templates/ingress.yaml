@@ -1,0 +1,31 @@
+# Every web UI is a host on Traefik's port. On the app host the longest path wins:
+# scenario buttons and image uploads go through nginx (it adds the API key), the rest
+# of /api straight to the API.
+{{- $root := . }}
+{{- define "paintops.backend" -}}
+backend: {service: {name: {{ index . 0 }}, port: {number: {{ index . 1 }}}}}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: paintops
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.hosts.app }}
+      http:
+        paths:
+          - {path: /api/scenarios, pathType: Prefix, {{ include "paintops.backend" (list "web" 80) }}}
+          - {path: /api/events, pathType: Exact, {{ include "paintops.backend" (list "web" 80) }}}
+          - {path: /api, pathType: Prefix, {{ include "paintops.backend" (list "api" 8000) }}}
+          - {path: /health, pathType: Exact, {{ include "paintops.backend" (list "api" 8000) }}}
+          - {path: /, pathType: Prefix, {{ include "paintops.backend" (list "web" 80) }}}
+    {{- range $key, $svc := dict "langfuse" (list "langfuse-web" 3000 .Values.langfuse.enabled) "grafana" (list "grafana" 3000 .Values.monitoring.enabled) "prometheus" (list "prometheus" 9090 .Values.monitoring.enabled) "n8n" (list "n8n" 5678 .Values.n8n.enabled) "mailpit" (list "mailpit" 8025 .Values.mailpit.enabled) }}
+    {{- if index $svc 2 }}
+    - host: {{ index $root.Values.ingress.hosts $key }}
+      http:
+        paths:
+          - {path: /, pathType: Prefix, {{ include "paintops.backend" (list (index $svc 0) (index $svc 1)) }}}
+    {{- end }}
+    {{- end }}

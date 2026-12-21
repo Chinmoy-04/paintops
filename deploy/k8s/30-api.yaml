@@ -1,0 +1,78 @@
+# The API: HTTP only. With RUN_EXECUTOR=queue it puts each run in the run_jobs table and
+# follows the steps the workers store, so any API Pod can serve any stream.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: paintops
+spec:
+  selector:
+    app: api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: paintops
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: api
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      # No <SERVICE>_PORT=tcp://... variables: they clash with settings (EQUIPMENT_AGENT_PORT).
+      enableServiceLinks: false
+      securityContext:
+        fsGroup: 10001
+      initContainers:
+        - name: wait-for-init
+          image: busybox:1.37
+          command: ["sh", "-c", "until [ -f /var/lib/paintops/.init-done ]; do echo waiting for the init Job; sleep 3; done"]
+          volumeMounts:
+            - {name: index, mountPath: /var/lib/paintops}
+      containers:
+        - name: api
+          image: paintops-api:k8s
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: paintops-config}
+            - secretRef: {name: paintops-secrets}
+          env:
+            - name: DATABASE_URL
+              value: postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+          ports:
+            - containerPort: 8000
+          # Readiness: /health answers 503 when the database does not; the Service then
+          # sends no traffic to this Pod. Liveness only checks that the process answers.
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 8000}
+            periodSeconds: 15
+            failureThreshold: 4
+          startupProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 3
+            failureThreshold: 40   # up to 2 minutes for the first start
+          resources:
+            requests: {cpu: 200m, memory: 384Mi}
+            limits: {cpu: "1", memory: 1536Mi}
+          volumeMounts:
+            - {name: index, mountPath: /var/lib/paintops}
+      volumes:
+        - name: index
+          persistentVolumeClaim:
+            claimName: index

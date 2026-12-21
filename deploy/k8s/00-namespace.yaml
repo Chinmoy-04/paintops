@@ -1,0 +1,7 @@
+# Phase 13 raw manifests: the PaintOps core on Kubernetes, one file per piece, applied in
+# order (deploy/README.md). The Helm chart in deploy/helm/paintops/ makes the same
+# objects from templates and adds n8n, Mailpit, Langfuse, Prometheus and Grafana.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paintops

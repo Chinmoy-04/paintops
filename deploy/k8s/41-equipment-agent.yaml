@@ -1,0 +1,54 @@
+# The equipment specialist (Microsoft Agent Framework, over A2A). The workers call it;
+# it reads plant data back through the API Service, with the same key.
+apiVersion: v1
+kind: Service
+metadata:
+  name: equipment-agent
+  namespace: paintops
+spec:
+  selector:
+    app: equipment-agent
+  ports:
+    - port: 8010
+      targetPort: 8010
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: equipment-agent
+  namespace: paintops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: equipment-agent
+  template:
+    metadata:
+      labels:
+        app: equipment-agent
+    spec:
+      # No <SERVICE>_PORT=tcp://... variables: they clash with settings (EQUIPMENT_AGENT_PORT).
+      enableServiceLinks: false
+      containers:
+        - name: equipment-agent
+          image: paintops-equipment-agent:k8s
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: paintops-config}
+            - secretRef: {name: paintops-secrets}
+          env:
+            - name: EQUIPMENT_AGENT_PUBLIC_URL
+              value: http://equipment-agent:8010/
+            - name: OTEL_INSTRUMENTATION_A2A_SDK_ENABLED
+              value: "false"
+          ports:
+            - containerPort: 8010
+          readinessProbe:
+            httpGet: {path: /health, port: 8010}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8010}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}

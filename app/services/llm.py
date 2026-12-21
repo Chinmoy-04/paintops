@@ -12,7 +12,8 @@ server (vLLM from `docker compose --profile gpu up`, or Ollama's /v1 as a fallba
 Phase 12: which model a run uses can change without a restart. vLLM serves the base
 model and the fine-tuned LoRA adapter side by side, each under its own model name, so
 switching is only a different `model` in the request:
-- `set_default_model` (the UI's model switch) picks the model for new runs;
+- `set_default_model` (the UI's model switch) picks the model for new runs (Phase 13:
+  stored in the database, shared by every pod);
 - `use_model` pins one run to a model (the run manager wraps each run in it, so an A/B
   fork runs on its own model while other runs keep theirs).
 """
@@ -81,19 +82,36 @@ class ScriptedChatModel(BaseChatModel):
 
 
 # The model of the run in progress (copied into the run's asyncio task and the threads
-# LangGraph runs sync nodes in), and the default for new runs (None: LLM_MODEL).
+# LangGraph runs sync nodes in).
 _run_model: ContextVar[str | None] = ContextVar("paintops_run_model", default=None)
-_default_model: str | None = None
+# Phase 13: the default for new runs is a row in app_settings, so every API pod (and
+# a restarted one) sees the same switch. None: LLM_MODEL.
+DEFAULT_MODEL_KEY = "default_model"
 
 
 def set_default_model(name: str | None) -> None:
     """Model for runs started from now on; None goes back to LLM_MODEL."""
-    global _default_model
-    _default_model = name
+    from app.database.models import AppSetting
+    from app.database.session import get_session_factory
+
+    session = get_session_factory()()
+    try:
+        session.merge(AppSetting(key=DEFAULT_MODEL_KEY, value=name))
+        session.commit()
+    finally:
+        session.close()
 
 
 def default_model() -> str:
-    return _default_model or get_settings().llm_model
+    from app.database.models import AppSetting
+    from app.database.session import get_session_factory
+
+    session = get_session_factory()()
+    try:
+        row = session.get(AppSetting, DEFAULT_MODEL_KEY)
+    finally:
+        session.close()
+    return (row.value if row else None) or get_settings().llm_model
 
 
 def active_model() -> str:

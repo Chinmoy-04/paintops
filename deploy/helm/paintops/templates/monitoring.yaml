@@ -1,0 +1,215 @@
+{{- if .Values.monitoring.enabled }}
+{{- $ns := .Release.Namespace }}
+# Prometheus asks the Kubernetes API which Pods exist (service discovery), so a new API
+# or worker Pod is scraped without a config change. It needs read access to that: a
+# ServiceAccount bound to a ClusterRole (nodes are cluster-wide, not in a namespace).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $ns }}-prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [nodes, nodes/metrics, pods, services, endpoints]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $ns }}-prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $ns }}-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: {{ $ns }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+  prometheus.yml: |
+{{ include "paintops.prometheusConfig" . | indent 4 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.monitoring.storage.prometheus }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "prometheus") | nindent 4 }}
+  ports:
+    - port: 9090
+      targetPort: 9090
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "prometheus") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "prometheus") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include "paintops.prometheusConfig" . | sha256sum }}
+    spec:
+      serviceAccountName: prometheus
+      securityContext:
+        fsGroup: 65534   # nobody, the image's user
+      containers:
+        - name: prometheus
+          image: {{ .Values.monitoring.prometheusImage }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --storage.tsdb.retention.time={{ .Values.monitoring.retention }}
+            - --enable-feature=exemplar-storage
+          ports:
+            - containerPort: 9090
+          readinessProbe:
+            httpGet: {path: /-/ready, port: 9090}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /-/healthy, port: 9090}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.monitoring.resources.prometheus | nindent 12 }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus}
+            - {name: data, mountPath: /prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus-config}
+        - name: data
+          persistentVolumeClaim: {claimName: prometheus}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: grafana-secret
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+type: Opaque
+stringData:
+  GF_SECURITY_ADMIN_PASSWORD: {{ .Values.secrets.grafanaAdminPassword | quote }}
+---
+# Grafana: the two Compose dashboards plus a Kubernetes one, provisioned from files.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-provisioning
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+  datasource.yml: |
+{{ .Files.Get "files/grafana/datasource.yml" | indent 4 }}
+  dashboards.yml: |
+{{ .Files.Get "files/grafana/dashboards-provider.yml" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+{{ (.Files.Glob "files/grafana/dashboards/*.json").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.monitoring.storage.grafana }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "grafana") | nindent 4 }}
+  ports:
+    - port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "grafana") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "grafana") | nindent 8 }}
+      annotations:
+        checksum/dashboards: {{ (.Files.Glob "files/grafana/**").AsConfig | sha256sum }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      securityContext:
+        fsGroup: 472   # the image's grafana user
+      containers:
+        - name: grafana
+          image: {{ .Values.monitoring.grafanaImage }}
+          env:
+            - {name: GF_SECURITY_ADMIN_USER, value: admin}
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: grafana-secret, key: GF_SECURITY_ADMIN_PASSWORD}}
+            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
+            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
+            - {name: GF_ANALYTICS_REPORTING_ENABLED, value: "false"}
+            - {name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH, value: /var/lib/grafana/dashboards/kubernetes.json}
+            - {name: LANGFUSE_PUBLIC_URL, value: {{ include "paintops.url" (list . "langfuse") }}}
+          ports:
+            - containerPort: 3000
+          readinessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /api/health, port: 3000}
+            periodSeconds: 30
+          resources: {{- toYaml .Values.monitoring.resources.grafana | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/grafana}
+            - {name: provisioning, mountPath: /etc/grafana/provisioning/datasources/datasource.yml, subPath: datasource.yml}
+            - {name: provisioning, mountPath: /etc/grafana/provisioning/dashboards/dashboards.yml, subPath: dashboards.yml}
+            - {name: dashboards, mountPath: /var/lib/grafana/dashboards}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: grafana}
+        - name: provisioning
+          configMap: {name: grafana-provisioning}
+        - name: dashboards
+          configMap: {name: grafana-dashboards}
+{{- end }}

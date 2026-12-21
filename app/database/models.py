@@ -295,3 +295,40 @@ class EventImage(Base):
     labelled_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     labelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now, index=True)
+
+
+class RunJob(Base):
+    """Phase 13: one graph run (start or resume) waiting for, or done by, a worker.
+
+    With RUN_EXECUTOR=queue the API only inserts these rows; `python -m app.worker` takes
+    the oldest `queued` one with `SELECT ... FOR UPDATE SKIP LOCKED`, so several workers
+    never take the same job. status: queued -> running -> done (result = the
+    investigation's status after the run, "failed" if it failed).
+    """
+
+    __tablename__ = "run_jobs"
+
+    job_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    investigation_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("investigations.investigation_id"), nullable=False, index=True
+    )
+    thread_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)  # start | resume | continue
+    # The graph input: the initial state (None continues a fork's thread), or the resume value.
+    payload_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
+    result: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    worker: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=_utc_now)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class AppSetting(Base):
+    """Phase 13: a setting changed at runtime and shared by every API pod and worker
+    (the model switch: key "default_model")."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str | None] = mapped_column(Text, nullable=True)

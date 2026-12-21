@@ -1,0 +1,20 @@
+# One host for the UI and the API (Traefik, the Ingress controller, is installed with
+# Helm: deploy/README.md). The longest matching path wins:
+#   /api/scenarios, /api/events -> web (nginx adds the API key, as in Compose)
+#   /api, /health                -> api (/metrics stays inside the cluster)
+#   /                            -> web
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: paintops
+  namespace: paintops
+spec:
+  rules:
+    - host: paintops.localhost
+      http:
+        paths:
+          - {path: /api/scenarios, pathType: Prefix, backend: {service: {name: web, port: {number: 80}}}}
+          - {path: /api/events, pathType: Exact, backend: {service: {name: web, port: {number: 80}}}}
+          - {path: /api, pathType: Prefix, backend: {service: {name: api, port: {number: 8000}}}}
+          - {path: /health, pathType: Exact, backend: {service: {name: api, port: {number: 8000}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 80}}}}

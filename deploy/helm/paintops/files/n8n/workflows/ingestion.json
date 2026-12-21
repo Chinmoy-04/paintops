@@ -1,0 +1,151 @@
+{
+  "id": "PaintOpsIngest01",
+  "name": "PaintOps: event ingestion",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "paintops-event",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a0000001-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "a0000001-0000-4000-8000-0000000000aa",
+      "credentials": {
+        "httpHeaderAuth": { "id": "PaintOpsApiKey01", "name": "PaintOps API key" }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "event",
+              "value": "={{ { event_id: $json.body.event_id, timestamp: $json.body.timestamp, plant_id: $json.body.plant_id, production_line: $json.body.production_line, booth_id: $json.body.booth_id, body_id: $json.body.body_id, defect_type: $json.body.defect_type, model_confidence: $json.body.model_confidence, telemetry: $json.body.telemetry || {}, source: $json.body.source || 'n8n_demo' } }}",
+              "type": "object"
+            },
+            {
+              "id": "e2",
+              "name": "missing",
+              "value": "={{ ['event_id', 'timestamp', 'plant_id', 'production_line', 'booth_id', 'body_id', 'defect_type', 'model_confidence'].filter(k => $json.body[k] === undefined || $json.body[k] === null || $json.body[k] === '') }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0000001-0000-4000-8000-000000000002",
+      "name": "Normalise event",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.missing }}",
+              "rightValue": "",
+              "operator": { "type": "array", "operation": "empty", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a0000001-0000-4000-8000-000000000003",
+      "name": "All fields present?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8000/api/events",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.event }}",
+        "options": {
+          "timeout": 10000,
+          "response": { "response": { "fullResponse": true, "neverError": true } }
+        }
+      },
+      "id": "a0000001-0000-4000-8000-000000000004",
+      "name": "POST to PaintOps API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, -100],
+      "credentials": {
+        "httpHeaderAuth": { "id": "PaintOpsApiKey01", "name": "PaintOps API key" }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": { "responseCode": "={{ $json.statusCode }}" }
+      },
+      "id": "a0000001-0000-4000-8000-000000000005",
+      "name": "Pass on the API's answer",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [900, -200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'PaintOps API unreachable', detail: $json.error && $json.error.message } }}",
+        "options": { "responseCode": 503 }
+      },
+      "id": "a0000001-0000-4000-8000-000000000006",
+      "name": "API unreachable (503)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [900, 0]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { error: 'Missing required fields', missing: $json.missing } }}",
+        "options": { "responseCode": 400 }
+      },
+      "id": "a0000001-0000-4000-8000-000000000007",
+      "name": "Missing fields (400)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 120]
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Normalise event", "type": "main", "index": 0 }]] },
+    "Normalise event": { "main": [[{ "node": "All fields present?", "type": "main", "index": 0 }]] },
+    "All fields present?": {
+      "main": [
+        [{ "node": "POST to PaintOps API", "type": "main", "index": 0 }],
+        [{ "node": "Missing fields (400)", "type": "main", "index": 0 }]
+      ]
+    },
+    "POST to PaintOps API": {
+      "main": [
+        [{ "node": "Pass on the API's answer", "type": "main", "index": 0 }],
+        [{ "node": "API unreachable (503)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1", "errorWorkflow": "PaintOpsErrors01" },
+  "pinData": {}
+}

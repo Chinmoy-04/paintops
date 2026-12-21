@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: index
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep   # the models are a 500 MB download: keep them on uninstall
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.init.indexStorage }}
+---
+# A Job's Pod template cannot change, so each release revision gets its own Job (the
+# previous one leaves the manifest and Helm deletes it). Seeding and indexing are safe
+# to repeat; the API and workers wait for the marker only on the very first install.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-r{{ .Release.Revision }}
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  backoffLimit: 4
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "init") | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      restartPolicy: OnFailure
+      securityContext:
+        fsGroup: 10001
+      initContainers:
+        - name: wait-for-postgres
+          image: {{ .Values.postgres.image }}
+          command: ["sh", "-c", "until pg_isready -h postgres -U paintops; do sleep 2; done"]
+      containers:
+        - name: init
+          image: {{ .Values.images.api }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["sh", "-c", "python scripts/seed_db.py && python scripts/build_sop_index.py && touch /var/lib/paintops/.init-done"]
+          envFrom: {{- include "paintops.envFrom" . | nindent 12 }}
+          env:
+            - name: HF_HUB_OFFLINE
+              value: "0"
+            {{- include "paintops.databaseUrl" . | nindent 12 }}
+          resources: {{- toYaml .Values.init.resources | nindent 12 }}
+          volumeMounts:
+            - {name: index, mountPath: /var/lib/paintops}
+      volumes:
+        - name: index
+          persistentVolumeClaim:
+            claimName: index

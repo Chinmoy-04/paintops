@@ -38,12 +38,17 @@ async def lifespan(app: FastAPI):
     async with open_graph():
         manager = RunManager()
         set_run_manager(manager)
-        RUNS_IN_PROGRESS.set_function(lambda: manager.active_count)
+        if manager.queued:
+            # Phase 13: workers run the graphs (and count their runs); follow their steps.
+            manager.start_follower()
+        else:
+            RUNS_IN_PROGRESS.set_function(lambda: manager.active_count)
         logger.info(
-            "PaintOps API started (demo_mode=%s, version=%s, tracing=%s)",
+            "PaintOps API started (demo_mode=%s, version=%s, tracing=%s, runs=%s)",
             settings.demo_mode,
             __version__,
             tracing,
+            settings.run_executor,
         )
         try:
             yield

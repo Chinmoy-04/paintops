@@ -12,6 +12,11 @@ lifespan). For every run it:
 Steps have a per-investigation `seq` (1, 2, 3, ...). It is the SSE event id, so a
 reconnecting client says where it stopped (`Last-Event-ID`) and gets only newer steps.
 
+Phase 13, RUN_EXECUTOR=queue (Kubernetes): the API pods do not run graphs. `start` and
+`resume` insert a job (app/services/job_queue.py) that a worker pod runs with an inline
+RunManager of its own (app/worker.py). Each API pod follows the steps the workers store
+(`_follow`) and publishes them to its subscribers, so the streams work unchanged.
+
 Step kinds:
     run_started, run_finished, run_failed   lifecycle of one run (start or resume)
     node                                    a node finished (stream_mode "updates")
@@ -39,12 +44,16 @@ from app.graph.builder import get_compiled_graph
 from app.observability.ids import bind_investigation, trace_id_for
 from app.observability.metrics import RUN_SECONDS, RUNS, TOOL_CALLS, RunMetrics, exemplar
 from app.observability.tracing import run_callbacks, run_metadata
+from app.services import job_queue
 from app.services.llm import default_model, provider_name, use_model
 
 logger = logging.getLogger(__name__)
 
 # A run (start or resume) has ended, so a stream with nothing else running can close.
 END_KINDS = {"run_finished", "run_failed"}
+# Queue mode: how far behind the newest step id the follower reads again. Ids come from a
+# sequence, so a step can commit after one with a higher id; re-reading catches it.
+FOLLOW_LOOKBACK = 200
 
 
 def to_jsonable(value: Any) -> Any:
@@ -87,11 +96,15 @@ def _node_of(namespace: tuple[str, ...]) -> str:
 class RunManager:
     """Starts and resumes graph runs as tasks; fans their steps out to subscribers."""
 
-    def __init__(self, graph_getter: Callable[[], Any] = get_compiled_graph) -> None:
+    def __init__(self, graph_getter: Callable[[], Any] = get_compiled_graph, executor: str | None = None) -> None:
         self._graph_getter = graph_getter
         self._tasks: dict[str, asyncio.Task[str]] = {}
         self._subscribers: dict[str, set[asyncio.Queue[dict[str, Any]]]] = {}
         self._feed_subscribers: set[asyncio.Queue[dict[str, Any]]] = set()
+        # Phase 13: "queue" hands runs to worker pods; "inline" runs them here.
+        self.queued = (executor or get_settings().run_executor) == "queue"
+        self._active: set[str] = set()  # queue mode: investigations with a queued/running job
+        self._follower: asyncio.Task[None] | None = None
 
     # -- runs ---------------------------------------------------------------
 
@@ -104,15 +117,21 @@ class RunManager:
         return self._spawn(investigation_id, thread_id, Command(resume=decision), "resume")
 
     def is_active(self, investigation_id: str) -> bool:
-        return investigation_id in self._tasks
+        if investigation_id in self._tasks or investigation_id in self._active:
+            return True
+        # Queue mode: another API pod may have queued it since the follower last looked.
+        # The jobs table is the answer every pod agrees on.
+        return self.queued and job_queue.has_active_job(investigation_id)
 
     @property
     def active_count(self) -> int:
-        return len(self._tasks)
+        return len(self._active) if self.queued else len(self._tasks)
 
     def _spawn(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> asyncio.Task[str]:
-        if investigation_id in self._tasks:
+        if self.is_active(investigation_id):
             raise ValueError(f"Investigation {investigation_id} already has a run in progress.")
+        if self.queued:
+            return self._enqueue(investigation_id, thread_id, graph_input, mode)
         task = asyncio.create_task(
             self._run(investigation_id, thread_id, graph_input, mode), name=f"run-{investigation_id}"
         )
@@ -211,8 +230,64 @@ class RunManager:
         finally:
             self._tasks.pop(investigation_id, None)
 
+    # -- queue mode (Phase 13) -------------------------------------------------
+
+    def _enqueue(self, investigation_id: str, thread_id: str, graph_input: Any, mode: str) -> asyncio.Task[str]:
+        """Insert the job and return a task that ends with the run's final status."""
+        if isinstance(graph_input, Command):
+            payload = graph_input.resume
+        else:
+            payload = graph_input
+            # The model is fixed here, where the switch was used, not in the worker.
+            if isinstance(payload, dict) and not get_settings().demo_mode:
+                payload.setdefault("llm_model", default_model())
+        job_id = job_queue.enqueue(investigation_id, thread_id, mode, payload)
+        logger.info("run queued", extra={"investigation_id": investigation_id, "job_id": job_id, "mode": mode})
+        return asyncio.create_task(self._wait_for_job(job_id), name=f"job-{job_id}")
+
+    @staticmethod
+    async def _wait_for_job(job_id: int, poll: float = 0.25) -> str:
+        while True:
+            status, result = await asyncio.to_thread(job_queue.job_state, job_id)
+            if status == "done":
+                return result or "unknown"
+            await asyncio.sleep(poll)
+
+    def start_follower(self, poll: float = 0.5) -> None:
+        """Queue mode: publish the steps workers store, and track which runs are active."""
+        if self.queued and self._follower is None:
+            self._follower = asyncio.create_task(self._follow(poll), name="step-follower")
+
+    async def _follow(self, poll: float) -> None:
+        last = await asyncio.to_thread(job_queue.last_step_id)
+        seen: dict[int, None] = {}  # recently published step ids, oldest first
+        while True:
+            try:
+                # Active runs first, steps second: a run that has just ended stored its
+                # run_finished step before its job was marked done, so it is read here.
+                active = await asyncio.to_thread(job_queue.active_investigations)
+                rows = await asyncio.to_thread(job_queue.steps_after, max(last - FOLLOW_LOOKBACK, 0))
+                self._active = active
+                for row in rows:
+                    if row.step_id in seen:
+                        continue
+                    seen[row.step_id] = None
+                    last = max(last, row.step_id)
+                    self._publish(step_to_dict(row))
+                while len(seen) > 4 * FOLLOW_LOOKBACK:
+                    seen.pop(next(iter(seen)))
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001 - a database blip must not end the follower
+                logger.exception("Step follower failed; retrying")
+            await asyncio.sleep(poll)
+
     async def shutdown(self) -> None:
         """Cancel runs still in progress (API shutdown). A cancelled run stays `processing`."""
+        if self._follower is not None:
+            self._follower.cancel()
+            await asyncio.gather(self._follower, return_exceptions=True)
+            self._follower = None
         tasks = list(self._tasks.values())
         for task in tasks:
             task.cancel()

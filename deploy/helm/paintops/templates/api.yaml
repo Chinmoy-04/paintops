@@ -1,0 +1,88 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "api") | nindent 4 }}
+  ports:
+    - {name: http, port: 8000, targetPort: 8000}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.api.autoscaling.enabled }}
+  replicas: {{ .Values.api.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "api") | nindent 6 }}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "api") | nindent 8 }}
+      annotations:
+        {{- include "paintops.configChecksum" . | nindent 8 }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      securityContext:
+        fsGroup: 10001
+      initContainers: {{- include "paintops.waitForInit" . | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ .Values.images.api }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          envFrom: {{- include "paintops.envFrom" . | nindent 12 }}
+          env: {{- include "paintops.databaseUrl" . | nindent 12 }}
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 8000}
+            periodSeconds: 15
+            failureThreshold: 4
+          startupProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 3
+            failureThreshold: 40
+          resources: {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts:
+            - {name: index, mountPath: /var/lib/paintops}
+      volumes:
+        - name: index
+          persistentVolumeClaim:
+            claimName: index
+{{- if .Values.api.autoscaling.enabled }}
+---
+# Keeps the API between minReplicas and maxReplicas: every 15 s it compares the Pods'
+# average CPU (as a share of their CPU request) with the target and resizes the Deployment.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: api
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: api
+  minReplicas: {{ .Values.api.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.api.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.api.autoscaling.targetCPUUtilization }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60   # default 300; shorter so the exercise is quick
+{{- end }}
