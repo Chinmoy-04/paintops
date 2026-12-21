@@ -1,13 +1,41 @@
-# Basic CI (Phase 4): tests on SQLite and on Postgres, the web build, and the Compose
-# images. Phase 14 grows this into the full CI/CD pipeline.
+# Phase 14: the full pipeline (it grew from the basic CI of Phase 4).
+#
+#   lint, pytest x2, web, evaluation gate, Helm and Compose checks
+#        -> images: build (amd64 and arm64, cached), scan, and on main or a tag: push
+#        -> manifest: one name per image for both architectures
+#
+# Pull requests build and scan the images but push nothing. A push to main publishes
+# `main` and `sha-<commit>`; a tag v1.2.3 also publishes `1.2.3`.
+# Actions are pinned to full commits: a tag can be moved to other code, a commit cannot.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
+permissions:
+  contents: read
+
+# A newer push to the same pull request stops the older run; main and tags always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Ruff (the version pinned in pyproject.toml)
+        run: |
+          pip install "$(grep -o 'ruff==[0-9.]*' pyproject.toml)"
+          ruff check .
+
   pytest:
     name: pytest (${{ matrix.database }})
     runs-on: ubuntu-latest
@@ -27,8 +55,8 @@ jobs:
           --health-cmd "pg_isready -U paintops -d paintops_test"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -43,14 +71,30 @@ jobs:
           PAINTOPS_TEST_DATABASE_URL: ${{ matrix.database == 'postgres' && 'postgresql+psycopg://paintops:paintops@localhost:5432/paintops_test' || '' }}
         run: python -m pytest -q
 
+  evaluation:
+    name: evaluation gate (demo mode)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+      - run: python scripts/build_sop_index.py
+      - run: python evaluation/evaluate.py --gate
+
   web:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -59,13 +103,109 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-  compose:
+  deploy-files:
+    name: Helm and Compose files
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - name: Check the Compose files
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e  # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Helm lint and render (local cluster, then the public demo)
+        run: |
+          helm lint deploy/helm/paintops
+          helm template paintops deploy/helm/paintops > /dev/null
+          sh deploy/oracle/make-secrets.sh https://ui.example.com api.example.com
+          helm lint deploy/helm/paintops -f deploy/oracle/values-public.yaml -f deploy/oracle/secrets.yaml
+          helm template paintops deploy/helm/paintops -f deploy/oracle/values-public.yaml -f deploy/oracle/secrets.yaml > /dev/null
+      - name: The chart refuses development secrets in public
+        run: |
+          ! helm template paintops deploy/helm/paintops -f deploy/oracle/values-public.yaml \
+            --set public.uiOrigin=https://ui.example.com --set public.apiHost=api.example.com
+      - run: shellcheck deploy/oracle/*.sh
+      - name: Compose files
         run: |
           docker compose config --quiet
           docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
-      - name: Build the images
-        run: docker compose build
+
+  images:
+    name: image ${{ matrix.image }} (${{ matrix.arch }})
+    needs: [lint, pytest, evaluation, web, deploy-files]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [api, web, vision, equipment-agent]
+        arch: [amd64, arm64]
+        include:
+          - {image: api, context: ., file: Dockerfile}
+          - {image: web, context: web, file: web/Dockerfile}
+          - {image: vision, context: ., file: vision/Dockerfile}
+          - {image: equipment-agent, context: ., file: agents/equipment_maf/Dockerfile}
+    env:
+      LOCAL: paintops-${{ matrix.image }}:scan
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          # Empty: the browser calls the API on the page's own host (only the web image reads it).
+          build-args: VITE_API_BASE=
+          load: true
+          tags: ${{ env.LOCAL }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }},mode=max
+      - name: Scan (fails on a critical vulnerability that has a fix)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          image-ref: ${{ env.LOCAL }}
+          version: v0.77.0
+          scanners: vuln
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the scanned image under this architecture's name
+        if: github.event_name == 'push'
+        run: |
+          target="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/paintops-${{ matrix.image }}:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
+          docker tag "$LOCAL" "$target"
+          docker push "$target"
+
+  manifest:
+    name: publish ${{ matrix.image }}
+    if: github.event_name == 'push'
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    strategy:
+      matrix:
+        image: [api, web, vision, equipment-agent]
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Join amd64 and arm64 under the public tags
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/paintops-${{ matrix.image }}"
+          sha="sha-${GITHUB_SHA::7}"
+          case "$GITHUB_REF" in
+            refs/tags/v*) release="${GITHUB_REF_NAME#v}" ;;   # v1.2.3 -> 1.2.3
+            *) release=main ;;
+          esac
+          docker buildx imagetools create -t "$image:$sha" -t "$image:$release" "$image:$sha-amd64" "$image:$sha-arm64"

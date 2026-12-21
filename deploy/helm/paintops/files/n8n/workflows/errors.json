@@ -13,25 +13,36 @@
     },
     {
       "parameters": {
+        "jsCode": "// One email per workflow per interval. The time of the last email is kept in the\n// workflow's static data; failures in between are counted and reported in the next one.\nconst INTERVAL_MINUTES = 30;\n\nconst state = $getWorkflowStaticData('global');\nconst id = $json.workflow.id;\nconst last = state[id] ?? { sentAt: 0, suppressed: 0 };\nconst now = Date.now();\nif (now - last.sentAt < INTERVAL_MINUTES * 60 * 1000) {\n  state[id] = { sentAt: last.sentAt, suppressed: last.suppressed + 1 };\n  return [];\n}\nstate[id] = { sentAt: now, suppressed: 0 };\nreturn [{ json: { ...$json, suppressed: last.suppressed, interval_minutes: INTERVAL_MINUTES } }];"
+      },
+      "id": "e0000001-0000-4000-8000-000000000003",
+      "name": "One email per workflow per 30 min",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
         "fromEmail": "PaintOps n8n <n8n@paintops.local>",
         "toEmail": "n8n-admin@paintops.local",
         "subject": "=[PaintOps n8n] {{ $json.workflow.name }} failed",
         "emailFormat": "text",
-        "text": "=Workflow: {{ $json.workflow.name }} ({{ $json.workflow.id }})\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nExecution: {{ $json.execution.id }} ({{ $json.execution.mode }})\nOpen it: {{ $json.execution.url }}\n",
+        "text": "=Workflow: {{ $json.workflow.name }} ({{ $json.workflow.id }})\nFailed node: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\nExecution: {{ $json.execution.id }} ({{ $json.execution.mode }})\nOpen it: {{ $json.execution.url }}\n\nFailures not emailed since the last message: {{ $json.suppressed }}. At most one email per workflow every {{ $json.interval_minutes }} minutes.\n",
         "options": { "appendAttribution": false }
       },
       "id": "e0000001-0000-4000-8000-000000000002",
       "name": "Email the n8n admin",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [240, 0],
+      "position": [480, 0],
       "credentials": {
         "smtp": { "id": "PaintOpsMailpit1", "name": "Mailpit SMTP" }
       }
     }
   ],
   "connections": {
-    "When a PaintOps workflow fails": { "main": [[{ "node": "Email the n8n admin", "type": "main", "index": 0 }]] }
+    "When a PaintOps workflow fails": { "main": [[{ "node": "One email per workflow per 30 min", "type": "main", "index": 0 }]] },
+    "One email per workflow per 30 min": { "main": [[{ "node": "Email the n8n admin", "type": "main", "index": 0 }]] }
   },
   "settings": { "executionOrder": "v1" },
   "pinData": {}

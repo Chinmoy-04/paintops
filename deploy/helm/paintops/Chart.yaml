@@ -1,6 +1,6 @@
 apiVersion: v2
 name: paintops
-description: PaintOps (synthetic paint-shop quality agents) on Kubernetes - Phase 13
+description: PaintOps (synthetic paint-shop quality agents) on Kubernetes
 type: application
-version: 0.13.0
+version: 0.14.0
 appVersion: "0.1.0"

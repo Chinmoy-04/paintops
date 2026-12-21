@@ -25,6 +25,8 @@ ENV VITE_API_BASE=$VITE_API_BASE
 RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime
+# Security fixes published since the base image was built (the pipeline scans for them).
+RUN apk upgrade --no-cache
 COPY --from=build /web/dist /usr/share/nginx/html
 # Rendered into /etc/nginx/conf.d/default.conf at start, with PAINTOPS_API_KEY filled in.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template

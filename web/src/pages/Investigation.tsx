@@ -10,6 +10,7 @@ import { TimeTravelPanel } from "@/components/investigation/TimeTravelPanel"
 import { FlowGraph } from "@/components/graph/FlowGraph"
 import { ImagePanel } from "@/components/vision/ImagePanel"
 import { ErrorNote, PageHeader } from "@/components/page"
+import { WriteControls } from "@/components/read-only"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -175,11 +176,11 @@ export function Investigation({ id }: { id: string }) {
               <AgentPanel id={id} refreshKey={`${d?.updated_at}-${stream.steps.length}`} />
             </TabsContent>
             <TabsContent value="time" className="p-4">
-              {d ? <TimeTravelPanel detail={d} running={stream.state === "live"} /> : <Skeleton className="h-60" />}
+              {d ? <WriteControls><TimeTravelPanel detail={d} running={stream.state === "live"} /></WriteControls> : <Skeleton className="h-60" />}
             </TabsContent>
             <TabsContent value="review" className="p-4">
               {d ? (
-                <DecisionPanel
+                <WriteControls><DecisionPanel
                   detail={d}
                   onDecided={async () => {
                     // The decision endpoint waits for the short resumed run, so its
@@ -189,7 +190,7 @@ export function Investigation({ id }: { id: string }) {
                     setPanel("review")
                     refresh()
                   }}
-                />
+                /></WriteControls>
               ) : (
                 <Skeleton className="h-60" />
               )}

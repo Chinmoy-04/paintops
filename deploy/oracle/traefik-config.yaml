@@ -1,0 +1,34 @@
+# k3s installs Traefik itself; this adds HTTPS to it (setup.sh copies it to
+# /var/lib/rancher/k3s/server/manifests/, which k3s applies by itself).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    # Let's Encrypt certificates, asked for on port 443 and kept across restarts.
+    certificatesResolvers:
+      letsencrypt:
+        acme:
+          tlsChallenge: true
+          storage: /data/acme.json
+    persistence:
+      enabled: true
+    podSecurityContext:
+      fsGroup: 65532
+      fsGroupChangePolicy: OnRootMismatch
+    deployment:
+      strategy: {type: Recreate}
+    updateStrategy:
+      type: Recreate
+      rollingUpdate: null
+    service:
+      spec:
+        # Keep the visitor's address: the rate limits are per IP.
+        externalTrafficPolicy: Local
+    ports:
+      web:
+        http:
+          redirections:
+            entryPoint: {to: websecure, scheme: https, permanent: true}

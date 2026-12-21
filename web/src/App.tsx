@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { ActivityIcon, FactoryIcon, InboxIcon, NetworkIcon, SearchCheckIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
 import { ModelSwitch } from "@/components/models/ModelSwitch"
+import { ReadOnlyBanner, WriteControls } from "@/components/read-only"
 import { api } from "@/lib/api"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
@@ -77,7 +78,7 @@ function Sidebar({ route }: { route: Route }) {
           <span className={cn("size-1.5 rounded-full", health.isError ? "bg-st-fail" : health.data ? "bg-st-ok" : "bg-st-idle")} aria-hidden />
           {health.isError ? "API unreachable" : health.data ? "API connected" : "Checking API"}
         </span>
-        <ModelSwitch />
+        <WriteControls><ModelSwitch /></WriteControls>
         <span>Synthetic plant data only.</span>
       </div>
     </aside>
@@ -90,6 +91,7 @@ export function App() {
     <div className="flex min-h-dvh flex-col md:flex-row">
       <Sidebar route={route} />
       <main className="min-w-0 flex-1">
+        <ReadOnlyBanner />
         {route.name === "control" && <ControlRoom />}
         {route.name === "investigation" && <Investigation key={route.id} id={route.id} />}
         {route.name === "review" && <ReviewInbox />}

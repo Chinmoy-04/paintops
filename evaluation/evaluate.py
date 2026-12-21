@@ -7,6 +7,7 @@ the API runs it, up to its first stop: `human_review` (paused for a person),
 `record_observation` (monitor) or `record_invalid`. Nobody approves anything here.
 
     python evaluation/evaluate.py --mode demo   # scripted model, no GPU
+    python evaluation/evaluate.py --gate        # demo mode, exit 1 below the required scores (CI)
     python evaluation/evaluate.py --mode llm    # the model at LLM_BASE_URL (vLLM)
     python evaluation/evaluate.py --mode llm --judge   # plus the LLM judge (judge.py)
     python evaluation/evaluate.py --mode llm --judge --model paintops-ft
@@ -441,6 +442,29 @@ METRIC_LABELS = [
 ]
 
 
+# Phase 14: what CI requires of a demo-mode run (--gate). The scripted model is
+# deterministic, so anything below these is a change in the graph, tools or retrieval.
+GATE = {
+    "route_accuracy": 1.0,
+    "severity_in_band": 1.0,
+    "plan_accuracy": 1.0,
+    "sop_hit_rate": 1.0,
+    "all_tools_called_rate": 1.0,
+    "signal_recall": 1.0,
+    "ticket_draft_complete": 1.0,
+    "paused_for_review": 1.0,
+    "false_alarm_rate": 0.0,
+    "failed_findings": 0,
+    "missing_docs_named": 0,
+    "findings_with_ungrounded_ids": 0,
+    "tickets_created_without_approval": 0,
+}
+
+
+def gate_failures(summary: dict[str, Any]) -> list[str]:
+    return [f"{key}: {summary.get(key)} (required {want})" for key, want in GATE.items() if summary.get(key) != want]
+
+
 def write_report() -> Path:
     """Rewrite RESULTS.md from the result files present, one column per mode."""
     results = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RESULTS_DIR.glob("*.json"))]
@@ -492,7 +516,10 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", help="Run only these case ids")
     parser.add_argument("--judge", action="store_true", help="Score groundedness with the LLM judge (needs LLM_BASE_URL)")
     parser.add_argument("--model", help="Phase 12: the model the agents use (e.g. paintops-ft); the judge keeps LLM_MODEL")
+    parser.add_argument("--gate", action="store_true", help="CI: exit 1 when a demo-mode score is below GATE; writes no files")
     args = parser.parse_args()
+    if args.gate and (args.mode != "demo" or args.only):
+        parser.error("--gate checks a full demo-mode run")
 
     _configure(args.mode)
     if args.model:
@@ -521,6 +548,11 @@ def main() -> None:
     shutdown_tracing()  # sends the buffered spans and scores
     result["equipment_mode"] = equipment_mode
     print(json.dumps(result["summary"], indent=2))
+    if args.gate:
+        if failures := gate_failures(result["summary"]):
+            sys.exit("Evaluation gate FAILED\n  " + "\n  ".join(failures))
+        print("Evaluation gate passed")
+        return
     if args.only:
         print("Partial run (--only): result files not written.")
         return

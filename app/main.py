@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import REGISTRY
@@ -14,6 +14,7 @@ from sqlalchemy import text
 
 from app import __version__
 from app.api import decisions, events, investigations, memory, models, notifications, observability, plant, rag, vision
+from app.api.security import refuse_public_writes
 from app.config import DEFAULT_API_KEY, get_settings
 from app.database.session import get_session_factory, init_db
 from app.graph.builder import open_graph
@@ -66,6 +67,7 @@ app = FastAPI(
     ),
     version=__version__,
     lifespan=lifespan,
+    dependencies=[Depends(refuse_public_writes)],
 )
 
 app.add_middleware(
@@ -105,6 +107,7 @@ def health() -> JSONResponse:
         "status": "ok" if database == "ok" else "degraded",
         "database": database,
         "demo_mode": settings.demo_mode,
+        "read_only": settings.public_read_only,
         "version": __version__,
         "notice": "Synthetic decision-support demo only.",
     }

@@ -1,0 +1,16 @@
+# The public demo on one free Oracle VM (2 Arm cores, 12 GB). Used by deploy.sh together
+# with secrets.yaml (make-secrets.sh, never committed), which holds the two addresses too.
+demoMode: true
+images:
+  pullPolicy: IfNotPresent      # deploy.sh sets the image names and the version
+public:
+  enabled: true
+web:
+  enabled: false                # the UI is on Vercel
+langfuse:
+  enabled: false                # needs about 3 GB
+api:
+  replicas: 1
+  autoscaling: {enabled: false}
+worker:
+  replicas: 1
