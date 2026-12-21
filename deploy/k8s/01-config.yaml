@@ -1,0 +1,29 @@
+# Settings every PaintOps container reads (as environment variables, envFrom). The
+# service names (postgres, api, vision, equipment-agent) are the Services below: inside
+# the namespace a Service's name is its DNS name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: paintops-config
+  namespace: paintops
+data:
+  DEMO_MODE: "true"
+  LOG_LEVEL: INFO
+  POSTGRES_USER: paintops
+  POSTGRES_DB: paintops
+  # Phase 13: the API queues runs; the worker Deployment runs them.
+  RUN_EXECUTOR: queue
+  WORKER_CONCURRENCY: "2"
+  EQUIPMENT_MODE: a2a
+  EQUIPMENT_A2A_URL: http://equipment-agent:8010
+  VISION_URL: http://vision:8002
+  PAINTOPS_API_BASE: http://api:8000
+  WEB_BASE_URL: http://paintops.localhost:8090
+  # vLLM stays outside the cluster, on the host GPU (Compose: docker compose --profile
+  # gpu up -d vllm). host.docker.internal is the Windows host, seen from the kind node.
+  LLM_BASE_URL: http://host.docker.internal:8001/v1
+  LLM_MODEL: Qwen/Qwen2.5-3B-Instruct-AWQ
+  # The UI is on the same host as the API (the Ingress sends /api to it).
+  CORS_ORIGINS: '["http://paintops.localhost:8090"]'
+  # The init Job downloaded the models into the index volume: never ask the Hub at start.
+  HF_HUB_OFFLINE: "1"

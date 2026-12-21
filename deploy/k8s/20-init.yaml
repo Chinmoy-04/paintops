@@ -1,0 +1,59 @@
+# The SOP index and the embedding/reranker models, written once by the init Job and read
+# by the API and the workers. ReadWriteOnce: one node may mount it (kind has one node;
+# several Pods on that node share it). A multi-node cluster needs ReadWriteMany or the
+# index baked into the image.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: index
+  namespace: paintops
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 3Gi
+---
+# Compose's `init` service as a Job: runs to the end once, retried on failure. Create the
+# tables, seed the synthetic plant, embed the SOPs, download the models; then leave a
+# marker the API and the workers wait for. Safe to run again (delete it and re-apply).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init
+  namespace: paintops
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      # No <SERVICE>_PORT=tcp://... variables: they clash with settings (EQUIPMENT_AGENT_PORT).
+      enableServiceLinks: false
+      restartPolicy: OnFailure
+      securityContext:
+        fsGroup: 10001   # the volume belongs to the image's paintops user
+      initContainers:
+        - name: wait-for-postgres
+          image: pgvector/pgvector:pg17
+          command: ["sh", "-c", "until pg_isready -h postgres -U paintops; do sleep 2; done"]
+      containers:
+        - name: init
+          image: paintops-api:k8s
+          imagePullPolicy: Never   # loaded into the node with `kind load docker-image`
+          command: ["sh", "-c", "python scripts/seed_db.py && python scripts/build_sop_index.py && touch /var/lib/paintops/.init-done"]
+          envFrom:
+            - configMapRef: {name: paintops-config}
+            - secretRef: {name: paintops-secrets}
+          env:
+            - name: HF_HUB_OFFLINE   # this one downloads the models
+              value: "0"
+            - name: DATABASE_URL
+              value: postgresql+psycopg://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          volumeMounts:
+            - name: index
+              mountPath: /var/lib/paintops
+      volumes:
+        - name: index
+          persistentVolumeClaim:
+            claimName: index

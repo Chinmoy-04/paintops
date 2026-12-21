@@ -1,0 +1,44 @@
+# Investigation workers: take jobs from run_jobs and run the agent graph. Scaled on their
+# own: helm upgrade ... --set worker.replicas=4 (or kubectl scale deploy/worker).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "worker") | nindent 8 }}
+      annotations:
+        {{- include "paintops.configChecksum" . | nindent 8 }}
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9101"
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      terminationGracePeriodSeconds: {{ add .Values.worker.drainSeconds 10 }}
+      securityContext:
+        fsGroup: 10001
+      initContainers: {{- include "paintops.waitForInit" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ .Values.images.api }}
+          imagePullPolicy: {{ .Values.images.pullPolicy }}
+          command: ["python", "-m", "app.worker"]
+          envFrom: {{- include "paintops.envFrom" . | nindent 12 }}
+          env: {{- include "paintops.databaseUrl" . | nindent 12 }}
+          ports:
+            - {name: metrics, containerPort: 9101}
+          livenessProbe:
+            httpGet: {path: /metrics, port: 9101}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            - {name: index, mountPath: /var/lib/paintops}
+      volumes:
+        - name: index
+          persistentVolumeClaim:
+            claimName: index

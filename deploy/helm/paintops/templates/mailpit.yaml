@@ -1,0 +1,41 @@
+{{- if .Values.mailpit.enabled }}
+# Catches every email sent inside the cluster (SMTP mailpit:1025); inbox on its host.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "mailpit") | nindent 4 }}
+  ports:
+    - {name: smtp, port: 1025, targetPort: 1025}
+    - {name: http, port: 8025, targetPort: 8025}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "mailpit") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "mailpit") | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      containers:
+        - name: mailpit
+          image: {{ .Values.mailpit.image }}
+          ports:
+            - containerPort: 1025
+            - containerPort: 8025
+          readinessProbe:
+            httpGet: {path: /livez, port: 8025}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /livez, port: 8025}
+            periodSeconds: 20
+          resources: {{- toYaml .Values.mailpit.resources | nindent 12 }}
+{{- end }}

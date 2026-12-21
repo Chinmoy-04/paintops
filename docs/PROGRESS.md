@@ -25,9 +25,10 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 9 | Advanced RAG and a knowledge graph | ✅ merged | [#21](https://github.com/Chinmoy-04/paintops/pull/21) |
 | 10 | Agent memory, self-critique, dynamic planning | ✅ merged | [#22](https://github.com/Chinmoy-04/paintops/pull/22) |
 | 11 | Vision defect model | ✅ merged | [#23](https://github.com/Chinmoy-04/paintops/pull/23) (Ollama path removed in [#24](https://github.com/Chinmoy-04/paintops/pull/24)) |
-| 12 | Fine-tuning the local LLM | ✅ PR open | branch `v3/12-finetune` |
-| 13 | Kubernetes | ⏭ next | — |
-| 14–15 | See `MASTER_PLAN.md` | not started | — |
+| 12 | Fine-tuning the local LLM | ✅ merged | [#25](https://github.com/Chinmoy-04/paintops/pull/25), [#26](https://github.com/Chinmoy-04/paintops/pull/26) |
+| 13 | Kubernetes | ✅ PR open | branch `v3/13-kubernetes` |
+| 14 | CI/CD and free public deployment | ⏭ next | — |
+| 15 | See `MASTER_PLAN.md` | not started | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -1166,13 +1167,116 @@ Decisions:
 - vLLM's LoRA flags are added by a shell entrypoint, so a clone without an adapter still
   starts.
 
+## Phase 13 — Kubernetes ✅
+
+Branch `v3/13-kubernetes` · lab `learn/labs/13-kubernetes-basics/` · lesson
+`learn/13-kubernetes.md` (both local only)
+
+Built:
+- Lab L13: a kind cluster, a Pod, ConfigMap + Secret (the program itself in the
+  ConfigMap, no image to build), a Deployment with probes and limits, a NodePort Service,
+  rolling update and rollback, self-healing, Traefik and an Ingress, the same app as a small
+  Helm chart (install, upgrade, history, rollback). No PaintOps code.
+- **Tools:** `kind` 0.33.0 and `helm` 4.3.3 from their GitHub releases (SHA-256 checked)
+  in `~/bin`; `kubectl` 1.36 from Docker Desktop. The kind node runs Kubernetes 1.37.
+- **Job queue and workers** (`app/services/job_queue.py`, `app/worker.py`, table
+  `run_jobs`): with `RUN_EXECUTOR=queue` the `RunManager` inserts a job instead of
+  starting a task. `python -m app.worker` takes the oldest job with `SELECT ... FOR UPDATE
+  SKIP LOCKED` (up to `WORKER_CONCURRENCY` = 2 at a time) and runs it with an inline
+  `RunManager`, so steps, metrics, traces and audit are unchanged. Every API Pod follows
+  `investigation_steps` (re-reading 200 ids behind the newest, as ids can commit out of
+  order) and publishes to its SSE subscribers. `is_active` also asks the jobs table, so a
+  stream opened on another API Pod right after the POST does not end early, and a
+  double-click on Approve on two Pods queues one resume. On SIGTERM a worker takes nothing
+  new, waits `WORKER_DRAIN_SECONDS` (25), then puts unfinished jobs back as mode
+  `continue` (input None: the next worker continues the thread from its last checkpoint,
+  the way a fork does). The worker serves `/metrics` on 9101. Default stays
+  `RUN_EXECUTOR=inline` (Compose, tests): nothing changes there.
+- **The model switch is shared** (table `app_settings`, key `default_model`), so every API
+  Pod and a restarted API see it. In queue mode the API pins `llm_model` into the job's
+  initial state, so the worker never uses its own default.
+- **Raw manifests** (`deploy/k8s/`, applied in order): namespace, ConfigMap, Secret,
+  Postgres StatefulSet + headless Service, index PVC + `init` Job (writes `.init-done`;
+  API and workers wait for it in an init container), API (2 replicas, readiness `/health`,
+  liveness TCP, startup probe), worker (2 replicas, liveness on `/metrics`, grace 35 s),
+  vision, equipment agent, web, Ingress. Requests and limits on every container.
+  `enableServiceLinks: false` everywhere.
+- **Helm chart** (`deploy/helm/paintops/`): the same core plus n8n (workflows from two
+  ConfigMaps), Mailpit, Langfuse (web, worker, ClickHouse and MinIO as StatefulSets, Redis),
+  Prometheus and Grafana. `init-r<revision>` Job per release revision (a Job's template is
+  immutable). Config checksums roll the Pods when settings change. HPA on the API (2–5
+  Pods, 70% CPU, 60 s scale-down window). Ingress hosts `paintops`, `langfuse`, `grafana`,
+  `prometheus`, `n8n`, `mailpit` `.localhost:8090`.
+- **Cluster add-ons** (`deploy/kind/`): one-node kind config mapping NodePort 30080 to
+  `localhost:8090`; Traefik 43.3.1 (Traefik 3.8.2) as the Ingress controller; metrics-server
+  3.14.0 (`--kubelet-insecure-tls`) for the HPA.
+- **Monitoring in the cluster:** Prometheus discovers Pods through the Kubernetes API
+  (ServiceAccount + ClusterRole), one target per API and worker Pod (job = component, label
+  `pod`); the plant gauges come once through the `api` Service (`paintops-plant`) and are
+  dropped from the per-Pod job, so the Compose dashboards' `sum()` stays right; container
+  CPU, memory and throttling from each kubelet's cAdvisor. New Grafana dashboard
+  *PaintOps — Kubernetes* (Pods scraped, CPU and memory by Pod, runs per worker,
+  throttling), the home page in the cluster.
+- `deploy/README.md`: steps, URLs, the exercises, things to know. README: a Kubernetes
+  section; the limitation about in-process runs updated.
+
+Verified (kind, Docker Desktop, 2026-12-21):
+- Raw manifests: all Pods ready; `booth03_orange_peel` through the Ingress (nginx path for
+  the scenario): queued on one API Pod, run by a worker (7.5 s), streamed in full from
+  **both** API Pods (59 events each, `end` included, after the `is_active` fix; before it, the other Pod
+  ended its stream at once); approval through the Ingress created a ticket.
+- Helm: `helm install`, 48 objects, every Pod ready; all six hosts answer; Prometheus
+  targets up (2 API Pods, 2 workers, plant, cAdvisor); `sum(paintops_investigations)` = 21
+  = rows in the database; Langfuse v4 has the worker's spans (`/api/public/v2/observations`
+  for the run's trace id); after approval n8n sent both emails to Mailpit ("Approval
+  needed", "Ticket created"); the control room in the browser ran a scenario live through
+  the Ingress (58 steps); the Kubernetes dashboard showed the Pods' CPU and memory.
+- HPA: 8 parallel request loops from a Pod in the cluster: CPU 414% of request, 2 → 3 → 5
+  API Pods within a minute; after the load, back to 2.
+- Rolling update and rollback: `--set images.api=paintops-api:does-not-exist` → new Pods
+  `ErrImageNeverPull`, the old API Pods kept serving (`/health` 200 throughout, because
+  `maxUnavailable: 0`); `helm rollback paintops 2` → revision 4 "Rollback to 2", healthy.
+- Workers: 8 scenarios then `rollout restart deploy/worker`: all 8 jobs `done`. 6 scenarios
+  then deleting both busy worker Pods: each logged `draining`, finished its runs, stopped
+  with 0 requeued. With `WORKER_DRAIN_SECONDS=0`: 4 running jobs handed back, taken by the
+  new Pods as `continue`, all finished at `awaiting_approval` with 4 findings and one
+  review pause each, as an uninterrupted run (and two `run_started` steps).
+- The job-queue tests also pass against Postgres 17 (temporary container, selector event
+  loop on Windows): 15 passed.
+
+Tests: 204 passing, 1 skipped on SQLite. New: `tests/test_job_queue.py` (a job is taken once, a second worker
+gets none, a second API Pod sees it at once and cannot queue it again, finishing ends the
+wait; a handed-back job continues with no input; queue mode pins the shared default model;
+an API manager and a worker in one loop run a scenario to review and the approval to a
+ticket) and `tests/test_helm_chart.py` (the chart's copies of the n8n and Grafana files
+equal the originals; no stale copies).
+
+Decisions:
+- **Traefik** is the Ingress controller: the plan names none; kind ships none on Windows
+  (its guide now relies on cloud-provider-kind), and ingress-nginx was retired in March
+  2026 (repository archived, no more fixes). Installed from its Helm chart.
+- **metrics-server** added to the cluster: the HPA cannot read Pod CPU without it.
+- Raw manifests cover the PaintOps core (Postgres, init, API, worker, web, vision,
+  equipment agent, Ingress); the chart adds n8n, Mailpit, Langfuse, Prometheus, Grafana.
+- The queue is a mode (`RUN_EXECUTOR`), not a replacement: Compose and the tests keep
+  in-process runs, so the Compose stack is unchanged. Workers poll the table (0.5 s), no
+  LISTEN/NOTIFY.
+- API Pods follow steps from the table rather than a pub/sub service: Postgres is the
+  only thing they share.
+- Images are built locally and loaded with `kind load` (`imagePullPolicy: Never`, tag
+  `k8s`); Phase 14 pushes them to a registry. The web image for the cluster is built with
+  an empty `VITE_API_BASE` (same host as the API).
+- The chart's `files/` are copies of `n8n/` and `observability/grafana/` (a chart cannot
+  read outside its folder), guarded by a test.
+- vLLM stays on the host GPU; `LLM_BASE_URL` is `http://host.docker.internal:8001/v1`.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
 |---|---|
 | ~~`DecisionRequest` and the API don't accept `revise` yet~~ | done in Phase 2 |
 | ~~The imported n8n ingestion workflow does not send `X-PaintOps-Key`, so it now gets 401~~ | done in Phase 6 |
-| Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing` (no automatic recovery) | Phase 13 (worker + job queue) |
+| ~~Runs are in-process asyncio tasks: a run in progress when the API stops is cancelled and its investigation stays `processing`~~ On Kubernetes a stopping worker hands its runs back to the queue; Compose keeps in-process runs | done in Phase 13 (worker + job queue) |
 | ~~`/history` returns full state at every checkpoint (about 48 KB for one run)~~ `?summary=true` gives a light list | done in Phase 10 (the full list stays for tools) |
 | ~~The web UI is not in Compose~~ | done in Phase 4 |
 | No migrations: a database created before Phase 0 (for example an old `data/paintops.db`) fails with `no such column: investigations.findings_json`, and the UI shows "Cannot reach the PaintOps API" (a 500 has no CORS header). Use a fresh `DATABASE_URL`. Compose now starts on a fresh Postgres; still no migrations tool, so a schema change needs `docker compose down -v` | Later phase that changes the schema |
@@ -1234,6 +1338,14 @@ Decisions:
 | The A2A equipment agent keeps its own `LLM_MODEL`: the switch and A/B do not change it in `a2a` mode (the evaluation runs it locally) | Later phase that touches the agent |
 | The adapter is not in git; a fresh clone serves the base only until `train.py` is rerun (1 h 31 min) | Keep as is (120 MB) |
 | `finetune/train.py` and `heldout.py` are not run in CI (GPU, vLLM) | Keep as is |
+| A worker killed outright (OOM, node lost, `kill -9`) leaves its job `running`: the investigation stays active (no decision, no fork) until the row is fixed by hand (`update run_jobs set status='queued', mode='continue', payload_json=null, worker=null where job_id=...`). No heartbeat or reaper | Later phase if needed |
+| A run handed back to the queue repeats the step that was cut off (a second `run_started`; tool calls of that step run again) | Keep as is |
+| The index volume is ReadWriteOnce: API and worker Pods share it on kind's single node only | Phase 14 if the deployment has several nodes |
+| The cluster's images are built locally and loaded with `kind load` | Phase 14 (registry) |
+| Secrets in `values.yaml` and `deploy/k8s/02-secret.yaml` are development values | Phase 14 (secrets checklist) |
+| The two Compose dashboards' top links point to `localhost:8080` / `:3000`, wrong in the cluster | Later UI work if needed |
+| No `helm lint` or chart render in CI yet | Phase 14 (pipeline: Helm lint) |
+| `paintops_runs_total` per worker Pod starts at its first run, so `increase()` misses that first run after a Pod is replaced | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
 
 ## Decisions and deviations
@@ -1288,42 +1400,40 @@ Decisions:
 - Phase 11: no plan deviations. Details chosen in the phase (training venv on the host, Grad-CAM inside the ONNX graph, `unclassified` placeholder and a new table instead of a reset, `record_no_defect`, JSON base64) are in the Phase 11 entry.
 - 2026-12-19, Phase 11 chat: **removed the unused `ChatOllama` path** (your request): `analysis_service.py` keeps only `demo_severity` and `demo_cause_hypothesis`; the `LLM_PROVIDER` and `OLLAMA_BASE_URL` settings and the `langchain-community` dependency are gone. Ollama still works as a fallback through its OpenAI-compatible `/v1` at `LLM_BASE_URL`.
 - Phase 12: no plan deviations. Details chosen in the phase (demo-mode targets, scripted approvals, memory dropout, `?limit=`, POST for the switch, the vLLM shell entrypoint, adapter not committed) are in the Phase 12 entry.
+- Phase 13: no plan deviations. Details chosen in the phase (Traefik as the Ingress controller, metrics-server, the queue as a mode with Compose unchanged, the core in raw manifests and the rest in the chart, copies of the n8n and Grafana files in the chart) are in the Phase 13 entry.
 - No other deviations so far.
 
-## Next phase: start here — Phase 13, Kubernetes
+## Next phase: start here — Phase 14, CI/CD and free public deployment
 
-- **Before starting:** check that `main` contains Phase 12 (the `v3/12-finetune` PR) and
-  that its CI passed, then confirm the Phase 13 scope in one short message.
-- **Branch:** `v3/13-kubernetes` from an up-to-date `main`.
-- **Lab first:** L13 (`docs/learn/labs/13-…/`): kind, Pods, Deployments, Services,
-  ConfigMaps and Secrets on a toy app, then a Helm chart, before the PaintOps stack.
-- **Scope:** `MASTER_PLAN.md`, Phase 13: a kind cluster; raw manifests (Deployments,
-  Services, ConfigMaps, Secrets, a Postgres StatefulSet, an `init` Job), then the same as a
-  Helm chart in `deploy/helm/paintops/`; probes, requests and limits, an Ingress, an HPA on
-  the API, a rolling update and a rollback; investigations moved to a worker Deployment fed
-  by a Postgres-backed job queue; Prometheus and Grafana scraping the cluster; vLLM stays
-  on the host GPU, reached by URL.
-- **Phase 12 things Phase 13 meets:**
-  - Model choice lives in the API process (`set_default_model`) and in each run's state
-    (`llm_model`). With several API pods and workers, the process default is per pod: the
-    worker must read `llm_model` from the job/state (the run manager's `_model_for` does
-    this today), and the switch needs a shared place (database or ConfigMap) if it should
-    hold across pods.
-  - vLLM serves `paintops-ft` only when `finetune/output/paintops-ft/adapter/` exists on
-    the host; the cluster's `LLM_BASE_URL` points at the host vLLM.
-  - The `finetune` service is a one-off GPU job, not part of the cluster.
-  - The Compose Postgres volume also holds the database `paintops_ft` (the collector's
-    550 runs). Nothing uses it after the build; drop it (`dropdb -U paintops paintops_ft`)
-    or leave it out of any data the cluster imports.
-  - The supervisor and critic call `get_chat_model(base=True)`: they always use
-    `LLM_MODEL`, whatever model a run is pinned to.
-- **Running the stack:** Docker Desktop is at `D:\Docker\DockerDesktop` (start `Docker
-  Desktop.exe` if `docker info` fails; add `/d/Docker/DockerDesktop/resources/bin` to Git
-  Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). Demo mode is the default. Langfuse
-  :3000, Grafana :3001, Prometheus :9190, vision :8002. Real model: `docker compose
-  --profile gpu up -d vllm`, wait for `curl localhost:8001/v1/models`, then
-  `DEMO_MODE=false docker compose --profile gpu up -d api equipment-agent`; `docker
-  compose stop vllm` afterwards.
+- **Before starting:** check that `main` contains Phase 13 (the `v3/13-kubernetes` PR) and
+  that its CI passed, then confirm the Phase 14 scope in one short message.
+- **Branch:** `v3/14-cicd-deploy` from an up-to-date `main`.
+- **Lab first:** L14 (`docs/learn/labs/14-…/`): a GitHub Actions workflow that runs tests
+  on every push, on a toy repo/app, before the PaintOps pipeline.
+- **Scope:** `MASTER_PLAN.md`, Phase 14: lint, tests, web build, evaluation gate (demo
+  mode), image build with cache, vulnerability scan, push to GHCR, Helm lint; versioned
+  images on release tags; the free public deployment (host chosen at the start, after
+  checking current free-tier terms; you create the accounts); HTTPS, read-only demo mode
+  with a reset job, rate limiting, a secrets checklist; the n8n error-email throttle.
+- **Phase 13 things Phase 14 meets:**
+  - The chart's images are `paintops-*:k8s` with `pullPolicy: Never` (kind load). For a
+    registry: set `images.*` to the GHCR names and `images.pullPolicy` to `IfNotPresent`.
+  - The web image needs `--build-arg VITE_API_BASE=` (empty) when it sits behind the same
+    host as the API (the chart's Ingress); Compose builds it with `http://localhost:8000`.
+  - `RUN_EXECUTOR=queue` needs the worker (`python -m app.worker`); with `inline` the API
+    runs the graphs itself (Compose). On a small VM either works; the chart sets `queue`.
+  - Development secrets live in `values.yaml` and `deploy/k8s/02-secret.yaml`; the chart
+    reads them from `secrets.*`. Langfuse (`langfuse.enabled`) needs about 3 GB.
+  - The index volume is ReadWriteOnce (one node). Images and models: the init Job
+    downloads ~500 MB of embedding/reranker models at first start.
+  - `tests/test_helm_chart.py` keeps the chart's copies of `n8n/` and
+    `observability/grafana/` in step: copy them again after editing the originals.
+  - Helm 4.3.3 (`helm lint deploy/helm/paintops`), Traefik chart 43.3.1, metrics-server
+    3.14.0. ingress-nginx is retired (do not use it).
+- **Running the cluster:** `deploy/README.md`. The kind cluster `paintops` is still on
+  this machine (delete it with `kind delete cluster --name paintops` to free about 5 GB).
+  Docker Desktop is at `D:\Docker\DockerDesktop` (`kubectl` in `resources\bin`; add it to
+  Git Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). `kind` and `helm` are in `~/bin`.
 - **Evaluation:** `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev`,
   `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, `LANGFUSE_BASE_URL=http://localhost:3000`,
   `LLM_BASE_URL=http://localhost:8001/v1`, `PYTHONIOENCODING=utf-8`, then `python
@@ -1331,4 +1441,4 @@ Decisions:
   10–20 minutes).
 - **Venv:** `pip install -e ".[dev]"`, `pip install -r agents/equipment_maf/requirements.txt`
   and `pip install -r vision/requirements.txt`.
-- **After Phase 13:** Phase 14 (CI/CD and free public deployment).
+- **After Phase 14:** Phase 15 (capstone).

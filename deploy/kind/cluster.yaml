@@ -1,0 +1,13 @@
+# Phase 13: the local Kubernetes cluster for PaintOps.
+#   kind create cluster --config deploy/kind/cluster.yaml
+# One node (kind runs it as a Docker container). Traefik, the Ingress controller, listens
+# on NodePort 30080; this maps it to localhost:8090 on Windows. Every web UI of the stack
+# is then a *.localhost host on that port (http://paintops.localhost:8090, ...).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: paintops
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8090

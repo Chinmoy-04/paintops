@@ -1,0 +1,102 @@
+{{- if .Values.n8n.enabled }}
+# n8n with the PaintOps workflows. The start script and the workflow files come from a
+# ConfigMap mounted where Compose mounts ./n8n (/paintops); they are imported at every
+# start, as in Compose. Its own data (encryption key, executions) is on a volume.
+# Two ConfigMaps: the workflows one is mounted as the folder itself. Mounted with
+# `items: path: workflows/...`, the folder would be a symlink, which n8n's importer refuses.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: n8n-start
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+  start.sh: |
+{{ .Files.Get "files/n8n/start.sh" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: n8n-workflows
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+data:
+{{ (.Files.Glob "files/n8n/workflows/*.json").AsConfig | indent 2 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: {{ .Values.n8n.storage }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list . "n8n") | nindent 4 }}
+  ports:
+    - port: 5678
+      targetPort: 5678
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n8n
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate   # one n8n on one volume: stop the old Pod before the new one starts
+  selector:
+    matchLabels: {{- include "paintops.selector" (list . "n8n") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list . "n8n") | nindent 8 }}
+      annotations:
+        checksum/files: {{ (.Files.Glob "files/n8n/**").AsConfig | sha256sum }}
+    spec:
+      {{- include "paintops.podDefaults" . | nindent 6 }}
+      securityContext:
+        fsGroup: 1000   # the image's node user
+      containers:
+        - name: n8n
+          image: {{ .Values.n8n.image }}
+          command: ["tini", "--", "sh", "/paintops/start.sh"]
+          env:
+            - {name: N8N_HOST, value: {{ .Values.ingress.hosts.n8n | quote }}}
+            - {name: N8N_PORT, value: "5678"}
+            - {name: N8N_PROTOCOL, value: http}
+            - {name: WEBHOOK_URL, value: "{{ include "paintops.url" (list . "n8n") }}/"}
+            - {name: GENERIC_TIMEZONE, value: UTC}
+            - {name: TZ, value: UTC}
+            - {name: N8N_DIAGNOSTICS_ENABLED, value: "false"}
+            - name: PAINTOPS_API_KEY
+              valueFrom: {secretKeyRef: {name: paintops-secrets, key: PAINTOPS_API_KEY}}
+          ports:
+            - containerPort: 5678
+          readinessProbe:
+            httpGet: {path: /healthz/readiness, port: 5678}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 5678}
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          resources: {{- toYaml .Values.n8n.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /home/node/.n8n}
+            - {name: start, mountPath: /paintops/start.sh, subPath: start.sh}
+            - {name: workflows, mountPath: /paintops/workflows}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: n8n
+        - name: start
+          configMap: {name: n8n-start}
+        - name: workflows
+          configMap: {name: n8n-workflows}
+{{- end }}

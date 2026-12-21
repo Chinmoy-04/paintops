@@ -120,6 +120,12 @@ async def stream_investigation(
             if step["kind"] in END_KINDS and not manager.is_active(investigation_id) and queue.empty():
                 break
 
+        # Phase 13: with worker pods a run can end between two reads of the follower;
+        # whatever it stored and this stream has not sent yet is in the database.
+        for step in await asyncio.to_thread(_steps_after, investigation_id, last) or []:
+            last = step["seq"]
+            yield _sse(step)
+
         found = await asyncio.to_thread(_lookup, investigation_id)
         yield ServerSentEvent(
             data={"investigation_id": investigation_id, "status": found[0] if found else None}, event="end"

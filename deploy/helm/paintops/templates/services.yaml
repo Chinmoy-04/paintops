@@ -1,0 +1,58 @@
+{{- /* The three small PaintOps services: web UI, vision classifier, equipment agent. */}}
+{{- $root := . }}
+{{- range $name, $c := dict
+      "web" (dict "image" .Values.images.web "port" 80 "health" "/" "values" .Values.web)
+      "vision" (dict "image" .Values.images.vision "port" 8002 "health" "/health" "values" .Values.vision)
+      "equipment-agent" (dict "image" .Values.images.equipmentAgent "port" 8010 "health" "/health" "values" .Values.equipmentAgent) }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+spec:
+  selector: {{- include "paintops.selector" (list $root $name) | nindent 4 }}
+  ports:
+    - port: {{ $c.port }}
+      targetPort: {{ $c.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "paintops.selector" (list $root $name) | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "paintops.selector" (list $root $name) | nindent 8 }}
+      annotations:
+        {{- include "paintops.configChecksum" $root | nindent 8 }}
+    spec:
+      {{- include "paintops.podDefaults" $root | nindent 6 }}
+      containers:
+        - name: {{ $name }}
+          image: {{ $c.image }}
+          imagePullPolicy: {{ $root.Values.images.pullPolicy }}
+          {{- if eq $name "web" }}
+          env:
+            - name: PAINTOPS_API_KEY
+              valueFrom: {secretKeyRef: {name: paintops-secrets, key: PAINTOPS_API_KEY}}
+          {{- else if eq $name "equipment-agent" }}
+          envFrom: {{- include "paintops.envFrom" $root | nindent 12 }}
+          env:
+            - {name: EQUIPMENT_AGENT_PUBLIC_URL, value: "http://equipment-agent:8010/"}
+            - {name: OTEL_INSTRUMENTATION_A2A_SDK_ENABLED, value: "false"}
+          {{- end }}
+          ports:
+            - containerPort: {{ $c.port }}
+          readinessProbe:
+            httpGet: {path: {{ $c.health }}, port: {{ $c.port }}}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: {{ $c.health }}, port: {{ $c.port }}}
+            periodSeconds: 15
+          resources: {{- toYaml $c.values.resources | nindent 12 }}
+{{- end }}

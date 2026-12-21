@@ -373,6 +373,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 
 `DEMO_MODE=false` runs the specialists (the remote equipment agent too) on a real model through any OpenAI-compatible server at `LLM_BASE_URL`: `docker compose --profile gpu up -d vllm` (Qwen2.5-3B-Instruct AWQ on an NVIDIA GPU), then `DEMO_MODE=false docker compose --profile gpu up -d api`. Without a GPU, point `LLM_BASE_URL` at Ollama's `/v1` and set `LLM_MODEL`. The model picks the tool calls and writes each finding as JSON, which is validated with one repair attempt; severity and routing stay deterministic.
 
+### Kubernetes (kind)
+
+The same stack runs on a local [kind](https://kind.sigs.k8s.io/) cluster, as plain manifests (`deploy/k8s/`) or as a Helm chart (`deploy/helm/paintops/`), behind a Traefik Ingress at `http://paintops.localhost:8090`. There the API only queues runs in a Postgres table (`RUN_EXECUTOR=queue`), and a separate worker Deployment (`python -m app.worker`) runs them, so the API (autoscaled on CPU) and the workers scale separately. vLLM stays on the host GPU. Steps and exercises (autoscaling, rolling update, rollback, worker drain): [`deploy/README.md`](deploy/README.md).
+
 ### Example requests
 
 Direct FastAPI:
@@ -418,13 +422,13 @@ Reset local demo DBs (destructive):
 - No automatic production stop, parameter change, vehicle release, or rework authorisation.
 - Every action ticket requires human approval; rejections create no tickets.
 - No login or roles: anyone who can open the UI can review and start demo scenarios.
-- Runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`.
+- In Compose, runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`. On Kubernetes a stopping worker hands its runs back to the queue; a worker killed outright (OOM, node lost) leaves its job `running` (see `docs/PROGRESS.md`).
 - The vision model is trained and tested on synthetic images only; real panel photos would need real labelled data.
 - With the real 3B model, findings can state facts no tool returned and the base model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). The fine-tuned model calls its tools every time but misses more signals and can get computed numbers wrong. Severity and routing do not depend on the model's text.
 
 ## What comes next
 
-The plan continues with Kubernetes and a free public deployment.
+The plan continues with CI/CD and a free public deployment.
 
 ## Spec
 

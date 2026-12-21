@@ -1,0 +1,14 @@
+# Traefik (the Ingress controller) on kind: NodePort 30080, which deploy/kind/cluster.yaml
+# maps to localhost:8090. HTTP only, a local cluster.
+#   helm install traefik traefik/traefik --version 43.3.1 -n traefik --create-namespace -f deploy/kind/traefik-values.yaml
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30080
+  websecure:
+    expose:
+      default: false
+ingressClass:
+  isDefaultClass: true

@@ -1,0 +1,45 @@
+# The defect classifier (ONNX Runtime, CPU). The worker calls it at http://vision:8002.
+apiVersion: v1
+kind: Service
+metadata:
+  name: vision
+  namespace: paintops
+spec:
+  selector:
+    app: vision
+  ports:
+    - port: 8002
+      targetPort: 8002
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vision
+  namespace: paintops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vision
+  template:
+    metadata:
+      labels:
+        app: vision
+    spec:
+      # No <SERVICE>_PORT=tcp://... variables: they clash with settings (EQUIPMENT_AGENT_PORT).
+      enableServiceLinks: false
+      containers:
+        - name: vision
+          image: paintops-vision:k8s
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8002
+          readinessProbe:
+            httpGet: {path: /health, port: 8002}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 8002}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}

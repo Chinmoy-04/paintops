@@ -1,0 +1,51 @@
+# The control-room UI (nginx). Its image is built with VITE_API_BASE="" so the browser
+# calls the API on the page's own host; the Ingress sends /api there. nginx itself still
+# proxies the scenario buttons and image uploads to http://api:8000 with the key.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: paintops
+spec:
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: paintops
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      # No <SERVICE>_PORT=tcp://... variables: they clash with settings (EQUIPMENT_AGENT_PORT).
+      enableServiceLinks: false
+      containers:
+        - name: web
+          image: paintops-web:k8s
+          imagePullPolicy: Never
+          env:
+            - name: PAINTOPS_API_KEY
+              valueFrom:
+                secretKeyRef: {name: paintops-secrets, key: PAINTOPS_API_KEY}
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /, port: 80}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}

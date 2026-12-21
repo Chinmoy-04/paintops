@@ -1,0 +1,142 @@
+# PaintOps Helm chart values. Defaults are for the local kind cluster (deploy/kind/) and
+# development only, like the Compose defaults: set your own secrets for anything else.
+#   helm install paintops deploy/helm/paintops -n paintops --create-namespace
+#   helm upgrade paintops deploy/helm/paintops -n paintops --set api.replicas=3
+
+# DEMO_MODE: the scripted model (no GPU). false: the agents call llm.baseUrl.
+demoMode: true
+logLevel: INFO
+
+images:
+  # Built locally and loaded into the kind node (`kind load docker-image`), so never
+  # pulled. Phase 14 pushes them to a registry.
+  pullPolicy: Never
+  api: paintops-api:k8s            # also the init Job and the workers
+  web: paintops-web:k8s            # built with VITE_API_BASE="" (same host as the API)
+  vision: paintops-vision:k8s
+  equipmentAgent: paintops-equipment-agent:k8s
+
+# vLLM stays on the host GPU, outside the cluster (docker compose --profile gpu up -d vllm).
+# host.docker.internal is the Windows host as the kind node sees it.
+llm:
+  baseUrl: http://host.docker.internal:8001/v1
+  model: Qwen/Qwen2.5-3B-Instruct-AWQ
+
+secrets:
+  postgresPassword: paintops
+  apiKey: paintops-dev-key
+  langfusePublicKey: pk-lf-paintops-dev
+  langfuseSecretKey: sk-lf-paintops-dev
+  langfuseSalt: paintops-dev-salt
+  langfuseNextauthSecret: paintops-dev-nextauth
+  langfuseEncryptionKey: "0000000000000000000000000000000000000000000000000000000000000000"
+  langfuseAdminPassword: paintops-dev
+  clickhousePassword: clickhouse
+  redisPassword: paintops-dev-redis
+  minioPassword: paintops-dev-minio
+  grafanaAdminPassword: paintops-dev
+
+# Every web UI is a host on Traefik's port: http://<host>:<port> (deploy/kind/cluster.yaml).
+ingress:
+  className: traefik
+  port: 8090
+  hosts:
+    app: paintops.localhost
+    langfuse: langfuse.localhost
+    grafana: grafana.localhost
+    prometheus: prometheus.localhost
+    n8n: n8n.localhost
+    mailpit: mailpit.localhost
+
+postgres:
+  image: pgvector/pgvector:pg17
+  storage: 5Gi
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 1Gi}
+
+init:
+  indexStorage: 3Gi
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: "2", memory: 2Gi}
+
+api:
+  replicas: 2
+  # The HorizontalPodAutoscaler adds API Pods when their average CPU passes the target
+  # (a share of the CPU request). Needs metrics-server (deploy/README.md).
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilization: 70
+  resources:
+    requests: {cpu: 200m, memory: 384Mi}
+    limits: {cpu: "1", memory: 1536Mi}
+
+worker:
+  replicas: 2
+  concurrency: 2        # runs per worker Pod at the same time
+  drainSeconds: 25      # on SIGTERM; below terminationGracePeriodSeconds
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {cpu: "2", memory: 2Gi}
+
+web:
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {cpu: 500m, memory: 128Mi}
+
+vision:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+equipmentAgent:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+n8n:
+  enabled: true
+  image: n8nio/n8n:3.5.5
+  storage: 1Gi
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 1Gi}
+
+mailpit:
+  enabled: true
+  image: axllent/mailpit:latest
+  resources:
+    requests: {cpu: 20m, memory: 32Mi}
+    limits: {cpu: 250m, memory: 128Mi}
+
+# Langfuse (traces): web + worker, ClickHouse, Redis, MinIO; Postgres schema "langfuse".
+# About 3 GB of memory: set false on a small machine (tracing is then off).
+langfuse:
+  enabled: true
+  webImage: langfuse/langfuse:4.101.0
+  workerImage: langfuse/langfuse-worker:4.101.0
+  clickhouseImage: clickhouse/clickhouse-server:26.3.62.3
+  redisImage: redis:7
+  minioImage: cgr.dev/chainguard/minio
+  storage: {clickhouse: 5Gi, minio: 2Gi}
+  resources:
+    web: {requests: {cpu: 100m, memory: 512Mi}, limits: {cpu: "1", memory: 1536Mi}}
+    worker: {requests: {cpu: 100m, memory: 384Mi}, limits: {cpu: "1", memory: 1Gi}}
+    clickhouse: {requests: {cpu: 200m, memory: 1Gi}, limits: {cpu: "2", memory: 3Gi}}
+    redis: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 250m, memory: 256Mi}}
+    minio: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+
+# Prometheus finds the API and worker Pods itself (Kubernetes service discovery) and
+# reads container CPU and memory from each node's kubelet; Grafana shows the dashboards.
+monitoring:
+  enabled: true
+  prometheusImage: prom/prometheus:v3.17.0
+  grafanaImage: grafana/grafana:13.3.3
+  retention: 7d
+  storage: {prometheus: 2Gi, grafana: 1Gi}
+  resources:
+    prometheus: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "1", memory: 1Gi}}
+    grafana: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
