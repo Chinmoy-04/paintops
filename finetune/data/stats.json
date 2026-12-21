@@ -1,46 +1,44 @@
 {
   "investigations": {
-    "train": 323,
-    "val": 32,
-    "test": 45
+    "train": 443,
+    "val": 52,
+    "test": 55
   },
   "examples": {
-    "train": 1085,
-    "val": 109,
-    "test": 148
+    "train": 1490,
+    "val": 174,
+    "test": 180
   },
   "by_specialist": {
-    "environment": 186,
-    "equipment": 356,
-    "history": 400,
-    "process": 400
+    "environment": 264,
+    "history": 546,
+    "process": 550,
+    "equipment": 484
   },
   "by_status": {
-    "approved": 266,
-    "monitored": 1076
+    "approved": 476,
+    "monitored": 1368
   },
   "by_defect": {
-    "orange_peel": 312,
-    "fisheye_craters": 246,
-    "color_mismatch": 132,
-    "uneven_coverage": 186,
-    "dust_inclusion": 256,
-    "runs_sags": 210
+    "color_mismatch": 198,
+    "uneven_coverage": 252,
+    "fisheye_craters": 341,
+    "dust_inclusion": 363,
+    "orange_peel": 427,
+    "runs_sags": 263
   },
   "by_booth": {
     "BOOTH-01": 156,
     "BOOTH-02": 86,
-    "BOOTH-03": 204,
+    "BOOTH-03": 203,
     "BOOTH-04": 140,
-    "BOOTH-05": 142,
+    "BOOTH-05": 648,
     "BOOTH-06": 127,
-    "BOOTH-07": 234,
-    "BOOTH-08": 90,
-    "BOOTH-09": 163
+    "BOOTH-07": 233,
+    "BOOTH-08": 89,
+    "BOOTH-09": 162
   },
-  "with_memory_lines": 679,
+  "with_memory_lines": 929,
   "evidence_cut_to_8": 0,
-  "skipped_findings": {
-    "near an evaluation case": 13
-  }
+  "skipped_findings": {}
 }

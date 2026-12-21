@@ -93,7 +93,7 @@ def model_additions(state: dict[str, Any], base: list[str]) -> PlanAddition:
         recurrence=int(state.get("recurrence_count") or 0),
         memory="\n".join(brief_lines(state.get("memories"))) or "(nothing)",
     )
-    reply = get_chat_model().invoke(prompt)
+    reply = get_chat_model(base=True).invoke(prompt)
     text = reply.content if isinstance(reply.content, str) else json.dumps(reply.content)
     return PlanAddition.model_validate_json(_json_object(text))
 

@@ -1,7 +1,7 @@
 {
   "mode": "demo",
   "model": "demo_scripted",
-  "ran_at": "2026-12-19T11:51:11+00:00",
+  "ran_at": "2026-12-21T03:23:24+00:00",
   "summary": {
     "cases": 40,
     "valid_cases": 36,
@@ -29,12 +29,12 @@
     "paused_for_review": 1.0,
     "tickets_created_without_approval": 0,
     "judged_findings": 97,
-    "judge_groundedness_mean": 0.889,
+    "judge_groundedness_mean": 0.88,
     "judge_low_groundedness": 3,
     "judge_no_facts": 27,
-    "judge_errors": 7,
+    "judge_errors": 6,
     "seconds_mean": 0.59,
-    "seconds_max": 8.53
+    "seconds_max": 9.21
   },
   "cases": [
     {
@@ -46,7 +46,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 8.53,
+      "seconds": 9.21,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -67,6 +67,7 @@
           "status": "ok",
           "confidence": 0.9,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -83,6 +84,12 @@
               "args": {
                 "booth_id": "BOOTH-03",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03"
               }
             }
           ],
@@ -228,7 +235,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "1b67af0f35aa4a44aa63e230dc11956f"
+      "trace_id": "fec732d6cf6b4924b3860312891de946"
     },
     {
       "case_id": "P02",
@@ -237,7 +244,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.45,
+      "seconds": 0.41,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -341,7 +348,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "d4edf9f0f4d64313bce6a8be4a87893c"
+      "trace_id": "e18d4eb5effc4e11a1f28eaf9e199089"
     },
     {
       "case_id": "P03",
@@ -350,7 +357,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.37,
+      "seconds": 0.31,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -453,7 +460,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4ddce741bb9c4d73b19f43d642815412"
+      "trace_id": "d13892c238634d34afad92a7d8ae202d"
     },
     {
       "case_id": "P04",
@@ -462,7 +469,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.49,
+      "seconds": 0.44,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -479,6 +486,7 @@
           "status": "ok",
           "confidence": 0.9,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -495,6 +503,12 @@
               "args": {
                 "booth_id": "BOOTH-03",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03"
               }
             }
           ],
@@ -566,7 +580,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "51e6a156c8d44de4ba8e1b1238582c1b"
+      "trace_id": "58f8d4eab0e84d91b087df2670703f0b"
     },
     {
       "case_id": "P05",
@@ -575,7 +589,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.77,
+      "seconds": 0.44,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -593,6 +607,7 @@
           "status": "ok",
           "confidence": 0.9,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -609,6 +624,12 @@
               "args": {
                 "booth_id": "BOOTH-03",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03"
               }
             }
           ],
@@ -714,7 +735,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "f5fa69b931664275b0fe0e8b854e93ef"
+      "trace_id": "4c99898014bc4409b4fd1071013fec8d"
     },
     {
       "case_id": "P06",
@@ -723,7 +744,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.49,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -869,7 +890,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "61aff1d666ed4394973395b4e84c2b40"
+      "trace_id": "9993e536ca3e46c8b2edf1ac3d6d5ec2"
     },
     {
       "case_id": "P07",
@@ -880,7 +901,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.52,
+      "seconds": 0.46,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1028,7 +1049,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "ad27aac979674ecb87d4dc377dc566b1"
+      "trace_id": "84e940da1b274b079f78572e09c8525d"
     },
     {
       "case_id": "P08",
@@ -1037,7 +1058,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.48,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1054,6 +1075,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1071,6 +1093,12 @@
                 "booth_id": "BOOTH-05",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-05"
+              }
             }
           ],
           "all_tools_called": true,
@@ -1080,7 +1108,11 @@
           "false_alarm": false,
           "false_alarm_before_critic": false,
           "judge": {
-            "error": "OpenAITimeoutError: Request timed out."
+            "score": 1.0,
+            "claims": 4,
+            "unsupported": [],
+            "left_out": 0,
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "process": {
@@ -1140,7 +1172,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "eaa60c14224b4e8196783be55047a1a3"
+      "trace_id": "2dfdae39c66f438cb2b1a8fd8f289aa6"
     },
     {
       "case_id": "P09",
@@ -1149,7 +1181,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.5,
+      "seconds": 0.38,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1255,7 +1287,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "32f30f9fc05d4c0d917c03d3e863c7d5"
+      "trace_id": "7bd82fd8845c4d7ba6048e61671af1f9"
     },
     {
       "case_id": "P10",
@@ -1264,7 +1296,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.42,
+      "seconds": 0.3,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1362,7 +1394,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "a0fcc9b9988d42eb82cd95c5968f1545"
+      "trace_id": "16d5c9f4ca564804adf32ab594e29b77"
     },
     {
       "case_id": "P11",
@@ -1371,7 +1403,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.61,
+      "seconds": 0.51,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1392,6 +1424,7 @@
           "status": "ok",
           "confidence": 0.6,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1408,6 +1441,12 @@
               "args": {
                 "booth_id": "BOOTH-07",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07"
               }
             }
           ],
@@ -1551,7 +1590,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "cde6c16b4c1f44448dd62773cd0e8b1a"
+      "trace_id": "4bd29835cb7f4c97b838a46cbb73dae0"
     },
     {
       "case_id": "P12",
@@ -1562,7 +1601,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.49,
+      "seconds": 0.52,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -1583,6 +1622,7 @@
           "status": "ok",
           "confidence": 0.6,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1599,6 +1639,12 @@
               "args": {
                 "booth_id": "BOOTH-07",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07"
               }
             }
           ],
@@ -1744,7 +1790,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "c7b18f2533e4482984edfefe91745703"
+      "trace_id": "b2893b8009d04319bd82f78a6f143ca1"
     },
     {
       "case_id": "P13",
@@ -1753,7 +1799,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.41,
+      "seconds": 0.63,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -1858,7 +1904,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "4559aecb4c0b474babb37d54004e460d"
+      "trace_id": "5de811f2de9646b49c053f608e3d9129"
     },
     {
       "case_id": "P14",
@@ -1885,6 +1931,7 @@
           "status": "ok",
           "confidence": 0.6,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -1901,6 +1948,12 @@
               "args": {
                 "booth_id": "BOOTH-07",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07"
               }
             }
           ],
@@ -2009,7 +2062,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "1d8b596023d84a0f8e237a16351be896"
+      "trace_id": "a78201d59f084a20822c266142d988df"
     },
     {
       "case_id": "P15",
@@ -2018,7 +2071,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.46,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2036,6 +2089,7 @@
           "status": "ok",
           "confidence": 0.75,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2052,6 +2106,12 @@
               "args": {
                 "booth_id": "BOOTH-03",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03"
               }
             }
           ],
@@ -2162,7 +2222,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "0a1d7d08707e436fb95b3980e52a928c"
+      "trace_id": "6ab1faab38f748f9af60215de878791e"
     },
     {
       "case_id": "T01",
@@ -2171,7 +2231,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.47,
+      "seconds": 0.45,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2189,6 +2249,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2205,6 +2266,12 @@
               "args": {
                 "booth_id": "BOOTH-03",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-03"
               }
             }
           ],
@@ -2314,7 +2381,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "936c1985a1f5412a97e7308111883fb9"
+      "trace_id": "221bc09aa33f4da2b9f8dfc5b2f5f6e4"
     },
     {
       "case_id": "T02",
@@ -2323,7 +2390,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.5,
+      "seconds": 0.42,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2421,7 +2488,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "54e475fa43df44f3b8bb7c046a76a46c"
+      "trace_id": "22a4e80cec984615a301cbab7dff085f"
     },
     {
       "case_id": "T03",
@@ -2430,7 +2497,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.42,
+      "seconds": 0.45,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -2448,6 +2515,7 @@
           "status": "ok",
           "confidence": 0.6,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2465,6 +2533,12 @@
                 "booth_id": "BOOTH-07",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-07"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2478,10 +2552,10 @@
           "signal_found": true,
           "judge": {
             "score": 1.0,
-            "claims": 1,
+            "claims": 4,
             "unsupported": [],
             "left_out": 0,
-            "reason": "1 of 1 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2575,7 +2649,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "aab439e8c443467f9c24e643f3047601"
+      "trace_id": "8d10bc8c41fe474aac6822076dcfc390"
     },
     {
       "case_id": "H01",
@@ -2584,7 +2658,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.36,
+      "seconds": 0.4,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2602,6 +2676,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2619,6 +2694,12 @@
                 "booth_id": "BOOTH-01",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-01"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2629,10 +2710,10 @@
           "false_alarm_before_critic": false,
           "judge": {
             "score": 1.0,
-            "claims": 3,
+            "claims": 4,
             "unsupported": [],
             "left_out": 0,
-            "reason": "3 of 3 claims supported by the tool results"
+            "reason": "4 of 4 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2723,7 +2804,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "ca95b4a9f5084a89841d6d16750137d1"
+      "trace_id": "86717930d0e1445f8b1d3a6d9315c653"
     },
     {
       "case_id": "H02",
@@ -2732,7 +2813,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.41,
+      "seconds": 0.44,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -2750,6 +2831,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -2767,6 +2849,12 @@
                 "booth_id": "BOOTH-02",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-02"
+              }
             }
           ],
           "all_tools_called": true,
@@ -2776,11 +2864,13 @@
           "false_alarm": false,
           "false_alarm_before_critic": false,
           "judge": {
-            "score": 1.0,
-            "claims": 4,
-            "unsupported": [],
+            "score": 0.8,
+            "claims": 5,
+            "unsupported": [
+              "environmental drift detected"
+            ],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "4 of 5 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -2872,7 +2962,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c3c83dda01094bdbada357df9ef92707"
+      "trace_id": "1d66a05b880648b4998cf51e55695ea0"
     },
     {
       "case_id": "H03",
@@ -2986,7 +3076,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "6b930b5a90ca4f66b619cfafcda39de6"
+      "trace_id": "7024cf5345814bf696df4af210ee2e80"
     },
     {
       "case_id": "H04",
@@ -2997,7 +3087,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.36,
+      "seconds": 0.35,
       "severity": "critical",
       "severity_ok": true,
       "plan": [
@@ -3100,7 +3190,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "1bd849d38f59486fb2d724432c589669"
+      "trace_id": "0656acd6609c414e831f949e84a386c0"
     },
     {
       "case_id": "H05",
@@ -3109,7 +3199,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.41,
+      "seconds": 0.45,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -3211,7 +3301,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "b8f5008647334e91b632a894983a1175"
+      "trace_id": "3c6f301934434735accaf915cd4c2256"
     },
     {
       "case_id": "H06",
@@ -3222,7 +3312,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.39,
+      "seconds": 0.42,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -3239,6 +3329,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3255,6 +3346,12 @@
               "args": {
                 "booth_id": "BOOTH-09",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09"
               }
             }
           ],
@@ -3325,7 +3422,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "f810dfa957a34810a2ff792c6e23c31d"
+      "trace_id": "ba363f64200b43498b1d86e50404d7fd"
     },
     {
       "case_id": "H07",
@@ -3334,7 +3431,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.31,
+      "seconds": 0.29,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3435,7 +3532,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "ba004ace0d104cbb8f84aa4afea598a5"
+      "trace_id": "cd8064065ef54ea6ae74eb76e7f761e1"
     },
     {
       "case_id": "H08",
@@ -3444,7 +3541,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.35,
+      "seconds": 0.33,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -3545,7 +3642,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "2cb783f90b754443aa2f1dcd57fb2d5a"
+      "trace_id": "f1af7320f0a5480c8180f795d5861f14"
     },
     {
       "case_id": "H09",
@@ -3574,6 +3671,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3591,6 +3689,12 @@
                 "booth_id": "BOOTH-08",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-08"
+              }
             }
           ],
           "all_tools_called": true,
@@ -3600,11 +3704,13 @@
           "false_alarm": false,
           "false_alarm_before_critic": false,
           "judge": {
-            "score": 1.0,
-            "claims": 4,
-            "unsupported": [],
+            "score": 0.8,
+            "claims": 5,
+            "unsupported": [
+              "environmental drift detected"
+            ],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "4 of 5 claims supported by the tool results"
           }
         },
         "equipment": {
@@ -3698,7 +3804,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "cd381f5abae049f19544bb7c33f5c117"
+      "trace_id": "6348a54ab99243dabd2f70ad5386981f"
     },
     {
       "case_id": "H10",
@@ -3707,7 +3813,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.33,
+      "seconds": 0.35,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -3725,6 +3831,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3741,6 +3848,12 @@
               "args": {
                 "booth_id": "BOOTH-09",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09"
               }
             }
           ],
@@ -3846,7 +3959,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "65406310585b454e8a0ccba2612821af"
+      "trace_id": "0dca7bc9708b4aadaef2aa0fb6aa1775"
     },
     {
       "case_id": "H11",
@@ -3875,6 +3988,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -3891,6 +4005,12 @@
               "args": {
                 "booth_id": "BOOTH-06",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-06"
               }
             }
           ],
@@ -3987,7 +4107,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "e9a0ded6198a40938a0a916e8bcbfec4"
+      "trace_id": "d779c5229577467c954ee532e24517ee"
     },
     {
       "case_id": "H12",
@@ -3998,7 +4118,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.31,
+      "seconds": 0.36,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -4016,6 +4136,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4032,6 +4153,12 @@
               "args": {
                 "booth_id": "BOOTH-04",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-04"
               }
             }
           ],
@@ -4139,7 +4266,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "71781b2923754710964d82f296f05857"
+      "trace_id": "dbdd15cdef6b402fbff4bbdb577f7c88"
     },
     {
       "case_id": "R01",
@@ -4150,7 +4277,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.44,
+      "seconds": 0.41,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -4292,7 +4419,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "af61a016dc5e47e79d57a9e1d39324fd"
+      "trace_id": "ab4079460e28474bac4b4c28eb7c0b0e"
     },
     {
       "case_id": "R02",
@@ -4301,7 +4428,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.43,
+      "seconds": 0.44,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -4322,6 +4449,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4338,6 +4466,12 @@
               "args": {
                 "booth_id": "BOOTH-02",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-02"
               }
             }
           ],
@@ -4480,7 +4614,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "77bed039c555438fbb22a6bcd1b7cd93"
+      "trace_id": "5bf59772be084fabaae397b1759e6ea8"
     },
     {
       "case_id": "R03",
@@ -4489,7 +4623,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.34,
+      "seconds": 0.31,
       "severity": "low",
       "severity_ok": true,
       "plan": [
@@ -4596,7 +4730,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "88d19f6789574d2fb1da8a581e606c15"
+      "trace_id": "35b37a0e6afc48918f78321c8f43ae2e"
     },
     {
       "case_id": "R04",
@@ -4607,7 +4741,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.44,
+      "seconds": 0.48,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -4628,6 +4762,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4644,6 +4779,12 @@
               "args": {
                 "booth_id": "BOOTH-09",
                 "hours": 48
+              }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-09"
               }
             }
           ],
@@ -4789,7 +4930,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "510fa6aeed71417bba8d5f7be89fd334"
+      "trace_id": "d36dc21994d943c7bb24968219036cd8"
     },
     {
       "case_id": "R05",
@@ -4798,7 +4939,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.38,
+      "seconds": 0.32,
       "severity": "medium",
       "severity_ok": true,
       "plan": [
@@ -4896,7 +5037,7 @@
       "sop_hit": true,
       "citations_removed": 0,
       "missing_docs_named": 0,
-      "trace_id": "c0e3e5f9c1384dd89debfe97fd17943e"
+      "trace_id": "7f64180f9c3f485abcd366adde1655b9"
     },
     {
       "case_id": "R06",
@@ -4907,7 +5048,7 @@
         "human_review"
       ],
       "tickets_in_db": 0,
-      "seconds": 0.44,
+      "seconds": 0.47,
       "severity": "high",
       "severity_ok": true,
       "plan": [
@@ -4927,6 +5068,7 @@
           "status": "ok",
           "confidence": 0.2,
           "tools_called": [
+            "compare_telemetry",
             "get_telemetry_baseline",
             "get_telemetry_window"
           ],
@@ -4944,6 +5086,12 @@
                 "booth_id": "BOOTH-06",
                 "hours": 48
               }
+            },
+            {
+              "name": "compare_telemetry",
+              "args": {
+                "booth_id": "BOOTH-06"
+              }
             }
           ],
           "all_tools_called": true,
@@ -4953,11 +5101,13 @@
           "false_alarm": false,
           "false_alarm_before_critic": false,
           "judge": {
-            "score": 1.0,
+            "score": 0.75,
             "claims": 4,
-            "unsupported": [],
+            "unsupported": [
+              "environmental drift detected"
+            ],
             "left_out": 0,
-            "reason": "4 of 4 claims supported by the tool results"
+            "reason": "3 of 4 claims supported by the tool results"
           }
         },
         "history": {
@@ -5041,7 +5191,7 @@
       "missing_docs_named": 0,
       "ticket_draft_complete": true,
       "paused_for_review": true,
-      "trace_id": "f3eaffbd12ed4ec2ba7c8473a0dbaa03"
+      "trace_id": "0b0ffd8c2a6447c0aad70a522d0c4b33"
     },
     {
       "case_id": "I01",
@@ -5070,7 +5220,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01,
+      "seconds": 0.02,
       "trace_id": "1249cff424c927e4a03e998a9c660f9b"
     },
     {
@@ -5080,7 +5230,7 @@
       "route_ok": true,
       "stopped_at": [],
       "tickets_in_db": 0,
-      "seconds": 0.01,
+      "seconds": 0.02,
       "trace_id": "fd7cf165cf1ae9298ec3a99574b7be9d"
     }
   ],

@@ -270,6 +270,7 @@ Branch `v3/12-finetune`.
 - **Serving:** load the adapter in vLLM beside the base model (adapter support with the quantised base is verified first; fallback is merging the adapter and serving the merged model).
 - **Comparison:** base vs fine-tuned on the Phase 8 evaluation suite (tool-call validity, finding validity, judge score, latency), reported as measured, in Langfuse and the README.
 - **UI:** a model switch and an A/B comparison view for the same event.
+- *Agreed change (2026-12-21, after the second training run):* the environment specialist gets a `compare_telemetry` tool that returns the deltas; the dataset adds batch-timed process events and repeats rare positives in training; the fine-tuned model runs the specialists only (supervisor and critic stay on the base model).
 
 ### Phase 13 — Kubernetes  *(lab L13; lesson 13)*
 Branch `v3/13-kubernetes`.
