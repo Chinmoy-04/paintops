@@ -49,6 +49,10 @@ TOOL_TIMEOUT_S = 10.0
 # Like the local specialist: at most 4 model turns (app/graph/specialists/base.py
 # MAX_TOOL_ROUNDS), and tools run one at a time in the order the model asked for them.
 FUNCTION_LOOP = {"max_iterations": 4, "allow_concurrent_invocation": False}
+# Per model turn. A normal turn is under 300 tokens. Without a cap the 3B model sometimes
+# rambled to the context limit (90 s), past PaintOps' 30 s limit. PaintOps reads only the
+# tool log, so a cut-off reply loses nothing.
+MAX_REPLY_TOKENS = 512
 
 
 def _env_bool(name: str, default: bool) -> bool:
@@ -145,5 +149,5 @@ def build_agent() -> Agent:
         name="equipment",
         instructions=SYSTEM_PROMPT,
         tools=TOOLS,
-        default_options={"temperature": float(os.environ.get("LLM_TEMPERATURE", "0"))},
+        default_options={"temperature": float(os.environ.get("LLM_TEMPERATURE", "0")), "max_tokens": MAX_REPLY_TOKENS},
     )

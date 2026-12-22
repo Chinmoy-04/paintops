@@ -137,8 +137,7 @@ export function deriveRun(shape: GraphShape, steps: Step[], upto = steps.length)
   let live = false
   let failed: string | null = null
   let planned: string[] | null = null
-  let lastInterrupt = -1
-  let lastReviewDone = -1
+  let paused: string | null = null // the node that waits for a person
 
   for (const step of window) {
     const owner = specialistOf(step) ?? step.node
@@ -154,14 +153,14 @@ export function deriveRun(shape: GraphShape, steps: Step[], upto = steps.length)
       live = false
       failed = String(step.payload.error ?? "Run failed")
     } else if (step.kind === "interrupt") {
-      lastInterrupt = step.seq
+      paused = step.node
     } else if (step.kind === "tool_call" && view) {
       view.toolCalls += 1
     } else if (step.kind === "node" && !step.namespace && view) {
       view.state = "done"
       view.visits += 1
       order.push(step.node)
-      if (step.node === "human_review") lastReviewDone = step.seq
+      if (step.node === paused) paused = null
       if (step.node === "plan_investigation") {
         planned = (step.payload.specialists_planned as string[] | undefined)?.map((s) => `${s}_agent`) ?? null
       }
@@ -175,9 +174,9 @@ export function deriveRun(shape: GraphShape, steps: Step[], upto = steps.length)
     if (planned && !planned.includes(id)) view.state = order.includes("synthesise") ? "skipped" : "idle"
     else if (planned && live) view.state = "running"
   }
-  const review = nodes.get("human_review")
-  if (review && lastInterrupt > lastReviewDone) review.state = "waiting"
-  if (!live && !failed && order.length && ["notify", "record_observation", "record_invalid"].includes(order.at(-1)!)) {
+  const waiting = paused ? nodes.get(paused) : undefined
+  if (waiting) waiting.state = "waiting"
+  if (!live && !failed && order.length && ["notify", "record_observation", "record_invalid", "record_no_defect"].includes(order.at(-1)!)) {
     nodes.get("__end__")!.state = "done"
   }
 
@@ -197,7 +196,7 @@ export function deriveRun(shape: GraphShape, steps: Step[], upto = steps.length)
     if (from) active.add(from)
     for (const id of SPECIALIST_NODES) if (nodes.get(id)?.state === "running") active.add(`plan_investigation>${id}`)
   }
-  if (review?.state === "waiting") active.add("draft_ticket>human_review")
+  if (waiting) active.add(paused === "label_image" ? "classify_defect>label_image" : "draft_ticket>human_review")
   if (failed) {
     const stuck = SPECIALIST_NODES.filter((id) => nodes.get(id)?.state === "running")
     for (const id of stuck) nodes.get(id)!.state = "failed"
