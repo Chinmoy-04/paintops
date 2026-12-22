@@ -27,7 +27,7 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 11 | Vision defect model | ✅ merged | [#23](https://github.com/Chinmoy-04/paintops/pull/23) (Ollama path removed in [#24](https://github.com/Chinmoy-04/paintops/pull/24)) |
 | 12 | Fine-tuning the local LLM | ✅ merged | [#25](https://github.com/Chinmoy-04/paintops/pull/25), [#26](https://github.com/Chinmoy-04/paintops/pull/26) |
 | 13 | Kubernetes | ✅ merged | [#27](https://github.com/Chinmoy-04/paintops/pull/27) |
-| 14 | CI/CD and free public deployment | 🔶 built, public URL not live yet | branch `v3/14-cicd-deploy` |
+| 14 | CI/CD and free public deployment | 🔶 merged, public URL not live yet | [#28](https://github.com/Chinmoy-04/paintops/pull/28), test fix on `fix/14-postgres-test` |
 | 15 | Capstone | ⏭ next | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
@@ -1306,7 +1306,9 @@ Built:
 - Web image: `apk upgrade`, which removed its one critical finding (`brotli-libs`).
 
 Verified (2026-12-21/22, on this PC):
-- Tests: 209 passed, 2 skipped (Postgres only). Evaluation gate passes (47 s) and exits 1
+- Tests: 209 passed, 2 skipped on SQLite. The new reset test had never run on Postgres and
+  failed there in CI on #28 (a job without its investigation); fixed on
+  `fix/14-postgres-test`, where the whole suite passes on Postgres in Linux (211 tests). Evaluation gate passes (47 s) and exits 1
   when a score is below the requirement. Lint, web build, actionlint and shellcheck clean.
 - A disposable k3s 1.37.4 with the real `traefik-config.yaml`, `make-secrets.sh` and
   `deploy.sh`: first install 3 min 13 s, reset job included; update 9 s (1 of 90 `/health`
@@ -1413,7 +1415,7 @@ Decisions:
 | ~~No `helm lint` or chart render in CI yet~~ | done in Phase 14 |
 | `paintops_runs_total` per worker Pod starts at its first run, so `increase()` misses that first run after a Pod is replaced | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
-| The public URL is not live (accounts, images after the merge) | You, with `deploy/oracle/README.md`; check it before Phase 15 |
+| The public URL is not live: on 2026-12-22 Oracle Frankfurt had no free A1 capacity in any of its 3 domains (retry with the saved stack), and the images need a green `main` | You, with `deploy/oracle/README.md`; check it before Phase 15 |
 | On a first install the API and the worker can both create the pgvector extension; the loser restarts once and recovers | Later phase if needed |
 | An update can fail a request or two while the old API Pod stops (no `preStop` delay) | Later phase if needed |
 | Two n8n workflows failing in the same second can each send one extra error email (static data has no lock) | Keep as is |
