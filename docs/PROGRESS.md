@@ -27,8 +27,8 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 11 | Vision defect model | ✅ merged | [#23](https://github.com/Chinmoy-04/paintops/pull/23) (Ollama path removed in [#24](https://github.com/Chinmoy-04/paintops/pull/24)) |
 | 12 | Fine-tuning the local LLM | ✅ merged | [#25](https://github.com/Chinmoy-04/paintops/pull/25), [#26](https://github.com/Chinmoy-04/paintops/pull/26) |
 | 13 | Kubernetes | ✅ merged | [#27](https://github.com/Chinmoy-04/paintops/pull/27) |
-| 14 | CI/CD and free public deployment | 🔶 merged, public URL not live yet | [#28](https://github.com/Chinmoy-04/paintops/pull/28), test fix on `fix/14-postgres-test` |
-| 15 | Capstone | ⏭ next | — |
+| 14 | CI/CD and free public deployment | 🔶 merged, public URL not live yet | [#28](https://github.com/Chinmoy-04/paintops/pull/28), test fix [#29](https://github.com/Chinmoy-04/paintops/pull/29) |
+| 15 | Capstone | 🔍 in review | PR from `v3/15-capstone` · tag `v3.0` after the merge |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -1338,6 +1338,55 @@ Decisions:
 - Deploying is one command on the VM, not a pipeline job: GitHub then holds no key to it.
 - ruff checks for real errors only (`E4`, `E7`, `E9`, `F`), so no code was reformatted.
 
+## Phase 15 — Capstone 🔍
+
+Branch `v3/15-capstone` · no lab (none planned) · learning index `learn/00-index.md` (local)
+
+Built:
+- **The shift scenario** (`scripts/run_shift.py`): plays a whole shift on the running Compose
+  stack through its public surfaces and makes 25 checks: an event through the n8n webhook,
+  orange peel in BOOTH-03 (revise, approve, one ticket), dust in BOOTH-07 twice (the second
+  recalls the first, then is rejected), three panel images (clean, defect, and one the model
+  is unsure about, labelled by a person), BOOTH-03 again with the reviewer's comment
+  recalled, the n8n line simulator switched on until it sends an event, then the emails in
+  Mailpit, the traces in Langfuse, the runs in Prometheus and both Grafana dashboards.
+  `tests/test_shift.py` runs the scripted part in this process, so CI covers it.
+- **Docs:** README brought up to date, `docs/ARCHITECTURE.md` (services, agent graph, one
+  defect as a sequence, deployments; replaces `architecture.mmd`), `docs/PORTFOLIO.md`,
+  a 3-minute script at the top of `docs/DEMO.md`, `learn/00-index.md` (local).
+- **The recorded demo** (2:33, 1080p, music, captions, no voice): `learn/media/15-demo.mp4`,
+  local, 71 MB. A 3D opening and closing on the plant floor (`hyperframes` and three.js, the
+  app's own models), part of the 5A booth tour film, and real recordings of one shift on
+  `paintops-ft`, at true speed or slightly slower. Source: `learn/film/`. `docs/demo.gif` is
+  now 15 s of it (5 MB); the old storyboard and `scripts/make_demo_gif.py` are gone.
+
+Found and fixed while rehearsing:
+- **The equipment agent could time out with the real model.** One model reply ran to the
+  context limit (90 s), past the 30 s limit, twice in one run: the case took 65 s and its
+  equipment check was reported missing. The agent now caps a reply at 512 tokens (a normal
+  one is under 300; PaintOps reads only its tool log). The rambling was rare and was not
+  reproduced on purpose, so the cap is known to be harmless in normal runs, and to limit
+  the length by design.
+- **The live graph showed the wrong node waiting** while an image waited for its label
+  ("Human review" instead of "Label image"), and did not finish after "no defect"
+  (`web/src/lib/graph.ts`).
+
+Verified (2026-12-22/23, on this PC, in a separate Compose project with fresh volumes):
+- The whole shift: with the scripted model 9 investigations, 0 failed checks, 3 min 7 s; with the real model (`paintops-ft`) 9 investigations, 0
+  failed checks, 5 min 6 s. In that run all 26 specialist findings were `ok`.
+- 210 tests passed, 2 skipped (SQLite); ruff, eslint, web build and the evaluation gate pass.
+- 3D frame rate on the integrated GPU (Radeon 780M, 1920 x 1080, each frame finished before
+  the next): booth close-up 183 fps, plant floor 418 fps. RTX 5060: 479 and 848.
+
+Not verified: the tests on Postgres (CI runs them), the film's sound by ear (it was measured:
+-16 LUFS), and anything on the public URL.
+
+After the merge (you):
+1. `git checkout main`, `git pull`, `git tag -a v3.0 -m "PaintOps v3.0"`, `git push origin v3.0`.
+   The tag publishes the images as `3.0`.
+2. Make a GitHub release from the tag and attach `docs/learn/media/15-demo.mp4`.
+3. When Oracle has capacity: `deploy/oracle/README.md`, then `deploy.sh 3.0`.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -1371,7 +1420,7 @@ Decisions:
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
 | `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Later phase (not in the Phase 14 scope) |
 | The prepared `.glb` files are committed builds: changing one needs the original downloads in `web/models-src/` (git-ignored, from Sketchfab with an account) and `prepare.mjs` | Keep as is (the sources are 65 MB and licensed per download) |
-| Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
+| ~~Frame rate was measured on the RTX 5060 only~~ | done in Phase 15 (Radeon 780M: 183 fps booth, 418 fps floor) |
 | The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
 | A notification marked `failed` (three SMTP failures) is never retried; there is no requeue route | Later phase if needed |
 | ~~The error workflow emails once per failed run: a long API outage sends one email every 30 s~~ | done in Phase 14 (one per workflow per 30 minutes) |
@@ -1381,7 +1430,7 @@ Decisions:
 | The Workflows page still shows only the LangGraph graph; n8n workflows are seen in the n8n editor (:5678) | Not in the plan; ask if wanted |
 | ~~Anyone who can open the UI can start demo scenarios (the proxy adds the key)~~ | done in Phase 14 (`PUBLIC_READ_ONLY`) |
 | `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
-| The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
+| The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Keep as is (the demo score uses no samples) |
 | ~~Remote tool steps arrive together after the A2A call returns, with no per-tool timing~~ The live view still gets them together; the Langfuse trace has per-tool spans from the agent | done in Phase 8 (in the trace) |
 | The Workflows page still draws the equipment specialist's local subgraph in `a2a` mode | Ask if wanted |
 | ~~Langfuse and Grafana run with development secrets (keys, salt, encryption key, passwords in Compose defaults)~~ | done in Phase 14 (Grafana gets its own; Langfuse is off in public) |
@@ -1415,11 +1464,11 @@ Decisions:
 | ~~No `helm lint` or chart render in CI yet~~ | done in Phase 14 |
 | `paintops_runs_total` per worker Pod starts at its first run, so `increase()` misses that first run after a Pod is replaced | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
-| The public URL is not live: on 2026-12-22 Oracle Frankfurt had no free A1 capacity in any of its 3 domains (retry with the saved stack), and the images need a green `main` | You, with `deploy/oracle/README.md`; check it before Phase 15 |
+| The public URL is not live: on 2026-12-22 Oracle Frankfurt had no free A1 capacity in any of its 3 domains (retry with the saved stack), so there is no VM yet. The images are published (green `main`, 2026-12-22) | You, with `deploy/oracle/README.md` |
 | On a first install the API and the worker can both create the pgvector extension; the loser restarts once and recovers | Later phase if needed |
 | An update can fail a request or two while the old API Pod stops (no `preStop` delay) | Later phase if needed |
 | Two n8n workflows failing in the same second can each send one extra error email (static data has no lock) | Keep as is |
-| The first SOP search after an API restart is slow (more than 15 s in the rehearsal): the models load then | Phase 15 if the demo needs it |
+| The first SOP search after an API restart is slow (more than 15 s in the rehearsal): the models load then | Keep as is (the demo did not need it) |
 | `line02_fisheye` on fresh data is monitored (2 recurrences, the policy needs 3), but its description in `app/services/scenarios.py` says it waits for review; the UI's text is right | Later phase that touches the scenarios |
 
 ## Decisions and deviations
@@ -1477,33 +1526,28 @@ Decisions:
 - Phase 13: no plan deviations. Details chosen in the phase (Traefik as the Ingress controller, metrics-server, the queue as a mode with Compose unchanged, the core in raw manifests and the rest in the chart, copies of the n8n and Grafana files in the chart) are in the Phase 13 entry.
 - Phase 14: no plan deviations. The host was chosen at the start, as planned; details are in the Phase 14 entry and `MASTER_PLAN.md`.
 - 2026-12-21, Phase 14 chat: **a large UI redesign is wanted after all phases** (your idea: very animated, Three.js and WebGPU shaders with [vgpu](https://vgpu.sh)). Not part of Phase 15; you will plan it separately.
+- Phase 15: no plan deviations. The film stays local like the earlier ones; only the GIF is committed.
 - No other deviations so far.
 
-## Next phase: start here — Phase 15, Capstone
+## Next: the plan is complete
 
-- **Before starting:** check that `main` contains Phase 14 (the `v3/14-cicd-deploy` PR), that
-  the pipeline on `main` is green and published the images, and whether the public URL is
-  live. Then confirm the Phase 15 scope in one short message.
-- **Branch:** `v3/15-capstone` from an up-to-date `main`.
-- **Scope:** `MASTER_PLAN.md`, Phase 15: the end-to-end shift scenario, final README and
-  diagrams, `docs/learn/00-index.md`, the 3-minute demo script and recorded demo, the
-  portfolio write-up, tag `v3.0`. The UI redesign is **not** part of it.
-- **Phase 14 things Phase 15 meets:**
-  - The tag `v3.0` publishes images named `3.0`; `sudo sh deploy/oracle/deploy.sh 3.0` on the
-    VM updates the demo. Vercel deploys each push to `main` by itself.
-  - The public demo refuses writes. Record the shift scenario locally, or run it there with
-    the API key (it is erased at the next reset).
-  - CI fails if `ruff check .` or `evaluate.py --gate` fails: run both before a commit. After
-    editing `n8n/`, copy the files to the chart (`tests/test_helm_chart.py`).
-  - The full test suite takes about 2.5 minutes. The tests share one database file, so
-    parallel groups need separate copies of the repository.
-- **Running the cluster:** `deploy/README.md`. No kind cluster exists now.
-  Docker Desktop is at `D:\Docker\DockerDesktop` (`kubectl` in `resources\bin`; add it to
-  Git Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). `kind` and `helm` are in `~/bin`.
-- **Evaluation:** `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev`,
-  `LANGFUSE_SECRET_KEY=sk-lf-paintops-dev`, `LANGFUSE_BASE_URL=http://localhost:3000`,
-  `LLM_BASE_URL=http://localhost:8001/v1`, `PYTHONIOENCODING=utf-8`, then `python
-  evaluation/evaluate.py --mode demo|llm --judge [--model paintops-ft]` (an llm run takes
-  10–20 minutes).
-- **Venv:** `pip install -e ".[dev]"`, `pip install -r agents/equipment_maf/requirements.txt`
-  and `pip install -r vision/requirements.txt`.
+Phase 15 is the last phase of `MASTER_PLAN.md`. There is no next phase to start. Left to you:
+
+- The three steps under *After the merge* in the Phase 15 entry (tag, release, public demo).
+- **The UI redesign** you want (Decisions, 2026-12-21) is a new project: plan it in a new chat
+  and add it to `MASTER_PLAN.md` before building.
+- The open rows of *Known gaps*, if you want to keep going.
+
+Useful for any later work:
+- `scripts/run_shift.py` is the quickest check of the whole stack. It needs fresh data. To
+  keep your own volumes, use another project: `COMPOSE_PROJECT_NAME=paintops-shift`.
+- CI fails if `ruff check .` or `evaluate.py --gate` fails. After editing `n8n/`, copy the
+  files to the chart (`tests/test_helm_chart.py`).
+- The tests share one database file: parallel groups need separate copies of the repository.
+- Cluster: `deploy/README.md`. No kind cluster exists now. Docker Desktop is at
+  `D:\Docker\DockerDesktop`; `kind` and `helm` are in `~/bin`.
+- Evaluation with the real model: `LLM_BASE_URL=http://localhost:8001/v1`,
+  `PYTHONIOENCODING=utf-8`, `python evaluation/evaluate.py --mode llm --judge --model
+  paintops-ft` (10 to 20 minutes); set the `LANGFUSE_*` variables to trace it.
+- Venv: `pip install -e ".[dev]"`, then the `requirements.txt` of `agents/equipment_maf` and
+  `vision`.

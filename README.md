@@ -1,12 +1,17 @@
 # PaintOps — Agentic Quality Deviation Investigation
 
-An agentic quality-investigation workflow that turns **synthetic** automotive paint-inspection events into evidence-backed, human-approved maintenance or quality actions. Three specialist agents (**LangGraph**) investigate each defect in parallel with SQL and **RAG** tools, on a local model served by **vLLM** or a scripted demo model; a deterministic policy routes the result; a person approves every ticket in a **React** control room with a live agent graph and a 2D/3D plant floor; **n8n** handles ingestion and email. Everything runs in **Docker Compose** on Postgres.
+An agentic quality-investigation workflow that turns **synthetic** automotive paint-inspection events into evidence-backed, human-approved maintenance or quality actions. Up to four specialist agents (**LangGraph**) investigate each defect in parallel with SQL and **RAG** tools, on a fine-tuned local model served by **vLLM** or a scripted demo model. They recall similar past cases, and a critic checks their claims. A deterministic policy routes the result, and a person approves every ticket in a **React** control room with a live agent graph and a 2D/3D plant floor. A vision model classifies panel images, **n8n** handles ingestion and email, and **Langfuse** and **Grafana** show every run. It runs with **Docker Compose** or on **Kubernetes**.
 
-**v2.0 milestone.** Demo walkthrough: [`docs/DEMO.md`](docs/DEMO.md). Evaluation results: [`evaluation/RESULTS.md`](evaluation/RESULTS.md).
+| Read | For |
+|---|---|
+| [`docs/PORTFOLIO.md`](docs/PORTFOLIO.md) | the short story: what it does, the decisions, the numbers |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | the diagrams |
+| [`docs/DEMO.md`](docs/DEMO.md) | a 3-minute demo script and a longer walkthrough |
+| [`evaluation/RESULTS.md`](evaluation/RESULTS.md) | how good the agents are |
 
 > **SYNTHETIC decision-support demo only.** Events, SOPs, thresholds, and tickets are fictional portfolio examples. PaintOps does not connect to PLCs, robots, or production lines and never creates tickets without human approval.
 
-![PaintOps demo storyboard](docs/demo.gif)
+![A defect arrives, agents investigate, a person approves the ticket](docs/demo.gif)
 
 ## Problem and use case
 
@@ -15,43 +20,23 @@ A synthetic paint shop receives CV inspection events. Isolated defects may be no
 ## Architecture
 
 ```mermaid
-flowchart TD
-    EV["Synthetic inspection event"] --> WH["n8n: Event ingestion webhook"]
-    EV --> API["FastAPI: POST /api/events (202)"]
-    WH --> API
-    API --> IN["intake: validate"]
-    IN --> CD["classify_defect: vision model (if the event has an image)"]
-    CD -.->|"HTTP"| VS["vision container: ONNX Runtime, Grad-CAM"]
-    CD -->|"invalid"| RI["record_invalid"]
-    CD -->|"unsure"| LI["label_image: interrupt (labelling queue)"]
-    CD -->|"no defect"| ND["record_no_defect"]
-    LI --> TR
-    CD -->|"valid"| TR["triage: SQL recurrence count"]
-    TR --> RM["recall_memory: similar past cases (Store)"]
-    RM --> PL["plan_investigation: fixed map, may add"]
-    PL -->|"Send, in parallel"| ENV["environment agent"]
-    PL -->|"Send"| EQ["equipment agent (local, or over A2A on Microsoft Agent Framework)"]
-    PL -->|"Send"| PR["process agent"]
-    PL -->|"Send, if added"| HI["history agent"]
-    ENV --> SY["synthesise: findings + deterministic severity"]
-    EQ --> SY
-    PR --> SY
-    HI --> SY
-    SY --> CR["critique"]
-    CR -.->|"send back once"| PL
-    CR --> RD{"route_decision: Python policy"}
-    RD -->|"monitor"| RO["record_observation"]
-    RD -->|"action_required"| DT["draft_ticket"]
-    DT --> HR["human_review: interrupt"]
-    HR -->|"revise"| DT
-    HR -->|"approved"| CT["create_ticket"]
-    HR -->|"rejected"| RJ["record_rejection"]
-    CT --> NO["notify: notification_outbox + memory"]
-    RJ --> NO
-    NO -.-> N8N["n8n: emails to Mailpit"]
+flowchart LR
+    EV["Event or panel image"] --> CD["Vision model"]
+    CD -->|"unsure"| LB["A person labels it"]
+    LB --> MEM
+    CD --> MEM["Recurrence and similar past cases"]
+    MEM --> SP["Up to 4 specialist agents, in parallel"]
+    SP --> CR["Critic"]
+    CR -.->|"send back once"| SP
+    CR --> RD{"Python policy"}
+    RD -->|"monitor"| OB["Recorded"]
+    RD -->|"action required"| HR["A person approves, revises or rejects"]
+    HR --> TK["Ticket, email, memory"]
+    classDef wait fill:#f0c23c,stroke:#8a6d10,color:#1b1b1b
+    class LB,HR wait
 ```
 
-Full diagram (with the UI stream and the model server): [`docs/architecture.mmd`](docs/architecture.mmd).
+Services, the full agent graph, one defect step by step, and the deployments: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 **Postgres** (with pgvector) holds the business data, the LangGraph checkpoints and the long-term memory Store (SQLite files are used when you run the API from a venv without Postgres). A run is an asyncio task inside the API; every step is stored in `investigation_steps` and streamed to the UI over SSE.
 
@@ -300,7 +285,7 @@ Each mode writes `evaluation/results/<mode>.json` (summary and every case) and r
 
 With the Langfuse keys set, every case is traced (environment `evaluation`, one session per run) and its checks and judge scores are attached to its trace as Langfuse scores.
 
-Read the LLM column, not the demo one: in demo mode the tool calls are scripted and the findings come from the same rules the labels were checked against, so it mainly proves the graph's wiring. Limitations: synthetic data and labels, the defect type comes from the event (no vision model), the signal check matches keywords, and scores do not imply production readiness.
+Read the LLM column, not the demo one: in demo mode the tool calls are scripted and the findings come from the same rules the labels were checked against, so it mainly proves the graph's wiring. Limitations: synthetic data and labels, the evaluation takes the defect type from the event, not from the vision model, the signal check matches keywords, and scores do not imply production readiness.
 
 ## Run locally
 
@@ -367,6 +352,16 @@ http://localhost:5173 hot-reloads `web/src/`):
 docker compose -f docker-compose.yml -f docker-compose.dev.yml watch
 ```
 
+### One whole shift
+
+With the stack up on fresh data, this plays a shift and checks every step: defects and images arrive, the agents investigate, a reviewer rejects, revises, approves and labels, the n8n line simulator runs, and every email, trace and metric is accounted for. It takes 3 to 5 minutes and deletes nothing.
+
+```bash
+.\.venv\Scripts\python.exe scripts\run_shift.py
+```
+
+### Settings that change how it runs
+
 `DEMO_MODE=true` (the default) runs the specialists on a scripted model (`provider: demo_scripted`): no GPU and no keys. The real graph, tools, SQL, RAG, routing, checkpointing, and approval flow still execute.
 
 `EQUIPMENT_MODE=local docker compose up -d api` runs the equipment specialist inside the API again instead of on `equipment-agent`.
@@ -414,7 +409,6 @@ curl -X POST http://localhost:5678/webhook/paintops-event ^
 $env:EQUIPMENT_MODE="a2a"; .\.venv\Scripts\python.exe evaluation\evaluate.py --mode demo
 .\.venv\Scripts\python.exe scripts\seed_db.py
 .\.venv\Scripts\python.exe scripts\build_sop_index.py
-.\.venv\Scripts\python.exe scripts\make_demo_gif.py
 ```
 
 Reset local demo DBs (destructive):
@@ -432,12 +426,8 @@ Reset local demo DBs (destructive):
 - No login or roles: anyone who can open the UI can review and start demo scenarios, unless `PUBLIC_READ_ONLY=true`.
 - In Compose, runs are asyncio tasks inside one API process: a run in progress when the API stops stays `processing`. On Kubernetes a stopping worker hands its runs back to the queue; a worker killed outright (OOM, node lost) leaves its job `running` (see `docs/PROGRESS.md`).
 - The vision model is trained and tested on synthetic images only; real panel photos would need real labelled data.
-- With the real 3B model, findings can state facts no tool returned and the base model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). The fine-tuned model calls its tools every time but misses more signals and can get computed numbers wrong. Severity and routing do not depend on the model's text.
-
-## What comes next
-
-The plan ends with the capstone: one full shift scenario, the final docs and a recorded demo.
+- With the real 3B model, findings can state facts no tool returned and the base model sometimes skips its tools; the evaluation measures both (see [`evaluation/RESULTS.md`](evaluation/RESULTS.md)). The fine-tuned model calls its tools every time and finds slightly more of the planted signals, but it sometimes writes a count no tool returned. Severity and routing do not depend on the model's text.
 
 ## Spec
 
-Build plan: [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md); progress: [`docs/PROGRESS.md`](docs/PROGRESS.md); demo script: [`docs/DEMO.md`](docs/DEMO.md).
+Build plan: [`docs/MASTER_PLAN.md`](docs/MASTER_PLAN.md); progress: [`docs/PROGRESS.md`](docs/PROGRESS.md); what the model cannot do yet: *Known gaps* in the same file.
