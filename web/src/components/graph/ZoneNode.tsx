@@ -28,7 +28,7 @@ function stateLine(d: ZoneData): string {
     case "running":
       return d.toolCalls ? `running, ${d.toolCalls} tool call${d.toolCalls > 1 ? "s" : ""}` : "running"
     case "waiting":
-      return "waiting for a reviewer"
+      return "waiting for a person"
     case "done":
       return d.toolCalls ? `done, ${d.toolCalls} tool call${d.toolCalls > 1 ? "s" : ""}` : "done"
     case "skipped":

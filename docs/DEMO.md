@@ -1,10 +1,38 @@
-# PaintOps demo script (v2.0)
+# PaintOps demo script (v3.0)
 
-A 10–12 minute walkthrough for showing PaintOps to someone. It uses the Docker stack in
-demo mode, so it needs no GPU; part 7 is optional and uses the real model.
+Two versions: a **3-minute script** (the recorded demo follows it) and a **longer
+walkthrough** for questions and details.
 
 > Say early and often: **everything is synthetic**. The plant, defects, SOPs and tickets
 > are invented, and PaintOps never touches real equipment. A person approves every ticket.
+
+## The 3-minute script
+
+Prepare as in *Before you start*, then have these ready: the Control room in **3D**, the
+Mailpit inbox, and a finished investigation's trace in Langfuse. With a GPU, start the
+real model (part 7) and pick `paintops-ft` in the sidebar.
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00 | Control room, 3D floor | "This is a paint shop: three lines, nine booths. All of it is synthetic. A camera flags defects all day. One is noise. The same one coming back in Booth 3 is not." |
+| 0:20 | **Demo** → run *booth03_orange_peel*; the graph lights up | "PaintOps does the first hour of looking things up. These agents work at the same time: the booth's air, its maintenance, the paint batch and procedures, and what happened before." |
+| 0:50 | **Findings** tab | "Humidity is up 20 points and nozzle cleaning is overdue. Each finding lists the tools it used." |
+| 1:05 | **Agents** tab | "A critic checks every claim against those tools and can send an agent back once. Then plain Python decides if this needs action. The model has no say in that." |
+| 1:20 | **Review** tab: name, comment, **Revise**, then **Approve** | "Here it stops. Nothing happens until a person decides. I ask for a change, I get a new draft, I approve, and exactly one ticket exists." |
+| 1:50 | Mailpit | "The emails went out by themselves, through n8n." |
+| 2:00 | Control room, **Panel images**: an unsure image, then label it | "Images work too. This panel is clean, but the model thinks it might be dust. It is only 67% sure, so it asks. I overrule it." |
+| 2:20 | Run *booth03_orange_peel* again, **Agents** tab | "The same defect again. Now it remembers the last case, and what I said about it." |
+| 2:35 | Langfuse trace, then Grafana | "Every step, tool call and token of every run can be traced and measured." |
+| 2:50 | Control room | "Forty test cases, forty routed correctly, and never a ticket without a person. That is PaintOps." |
+
+The unsure image: `curl "http://localhost:8002/sample?defect=no_defect&seed=33"` returns it
+as base64 in `image`; send it to `POST /api/events` in place of `defect_type`.
+`scripts/run_shift.py` does this and everything else above without the browser.
+
+# The longer walkthrough
+
+10 to 12 minutes, on the Docker stack in demo mode, so it needs no GPU; part 7 is optional
+and uses the real model.
 
 ## Before you start (5 minutes, not in front of the audience)
 
@@ -37,7 +65,7 @@ demo mode, so it needs no GPU; part 7 is optional and uses the real model.
 1. Open **Demo** (top right of the Control room) and click **Run scenario** on
    *booth03_orange_peel*. The investigation opens by itself.
 2. Watch the **live graph**: Intake → Triage (it counts recent orange peel in this
-   booth: 3 in the last hour on fresh data) → Plan → three specialists run **in
+   booth: 3 in the last hour on fresh data) → Plan → the specialists run **in
    parallel** → Synthesise → Route.
 3. Click each specialist to show its **tool calls** and **finding**:
    - *environment*: humidity up about 20 points and airflow down against the booth's
@@ -83,12 +111,10 @@ demo mode, so it needs no GPU; part 7 is optional and uses the real model.
 
 - Open [`evaluation/RESULTS.md`](../evaluation/RESULTS.md): 40 labelled cases run
   through the real graph, demo and LLM modes side by side.
-- The point to make: routing is perfect in both modes **because the model is not allowed
-  to route**. What the real 3B model changes is the investigation. It finds most planted
-  problems (93%), but it is confident everywhere: every specialist with nothing planted
-  still reported a cause at confidence 0.5 or more, and it searches the SOPs with generic
-  words ("synthetic paint inspection"), so the right SOP comes back in under half the
-  cases. That is what the later phases (self-critique, better retrieval, fine-tuning) fix.
+- The point to make: routing is perfect in every column **because the model is not allowed
+  to route**. What the model changes is the investigation. The base 3B model raised a false
+  alarm in every quiet case before the critic; fine-tuned on the project's own traces it
+  does so in 7%, and finds 96% of the planted problems (base: 93%).
 
 ## 7. Optional: the real model (needs the NVIDIA GPU, 3–4 minutes)
 
@@ -100,9 +126,9 @@ DEMO_MODE=false docker compose --profile gpu up -d api
 
 (In PowerShell, set the variable first: `$env:DEMO_MODE="false"`.) Run
 **booth03_orange_peel** again: the specialists' tool calls and findings now come from
-Qwen2.5-3B on the GPU (a run takes about 25 seconds), and the Findings panel names the
-model under "Analysis provider". Point out what the evaluation found: the findings read
-well, but the model often states causes its own tools did not show. Afterwards: `docker compose up -d api` (back to demo mode) and
+the model on the GPU (a run takes about 15 seconds), and the Findings panel names the
+model under "Analysis provider". If the fine-tuned adapter exists, pick `paintops-ft` in
+the sidebar first. Afterwards: `docker compose up -d api` (back to demo mode) and
 `docker compose stop vllm` to free the GPU.
 
 ## Questions people ask
