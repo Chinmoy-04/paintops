@@ -34,7 +34,6 @@ from app.database.session import Base, get_session_factory
 from app.services.job_queue import ACTIVE
 
 WAIT_S = 600
-KEEP = {"kg_entities", "kg_relations"}  # built from the SOPs by the init Job
 LANGGRAPH = {"checkpoints", "checkpoint_blobs", "checkpoint_writes", "store", "store_vectors"}
 # (scenario, what the reviewer does if it waits for review). Two are sent twice: the first
 # is only monitored, the second reaches the recurrence threshold and recalls the first.
@@ -50,9 +49,9 @@ IMAGES = (("BOOTH-06", "color_mismatch"), ("BOOTH-09", "no_defect"))
 
 
 def clear(session: Session) -> None:
-    """Empty every table that runs write to, then seed. The caller commits."""
+    """Empty every table that runs write to, then seed (which rebuilds the knowledge graph). The caller commits."""
     present = set(inspect(session.connection()).get_table_names())
-    tables = sorted(((set(Base.metadata.tables) - KEEP) | LANGGRAPH) & present)
+    tables = sorted((set(Base.metadata.tables) | LANGGRAPH) & present)
     # Ids go on counting (no RESTART IDENTITY): the API Pods follow steps by id.
     session.execute(text(f"TRUNCATE {', '.join(tables)}"))
     seed_plant(session)
