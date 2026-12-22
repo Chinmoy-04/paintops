@@ -3,6 +3,7 @@ import { PlayIcon, RadioIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { lazy, Suspense, useEffect, useState } from "react"
 import { ErrorNote, PageHeader, Section } from "@/components/page"
+import { WriteControls } from "@/components/read-only"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
@@ -100,7 +101,7 @@ function PanelImages() {
   return (
     <Section title="Panel images" aside="The vision model labels each image; unsure ones wait for a person.">
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <ImageUpload />
+        <WriteControls><ImageUpload /></WriteControls>
         <ImageGallery />
       </div>
     </Section>
@@ -456,10 +457,10 @@ function DemoView({ feed, connected }: { feed: FeedItem[]; connected: boolean })
                     {s.expect}
                   </p>
                 </div>
-                <Button size="lg" onClick={() => run.mutate(s.name)} disabled={run.isPending}>
+                <WriteControls><Button size="lg" onClick={() => run.mutate(s.name)} disabled={run.isPending}>
                   {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
                   {pending ? "Starting" : "Run scenario"}
-                </Button>
+                </Button></WriteControls>
               </li>
             )
           })}

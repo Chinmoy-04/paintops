@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 try:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
 except ImportError as exc:  # pragma: no cover
     raise SystemExit("Install pillow: pip install pillow") from exc
 

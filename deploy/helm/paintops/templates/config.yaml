@@ -1,3 +1,12 @@
+{{- /* The development secrets are in the public repository: never deploy them publicly. */}}
+{{- if .Values.public.enabled }}
+{{- range $name, $value := .Values.secrets }}
+{{- $unused := or (and (not $.Values.langfuse.enabled) (regexMatch "^(langfuse|clickhouse|redis|minio)" $name)) (and (not $.Values.monitoring.enabled) (hasPrefix "grafana" $name)) }}
+{{- if and (not $unused) (regexMatch "paintops|^clickhouse$|^0+$" (toString $value)) }}
+{{- fail (printf "secrets.%s is still the development value: run deploy/oracle/make-secrets.sh" $name) }}
+{{- end }}
+{{- end }}
+{{- end }}
 # Settings every PaintOps container reads (envFrom). Service names are DNS names.
 apiVersion: v1
 kind: ConfigMap
@@ -16,16 +25,19 @@ data:
   EQUIPMENT_A2A_URL: http://equipment-agent:8010
   VISION_URL: http://vision:8002
   PAINTOPS_API_BASE: http://api:8000
-  WEB_BASE_URL: {{ include "paintops.url" (list . "app") }}
+  WEB_BASE_URL: {{ include "paintops.uiOrigin" . }}
   LLM_BASE_URL: {{ .Values.llm.baseUrl }}
   LLM_MODEL: {{ .Values.llm.model }}
-  CORS_ORIGINS: '["{{ include "paintops.url" (list . "app") }}"]'
+  CORS_ORIGINS: '["{{ include "paintops.uiOrigin" . }}"]'
+  PUBLIC_READ_ONLY: {{ .Values.public.enabled | quote }}
   HF_HUB_OFFLINE: "1"
   {{- if .Values.langfuse.enabled }}
   LANGFUSE_BASE_URL: http://langfuse-web:3000
   LANGFUSE_PUBLIC_URL: {{ include "paintops.url" (list . "langfuse") }}
   {{- end }}
-  {{- if .Values.monitoring.enabled }}
+  {{- if .Values.public.enabled }}
+  GRAFANA_URL: ""
+  {{- else if .Values.monitoring.enabled }}
   GRAFANA_URL: {{ include "paintops.url" (list . "grafana") }}
   {{- end }}
 ---

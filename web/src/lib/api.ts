@@ -57,6 +57,7 @@ async function request<T>(path: string, init?: RequestInit, base: string = API_B
 }
 
 export const api = {
+  health: () => request<{ read_only?: boolean }>("/health"),
   stats: () => request<Stats>("/api/stats"),
   booths: () => request<Booth[]>("/api/booths"),
   graph: () => request<GraphStructure>("/api/graph"),

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Toggle } from "@/components/ui/toggle"
+import { WriteControls } from "@/components/read-only"
 import { apiUrl } from "@/lib/api"
 import { words } from "@/lib/format"
 import type { InvestigationDetail } from "@/lib/types"
@@ -73,7 +74,7 @@ export function ImagePanel({ detail, onLabelled }: { detail: InvestigationDetail
           <p className="text-sm">
             The model was not sure enough to use its answer (or the vision service did not answer). Choose the label; the investigation then continues.
           </p>
-          <LabelForm investigationId={detail.investigation_id} suggested={img.predicted_type} onDone={onLabelled} />
+          <WriteControls><LabelForm investigationId={detail.investigation_id} suggested={img.predicted_type} onDone={onLabelled} /></WriteControls>
         </div>
       )}
     </div>

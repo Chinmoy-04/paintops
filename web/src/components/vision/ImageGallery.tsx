@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { ErrorNote } from "@/components/page"
+import { WriteControls } from "@/components/read-only"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Toggle } from "@/components/ui/toggle"
@@ -108,7 +109,7 @@ function GalleryItem({ img, heat, onLabelled }: { img: ImageInfo; heat: boolean;
         <span className="text-muted-foreground">{ago(img.created_at)}</span>
         {img.status === "needs_label" && img.investigation_id && img.investigation_status === "awaiting_label" && (
           <div className="mt-2 border-t border-border pt-2">
-            <LabelForm investigationId={img.investigation_id} suggested={img.predicted_type} compact onDone={onLabelled} />
+            <WriteControls><LabelForm investigationId={img.investigation_id} suggested={img.predicted_type} compact onDone={onLabelled} /></WriteControls>
           </div>
         )}
       </div>

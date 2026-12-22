@@ -1,0 +1,83 @@
+{{- if .Values.public.enabled }}
+# Phase 14: what the internet can reach: the API, over HTTPS. Nothing else has an Ingress.
+{{- $root := . }}
+{{- $ns := .Release.Namespace }}
+{{- range $name, $limit := dict "api-limit" .Values.public.rateLimit "search-limit" .Values.public.searchRateLimit }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+spec:
+  rateLimit: {average: {{ $limit.average }}, burst: {{ $limit.burst }}}   # per source IP; over it: 429
+---
+{{- end }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: concurrent-limit
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  inFlightReq:
+    amount: {{ .Values.public.maxConcurrent }}
+    sourceCriterion: {ipStrategy: {depth: 0}}   # the connecting address, not the Host
+---
+{{- range $name, $rule := dict
+      "public-api" (dict "limit" "api-limit" "paths" (list "/api" "/health"))
+      "public-search" (dict "limit" "search-limit" "paths" (list "/api/rag/search" "/api/memory/cases")) }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels: {{- include "paintops.labels" $root | nindent 4 }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.tls.certresolver: {{ $root.Values.public.certResolver }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ $ns }}-{{ $rule.limit }}@kubernetescrd,{{ $ns }}-concurrent-limit@kubernetescrd
+spec:
+  ingressClassName: {{ $root.Values.ingress.className }}
+  rules:
+    - host: {{ required "public.apiHost is required (<name>.duckdns.org)" $root.Values.public.apiHost }}
+      http:
+        paths:
+          {{- range $rule.paths }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend: {service: {name: api, port: {number: 8000}}}
+          {{- end }}
+---
+{{- end }}
+# Empties the demo and runs the scenarios again (scripts/reset_public_demo.py).
+# Now: kubectl -n paintops create job --from=cronjob/demo-reset demo-reset-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: demo-reset
+  labels: {{- include "paintops.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.public.resetSchedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: {{- include "paintops.selector" (list . "demo-reset") | nindent 12 }}
+        spec:
+          {{- include "paintops.podDefaults" . | nindent 10 }}
+          restartPolicy: Never
+          containers:
+            - name: demo-reset
+              image: {{ .Values.images.api }}
+              imagePullPolicy: {{ .Values.images.pullPolicy }}
+              command: ["python", "scripts/reset_public_demo.py"]
+              envFrom: {{- include "paintops.envFrom" . | nindent 16 }}
+              env: {{- include "paintops.databaseUrl" . | nindent 16 }}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+{{- end }}

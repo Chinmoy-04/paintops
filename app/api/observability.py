@@ -97,7 +97,7 @@ def observability(
             "langfuse": f"{settings.langfuse_public_url.rstrip('/')}/project/{settings.langfuse_project_id}/traces"
             if settings.langfuse_public_key
             else None,
-            "grafana": settings.grafana_url,
+            "grafana": settings.grafana_url or None,
         },
         "runs_measured": len(measured),
         "runs_in_progress": in_progress,

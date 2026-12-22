@@ -26,9 +26,9 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 10 | Agent memory, self-critique, dynamic planning | ✅ merged | [#22](https://github.com/Chinmoy-04/paintops/pull/22) |
 | 11 | Vision defect model | ✅ merged | [#23](https://github.com/Chinmoy-04/paintops/pull/23) (Ollama path removed in [#24](https://github.com/Chinmoy-04/paintops/pull/24)) |
 | 12 | Fine-tuning the local LLM | ✅ merged | [#25](https://github.com/Chinmoy-04/paintops/pull/25), [#26](https://github.com/Chinmoy-04/paintops/pull/26) |
-| 13 | Kubernetes | ✅ PR open | branch `v3/13-kubernetes` |
-| 14 | CI/CD and free public deployment | ⏭ next | — |
-| 15 | See `MASTER_PLAN.md` | not started | — |
+| 13 | Kubernetes | ✅ merged | [#27](https://github.com/Chinmoy-04/paintops/pull/27) |
+| 14 | CI/CD and free public deployment | 🔶 built, public URL not live yet | branch `v3/14-cicd-deploy` |
+| 15 | Capstone | ⏭ next | — |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -1270,6 +1270,72 @@ Decisions:
   read outside its folder), guarded by a test.
 - vLLM stays on the host GPU; `LLM_BASE_URL` is `http://host.docker.internal:8001/v1`.
 
+## Phase 14 — CI/CD and free public deployment 🔶
+
+Branch `v3/14-cicd-deploy` · lab `learn/labs/14-cicd-basics/` · lesson
+`learn/14-cicd-deploy.md` (both local only)
+
+**The code is done; the public URL is not live.** It needs your accounts (Oracle Cloud,
+Vercel, DuckDNS) and the images that the merge to `main` publishes. Steps:
+`deploy/oracle/README.md`.
+
+Built:
+- Lab L14: a toy app with lint, a test matrix, a gated image build and GHCR.
+- **Pipeline** (`.github/workflows/ci.yml`): ruff and eslint; pytest on SQLite and Postgres;
+  web build; `evaluate.py --gate` (demo mode, exit 1 below the required scores); Helm lint
+  and render (local and public values), shellcheck, Compose check; then four images for
+  amd64 and arm64 (native runners, GitHub cache), a Trivy scan that fails on a critical
+  vulnerability with a fix, and a push to `ghcr.io/chinmoy-04/paintops-*` from `main`
+  (`main`, `sha-<commit>`) and `v*` tags (`1.2.3`). Pull requests push nothing. Actions are
+  pinned to commits.
+- **Read-only mode** (`PUBLIC_READ_ONLY`, `app/api/security.py`): one app-wide dependency
+  refuses every write without the API key (403). `/health` reports `read_only`; the UI
+  shows a banner and turns its write controls off (`web/src/components/read-only.tsx`).
+- **Public mode of the chart** (`public.*`, `templates/public.yaml`): only `/api` and
+  `/health` on one HTTPS host; per-IP rate limits (10/s, burst 60; search 1/s, burst 5;
+  20 open requests) as Traefik middlewares; CronJob `demo-reset` every 6 hours; rendering
+  fails if a development secret is used. The default (kind) rendering keeps its objects.
+- **Reset job** (`scripts/reset_public_demo.py`): waits for running work, empties and
+  reseeds in one transaction, runs six scenarios and two panel images, approves one ticket
+  and rejects another. Refuses to run unless the instance is read-only.
+- **Oracle files** (`deploy/oracle/`): `setup.sh` (firewall, k3s 1.37.4, Helm 4.3.3 with its
+  checksum), `traefik-config.yaml` (Let's Encrypt, HTTP to HTTPS), `make-secrets.sh`,
+  `deploy.sh <version>`, `values-public.yaml`, and the guide with the secrets checklist.
+- **n8n error emails**: at most one per workflow per 30 minutes; the next email says how
+  many were held back.
+- Web image: `apk upgrade`, which removed its one critical finding (`brotli-libs`).
+
+Verified (2026-12-21/22, on this PC):
+- Tests: 209 passed, 2 skipped (Postgres only). Evaluation gate passes (47 s) and exits 1
+  when a score is below the requirement. Lint, web build, actionlint and shellcheck clean.
+- A disposable k3s 1.37.4 with the real `traefik-config.yaml`, `make-secrets.sh` and
+  `deploy.sh`: first install 3 min 13 s, reset job included; update 9 s (1 of 90 `/health`
+  polls got a 502); a version that does not exist was rolled back by itself. Total memory
+  of the Pods about 3.2 GB.
+- From outside it: writes 403; `/metrics`, `/docs`, `/` and the Grafana host 404; CORS only
+  for the UI's address; 429 above the limits; Traefik sees the client's own address; HTTP
+  redirects to HTTPS; Traefik asks Let's Encrypt for the certificate.
+- n8n with the API down for 2 minutes: 4 notification failures sent 2 emails.
+- The UI against a read-only API in the browser: every write control disabled, navigation
+  works, no console errors.
+- `setup.sh` in an Ubuntu container with Oracle-like firewall rules, with the k3s installer
+  replaced by a stub; running it twice changes nothing.
+- All four images build for arm64 (emulated here), and pass the critical vulnerability gate
+  on amd64.
+
+Not verified: the pipeline on GitHub (it runs when the PR is opened), pushes to GHCR (only
+after the merge), a real Oracle VM, a real certificate, and the Vercel deployment.
+
+Decisions:
+- **Host** (your choice): the UI on Vercel, the rest on one Oracle Always Free VM with k3s
+  and the chart. Oracle's allowance is now 2 Arm cores and 12 GB. Hugging Face Docker Spaces
+  need a paid plan; Render's free Postgres expires after 30 days; Google's free VM is too
+  small. Fallback: Render + Neon with a slim read-only API.
+- Strictly read-only (your choice). Defaults used, as you did not change them: names `paintops-demo`, reset
+  every 6 hours, no hosted LLM.
+- Deploying is one command on the VM, not a pipeline job: GitHub then holds no key to it.
+- ruff checks for real errors only (`E4`, `E7`, `E9`, `F`), so no code was reformatted.
+
 ## Known gaps (assigned to later phases)
 
 | Gap | Fixed in |
@@ -1299,28 +1365,28 @@ Decisions:
 | ~~`retrieve_sops` builds the embedding model on every call (about 10 s per call)~~ | done in Phase 9 (both models loaded once: first search 6.3 s, then 0.11 s in the API container) |
 | ~~The SOP list on a ticket can repeat a doc id (two chunks of the same SOP)~~ | done in Phase 9 (one result per document, and the citation check keeps one per document) |
 | ~~The legacy `app/services/analysis_service.py` LLM path (`LLM_PROVIDER=ollama`, `ChatOllama`) is unused by the graph and was left as is~~ | removed 2026-12-19 (Phase 11 branch) |
-| Dev defaults: Postgres password `paintops`, API key `paintops-dev-key` | Phase 14 (deployment secrets) |
+| ~~Dev defaults: Postgres password `paintops`, API key `paintops-dev-key`~~ | done in Phase 14 for the public demo (`make-secrets.sh`) |
 | Plant-feed items carry no booth id; the 3D floor looks it up through `/api/investigations` | Add `booth_id` to feed items if a later phase changes the stream |
-| `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Phase 14 (CI could build it) |
+| `booth.html` is a committed build: editing `web/sims/booth/` needs a rebuild with the toolkit (`web/sims/README.md`) | Later phase (not in the Phase 14 scope) |
 | The prepared `.glb` files are committed builds: changing one needs the original downloads in `web/models-src/` (git-ignored, from Sketchfab with an account) and `prepare.mjs` | Keep as is (the sources are 65 MB and licensed per download) |
 | Frame rate was measured on the RTX 5060 only; the integrated-GPU claim of the quality tiers is not measured | Phase 15 (demo machine check) |
 | The 3D floor redraws every frame while it is shown (the traffic moves), unless reduced motion is on | Pause off-screen if a later phase profiles the UI |
 | A notification marked `failed` (three SMTP failures) is never retried; there is no requeue route | Later phase if needed |
-| The error workflow emails once per failed run: a long API outage sends one email every 30 s | Phase 14 (your decision, 2026-12-19) |
+| ~~The error workflow emails once per failed run: a long API outage sends one email every 30 s~~ | done in Phase 14 (one per workflow per 30 minutes) |
 | Mailpit keeps mail in memory: a restart empties the inbox (the outbox rows stay `sent`) | Keep as is (demo inbox) |
 | The n8n editor's changes are replaced at the next start (`start.sh` re-imports `n8n/`); the simulator goes back to off | Keep as is (files are the source of truth) |
 | Escalation age is measured from the investigation's creation, not from its latest draft | Later phase if revisions get their own timing |
 | The Workflows page still shows only the LangGraph graph; n8n workflows are seen in the n8n editor (:5678) | Not in the plan; ask if wanted |
-| Anyone who can open the UI can start demo scenarios (the proxy adds the key) | Phase 14 (public read-only demo mode) |
+| ~~Anyone who can open the UI can start demo scenarios (the proxy adds the key)~~ | done in Phase 14 (`PUBLIC_READ_ONLY`) |
 | `scripts/models/tree.mjs` reads the raw downloads only (compressed outputs need `gltf-transform inspect`) | — |
 | The toolkit's `sfx/synth.py` hardcodes another machine's ffmpeg path; only its recorded-sample helper uses it (the booth score does not) | Phase 15 (if the demo score needs samples) |
 | ~~Remote tool steps arrive together after the A2A call returns, with no per-tool timing~~ The live view still gets them together; the Langfuse trace has per-tool spans from the agent | done in Phase 8 (in the trace) |
 | The Workflows page still draws the equipment specialist's local subgraph in `a2a` mode | Ask if wanted |
-| Langfuse and Grafana run with development secrets (keys, salt, encryption key, passwords in Compose defaults) | Phase 14 (deployment secrets) |
+| ~~Langfuse and Grafana run with development secrets (keys, salt, encryption key, passwords in Compose defaults)~~ | done in Phase 14 (Grafana gets its own; Langfuse is off in public) |
 | Langfuse v4 scores can't be read back through its public API (they show in the UI and are stored in ClickHouse) | Keep as is unless a later phase reads them |
 | The equipment agent's own logs are plain text, not the API's JSON lines | Later phase that touches the agent |
 | The LLM judge relies on the 3B model splitting a finding into one-fact claims; it often merges a true and an invented part, and the whole claim is then rejected | A larger judge model (not fine-tuned in Phase 12) |
-| The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Phase 14 (public deployment) |
+| The A2A call to the equipment agent has no auth of its own (reachable only inside the Compose network); the agent authenticates to the API with the shared key | Keep as is (no public address in the Phase 14 deployment) |
 | The full search can return fewer than `SOP_TOP_K` (3) documents: the reranker reads the top 12 chunks, and they can come from only two documents (orange peel on a basecoat booth gives 2) | Later retrieval work if a shorter list matters |
 | `init` itself still asks the Hub when it checks the cached models ("unauthenticated requests" warning); the API does not | Keep as is (`init` is where the models are fetched) |
 | With the real model the remote agent sometimes calls `get_booth_defect_mix` twice (once with a wider window); the latest result wins, as in local mode. Not changed in Phase 10 (harmless) | Keep as is |
@@ -1332,7 +1398,7 @@ Decisions:
 | The vision model is trained and tested on synthetic panels only; nothing is known about real photos | Keep as is (everything stays synthetic) |
 | Labelled images are stored with the person's label but nothing feeds them back into training | Later phase if retraining is wanted (lesson 11, exercise 3) |
 | The labelling threshold (0.9) is a setting, but the Image tab's text does not show it | Later UI work if the threshold changes |
-| Images are stored in Postgres (`event_images.image_data`); there is no size cap per day or clean-up | Phase 14 (public demo reset job) |
+| ~~Images are stored in Postgres (`event_images.image_data`); there is no size cap per day or clean-up~~ | done in Phase 14 for the public demo (reset job) |
 | `vision/train.py` is not run in CI (needs the GPU and the dataset); the committed model is tested instead | Keep as is |
 | The fine-tuned model finds fewer planted signals than the base with the critic (67% vs 89% on the Phase 8 suite) | Later model work (more varied targets, or real-model findings the judge accepts) |
 | The A2A equipment agent keeps its own `LLM_MODEL`: the switch and A/B do not change it in `a2a` mode (the evaluation runs it locally) | Later phase that touches the agent |
@@ -1340,13 +1406,19 @@ Decisions:
 | `finetune/train.py` and `heldout.py` are not run in CI (GPU, vLLM) | Keep as is |
 | A worker killed outright (OOM, node lost, `kill -9`) leaves its job `running`: the investigation stays active (no decision, no fork) until the row is fixed by hand (`update run_jobs set status='queued', mode='continue', payload_json=null, worker=null where job_id=...`). No heartbeat or reaper | Later phase if needed |
 | A run handed back to the queue repeats the step that was cut off (a second `run_started`; tool calls of that step run again) | Keep as is |
-| The index volume is ReadWriteOnce: API and worker Pods share it on kind's single node only | Phase 14 if the deployment has several nodes |
-| The cluster's images are built locally and loaded with `kind load` | Phase 14 (registry) |
-| Secrets in `values.yaml` and `deploy/k8s/02-secret.yaml` are development values | Phase 14 (secrets checklist) |
+| The index volume is ReadWriteOnce: API and worker Pods share it on kind's single node only | Keep as is (the public demo is one node) |
+| ~~The cluster's images are built locally and loaded with `kind load`~~ | done in Phase 14 (GHCR) |
+| ~~Secrets in `values.yaml` and `deploy/k8s/02-secret.yaml` are development values~~ | done in Phase 14 (checklist; the chart refuses them in public) |
 | The two Compose dashboards' top links point to `localhost:8080` / `:3000`, wrong in the cluster | Later UI work if needed |
-| No `helm lint` or chart render in CI yet | Phase 14 (pipeline: Helm lint) |
+| ~~No `helm lint` or chart render in CI yet~~ | done in Phase 14 |
 | `paintops_runs_total` per worker Pod starts at its first run, so `increase()` misses that first run after a Pod is replaced | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
+| The public URL is not live (accounts, images after the merge) | You, with `deploy/oracle/README.md`; check it before Phase 15 |
+| On a first install the API and the worker can both create the pgvector extension; the loser restarts once and recovers | Later phase if needed |
+| An update can fail a request or two while the old API Pod stops (no `preStop` delay) | Later phase if needed |
+| Two n8n workflows failing in the same second can each send one extra error email (static data has no lock) | Keep as is |
+| The first SOP search after an API restart is slow (more than 15 s in the rehearsal): the models load then | Phase 15 if the demo needs it |
+| `line02_fisheye` on fresh data is monitored (2 recurrences, the policy needs 3), but its description in `app/services/scenarios.py` says it waits for review; the UI's text is right | Later phase that touches the scenarios |
 
 ## Decisions and deviations
 
@@ -1401,37 +1473,29 @@ Decisions:
 - 2026-12-19, Phase 11 chat: **removed the unused `ChatOllama` path** (your request): `analysis_service.py` keeps only `demo_severity` and `demo_cause_hypothesis`; the `LLM_PROVIDER` and `OLLAMA_BASE_URL` settings and the `langchain-community` dependency are gone. Ollama still works as a fallback through its OpenAI-compatible `/v1` at `LLM_BASE_URL`.
 - Phase 12: no plan deviations. Details chosen in the phase (demo-mode targets, scripted approvals, memory dropout, `?limit=`, POST for the switch, the vLLM shell entrypoint, adapter not committed) are in the Phase 12 entry.
 - Phase 13: no plan deviations. Details chosen in the phase (Traefik as the Ingress controller, metrics-server, the queue as a mode with Compose unchanged, the core in raw manifests and the rest in the chart, copies of the n8n and Grafana files in the chart) are in the Phase 13 entry.
+- Phase 14: no plan deviations. The host was chosen at the start, as planned; details are in the Phase 14 entry and `MASTER_PLAN.md`.
+- 2026-12-21, Phase 14 chat: **a large UI redesign is wanted after all phases** (your idea: very animated, Three.js and WebGPU shaders with [vgpu](https://vgpu.sh)). Not part of Phase 15; you will plan it separately.
 - No other deviations so far.
 
-## Next phase: start here — Phase 14, CI/CD and free public deployment
+## Next phase: start here — Phase 15, Capstone
 
-- **Before starting:** check that `main` contains Phase 13 (the `v3/13-kubernetes` PR) and
-  that its CI passed, then confirm the Phase 14 scope in one short message.
-- **Branch:** `v3/14-cicd-deploy` from an up-to-date `main`.
-- **Lab first:** L14 (`docs/learn/labs/14-…/`): a GitHub Actions workflow that runs tests
-  on every push, on a toy repo/app, before the PaintOps pipeline.
-- **Scope:** `MASTER_PLAN.md`, Phase 14: lint, tests, web build, evaluation gate (demo
-  mode), image build with cache, vulnerability scan, push to GHCR, Helm lint; versioned
-  images on release tags; the free public deployment (host chosen at the start, after
-  checking current free-tier terms; you create the accounts); HTTPS, read-only demo mode
-  with a reset job, rate limiting, a secrets checklist; the n8n error-email throttle.
-- **Phase 13 things Phase 14 meets:**
-  - The chart's images are `paintops-*:k8s` with `pullPolicy: Never` (kind load). For a
-    registry: set `images.*` to the GHCR names and `images.pullPolicy` to `IfNotPresent`.
-  - The web image needs `--build-arg VITE_API_BASE=` (empty) when it sits behind the same
-    host as the API (the chart's Ingress); Compose builds it with `http://localhost:8000`.
-  - `RUN_EXECUTOR=queue` needs the worker (`python -m app.worker`); with `inline` the API
-    runs the graphs itself (Compose). On a small VM either works; the chart sets `queue`.
-  - Development secrets live in `values.yaml` and `deploy/k8s/02-secret.yaml`; the chart
-    reads them from `secrets.*`. Langfuse (`langfuse.enabled`) needs about 3 GB.
-  - The index volume is ReadWriteOnce (one node). Images and models: the init Job
-    downloads ~500 MB of embedding/reranker models at first start.
-  - `tests/test_helm_chart.py` keeps the chart's copies of `n8n/` and
-    `observability/grafana/` in step: copy them again after editing the originals.
-  - Helm 4.3.3 (`helm lint deploy/helm/paintops`), Traefik chart 43.3.1, metrics-server
-    3.14.0. ingress-nginx is retired (do not use it).
-- **Running the cluster:** `deploy/README.md`. The kind cluster `paintops` is still on
-  this machine (delete it with `kind delete cluster --name paintops` to free about 5 GB).
+- **Before starting:** check that `main` contains Phase 14 (the `v3/14-cicd-deploy` PR), that
+  the pipeline on `main` is green and published the images, and whether the public URL is
+  live. Then confirm the Phase 15 scope in one short message.
+- **Branch:** `v3/15-capstone` from an up-to-date `main`.
+- **Scope:** `MASTER_PLAN.md`, Phase 15: the end-to-end shift scenario, final README and
+  diagrams, `docs/learn/00-index.md`, the 3-minute demo script and recorded demo, the
+  portfolio write-up, tag `v3.0`. The UI redesign is **not** part of it.
+- **Phase 14 things Phase 15 meets:**
+  - The tag `v3.0` publishes images named `3.0`; `sudo sh deploy/oracle/deploy.sh 3.0` on the
+    VM updates the demo. Vercel deploys each push to `main` by itself.
+  - The public demo refuses writes. Record the shift scenario locally, or run it there with
+    the API key (it is erased at the next reset).
+  - CI fails if `ruff check .` or `evaluate.py --gate` fails: run both before a commit. After
+    editing `n8n/`, copy the files to the chart (`tests/test_helm_chart.py`).
+  - The full test suite takes about 2.5 minutes. The tests share one database file, so
+    parallel groups need separate copies of the repository.
+- **Running the cluster:** `deploy/README.md`. No kind cluster exists now.
   Docker Desktop is at `D:\Docker\DockerDesktop` (`kubectl` in `resources\bin`; add it to
   Git Bash's PATH; `MSYS_NO_PATHCONV=1` for volume paths). `kind` and `helm` are in `~/bin`.
 - **Evaluation:** `LANGFUSE_PUBLIC_KEY=pk-lf-paintops-dev`,
@@ -1441,4 +1505,3 @@ Decisions:
   10–20 minutes).
 - **Venv:** `pip install -e ".[dev]"`, `pip install -r agents/equipment_maf/requirements.txt`
   and `pip install -r vision/requirements.txt`.
-- **After Phase 14:** Phase 15 (capstone).

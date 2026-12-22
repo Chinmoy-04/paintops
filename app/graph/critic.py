@@ -23,7 +23,7 @@ import json
 import logging
 from typing import Any
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.graph.specialists import SPECS

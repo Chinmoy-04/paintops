@@ -151,7 +151,7 @@ export type ObservabilityRow = {
 
 export type Observability = {
   tracing: boolean
-  links: { langfuse: string | null; grafana: string }
+  links: { langfuse: string | null; grafana: string | null }
   runs_measured: number
   runs_in_progress: number
   latency: { start_runs: number; p50_s: number | null; p95_s: number | null; mean_s: number | null }

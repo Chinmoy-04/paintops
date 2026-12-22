@@ -9,7 +9,7 @@ logLevel: INFO
 
 images:
   # Built locally and loaded into the kind node (`kind load docker-image`), so never
-  # pulled. Phase 14 pushes them to a registry.
+  # pulled. The public demo uses the pipeline's images from ghcr.io (deploy/oracle/).
   pullPolicy: Never
   api: paintops-api:k8s            # also the init Job and the workers
   web: paintops-web:k8s            # built with VITE_API_BASE="" (same host as the API)
@@ -35,6 +35,19 @@ secrets:
   redisPassword: paintops-dev-redis
   minioPassword: paintops-dev-minio
   grafanaAdminPassword: paintops-dev
+
+# Phase 14: the public demo (deploy/oracle/values-public.yaml). The UI is on Vercel; the
+# cluster exposes only the API, over HTTPS, read-only and rate limited per visitor.
+# Grafana, Prometheus, n8n and Mailpit get no public address (kubectl port-forward).
+public:
+  enabled: false
+  uiOrigin: ""          # https://<project>.vercel.app: the only allowed browser origin
+  apiHost: ""           # <name>.duckdns.org
+  certResolver: letsencrypt
+  rateLimit: {average: 10, burst: 60}        # requests per second per IP address
+  searchRateLimit: {average: 1, burst: 5}    # SOP and memory search run a model on the CPU
+  maxConcurrent: 20                          # open requests per IP, live streams included
+  resetSchedule: "0 */6 * * *"
 
 # Every web UI is a host on Traefik's port: http://<host>:<port> (deploy/kind/cluster.yaml).
 ingress:
@@ -83,6 +96,7 @@ worker:
     limits: {cpu: "2", memory: 2Gi}
 
 web:
+  enabled: true
   resources:
     requests: {cpu: 20m, memory: 32Mi}
     limits: {cpu: 500m, memory: 128Mi}

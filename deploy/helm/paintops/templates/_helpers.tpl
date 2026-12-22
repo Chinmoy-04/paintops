@@ -17,6 +17,12 @@ app.kubernetes.io/component: {{ index . 1 }}
 http://{{ index (index . 0).Values.ingress.hosts (index . 1) }}:{{ (index . 0).Values.ingress.port }}
 {{- end -}}
 
+{{/* Where people open the control room. */}}
+{{- define "paintops.uiOrigin" -}}
+{{- if .Values.public.enabled }}{{ required "public.uiOrigin is required (https://<project>.vercel.app)" .Values.public.uiOrigin }}
+{{- else }}{{ include "paintops.url" (list . "app") }}{{ end -}}
+{{- end -}}
+
 {{/* Postgres URL for SQLAlchemy, built from the env vars POSTGRES_* in the container. */}}
 {{- define "paintops.databaseUrl" -}}
 - name: DATABASE_URL

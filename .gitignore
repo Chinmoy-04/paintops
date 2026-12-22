@@ -61,3 +61,6 @@ vision/runs/
 # Phase 12: trained adapters, logs and held-out scores (finetune/train.py, heldout.py).
 # The adapter is about 120 MB; retrain it with finetune/train.py.
 finetune/output/
+
+# Phase 14: the public demo's secrets (deploy/oracle/make-secrets.sh)
+deploy/oracle/secrets.yaml

@@ -4,6 +4,7 @@
       "web" (dict "image" .Values.images.web "port" 80 "health" "/" "values" .Values.web)
       "vision" (dict "image" .Values.images.vision "port" 8002 "health" "/health" "values" .Values.vision)
       "equipment-agent" (dict "image" .Values.images.equipmentAgent "port" 8010 "health" "/health" "values" .Values.equipmentAgent) }}
+{{- if ne $c.values.enabled false }}
 ---
 apiVersion: v1
 kind: Service
@@ -55,4 +56,5 @@ spec:
             httpGet: {path: {{ $c.health }}, port: {{ $c.port }}}
             periodSeconds: 15
           resources: {{- toYaml $c.values.resources | nindent 12 }}
+{{- end }}
 {{- end }}

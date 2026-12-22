@@ -70,7 +70,7 @@ export function Observability() {
           d && (
             <div className="flex items-center gap-4 text-sm">
               {d.links.langfuse && <ExternalLink href={d.links.langfuse}>Langfuse traces</ExternalLink>}
-              <ExternalLink href={d.links.grafana}>Grafana dashboards</ExternalLink>
+              {d.links.grafana && <ExternalLink href={d.links.grafana}>Grafana dashboards</ExternalLink>}
             </div>
           )
         }
