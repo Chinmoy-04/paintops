@@ -181,7 +181,13 @@ jobs:
         run: |
           target="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/paintops-${{ matrix.image }}:sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
           docker tag "$LOCAL" "$target"
-          docker push "$target"
+          # GHCR sometimes refuses a layer ("unknown blob"); a retry skips the layers it has.
+          for try in 1 2 3; do
+            docker push "$target" && exit 0
+            echo "::warning::docker push failed (try $try of 3)"
+            sleep $((try * 10))
+          done
+          exit 1
 
   manifest:
     name: publish ${{ matrix.image }}

@@ -28,7 +28,7 @@ known gaps handed to later phases, and the "Next phase: start here" section.
 | 12 | Fine-tuning the local LLM | ✅ merged | [#25](https://github.com/Chinmoy-04/paintops/pull/25), [#26](https://github.com/Chinmoy-04/paintops/pull/26) |
 | 13 | Kubernetes | ✅ merged | [#27](https://github.com/Chinmoy-04/paintops/pull/27) |
 | 14 | CI/CD and free public deployment | 🔶 merged, public URL not live yet | [#28](https://github.com/Chinmoy-04/paintops/pull/28), test fix [#29](https://github.com/Chinmoy-04/paintops/pull/29) |
-| 15 | Capstone | 🔍 in review | PR from `v3/15-capstone` · tag `v3.0` after the merge |
+| 15 | Capstone | ✅ merged | [#30](https://github.com/Chinmoy-04/paintops/pull/30) · tag `v3.0` |
 
 ## Phase 0 — Foundations and bug fixes ✅
 
@@ -1338,7 +1338,7 @@ Decisions:
 - Deploying is one command on the VM, not a pipeline job: GitHub then holds no key to it.
 - ruff checks for real errors only (`E4`, `E7`, `E9`, `F`), so no code was reformatted.
 
-## Phase 15 — Capstone 🔍
+## Phase 15 — Capstone ✅
 
 Branch `v3/15-capstone` · no lab (none planned) · learning index `learn/00-index.md` (local)
 
@@ -1382,10 +1382,15 @@ Not verified: the tests on Postgres (CI runs them), the film's sound by ear (it 
 -16 LUFS), and anything on the public URL.
 
 After the merge (you):
-1. `git checkout main`, `git pull`, `git tag -a v3.0 -m "PaintOps v3.0"`, `git push origin v3.0`.
-   The tag publishes the images as `3.0`.
+1. ~~Tag `v3.0`~~ pushed 2026-12-24. The tag publishes the images as `3.0` once its CI run is
+   green.
 2. Make a GitHub release from the tag and attach `docs/learn/media/15-demo.mp4`.
 3. When Oracle has capacity: `deploy/oracle/README.md`, then `deploy.sh 3.0`.
+
+After the merge, on `fix/ci-push-retry`: CI tries each image push up to three times. On two
+`main` runs (#29, #30) the first attempt failed on arm64 images only, #30 with GHCR's `unknown
+blob`; a rerun passed both times. The cause is not proven (possibly the amd64 and arm64 jobs
+pushing the same layers at once).
 
 ## Known gaps (assigned to later phases)
 
@@ -1533,7 +1538,7 @@ After the merge (you):
 
 Phase 15 is the last phase of `MASTER_PLAN.md`. There is no next phase to start. Left to you:
 
-- The three steps under *After the merge* in the Phase 15 entry (tag, release, public demo).
+- The open steps under *After the merge* in the Phase 15 entry (release, public demo).
 - **The UI redesign** you want (Decisions, 2026-12-21) is a new project: plan it in a new chat
   and add it to `MASTER_PLAN.md` before building.
 - The open rows of *Known gaps*, if you want to keep going.
