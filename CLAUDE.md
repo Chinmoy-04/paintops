@@ -2,6 +2,18 @@
 
 PaintOps is a learning project built phase by phase. These rules apply in every chat.
 
+## UI phases (U1 to U8)
+
+The master plan is complete. The UI overhaul has its own plan. For a `U` phase:
+
+- Read `docs/UI_PLAN.md` and `docs/UI_PROGRESS.md` **instead of** the master plan and its
+  progress log, and record progress and agreed changes there.
+- No labs and no lesson notes.
+- Load the skills the phase lists, and show stills of the key view before building in depth.
+- Follow the plan's colour and consistency rules on every page.
+- Everything else below still applies: one phase per chat, check that the previous phase is
+  merged, tests, finishing a phase, no attribution.
+
 ## Before doing anything
 
 1. Read `docs/MASTER_PLAN.md` (the approved plan) and `docs/PROGRESS.md` (what is done,
@@ -32,9 +44,7 @@ All tests must pass before a commit. Before saying something works, run it.
 
 - The phase's final commit updates `docs/PROGRESS.md` (status, what was built, decisions,
   known gaps, and the next phase's "start here" notes).
-- Push, then open the PR. `gh` is not installed: open the PR in the built-in browser pane
-  (signed in to GitHub) using the compare URL with title and body prefilled. If the pane
-  can't be used, give the user the link.
+- Push, then open the PR with `gh pr create` (installed and signed in).
 - Then **stop**. Never continue into the next phase in the same chat, even if asked to
   "keep going": tell the user to open a new chat.
 
