@@ -30,7 +30,7 @@ export function ModelSwitch() {
           value={info.data.default}
           onChange={(e) => set.mutate(e.target.value)}
           disabled={set.isPending || !reachable}
-          className="h-8 rounded-sm border border-input bg-transparent px-1.5 text-xs text-foreground"
+          className="h-8 rounded-md border border-input bg-input/20 px-1.5 text-xs text-foreground"
         >
           {available.map((m) => (
             <option key={m} value={m}>

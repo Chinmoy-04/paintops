@@ -34,14 +34,14 @@ const selectClass =
 type EntityNodeType = Node<{ entity: KgEntity; centre: boolean }, "entity">
 const hidden = "!size-1 !min-h-0 !min-w-0 !border-0 !bg-transparent"
 
-/** An entity as a small zone; the one being explored carries the taped corners. */
+/** An entity as a small zone; the one being explored carries the ring. */
 function EntityNode({ data }: NodeProps<EntityNodeType>) {
   const e = data.entity
   return (
     <div
       className={cn(
-        "flex w-44 flex-col gap-0.5 rounded-sm border bg-card px-2.5 py-1.5 shadow-[2px_2px_0_var(--background)]",
-        data.centre ? "tape border-foreground [--tape-color:var(--foreground)]" : "border-border hover:border-muted-foreground",
+        "flex w-44 flex-col gap-0.5 rounded-md border bg-popover px-2.5 py-1.5 ",
+        data.centre ? "flagged border-foreground [--flag-color:var(--foreground)]" : "border-border hover:border-muted-foreground",
       )}
     >
       <Handle type="target" position={Position.Top} className={hidden} />
@@ -150,7 +150,7 @@ export function KnowledgeGraph({ entity }: { entity?: string }) {
                 type="button"
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
-                className={cn("h-6 rounded-sm border px-1.5 text-xs", kind === k ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground")}
+                className={cn("h-6 rounded-full border px-2 text-xs", kind === k ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground")}
               >
                 {k || "all"}
               </button>
@@ -187,7 +187,7 @@ export function KnowledgeGraph({ entity }: { entity?: string }) {
                   type="button"
                   aria-pressed={hops === h}
                   onClick={() => setHops(h)}
-                  className={cn("h-6 w-6 rounded-sm border text-xs", hops === h ? "border-foreground text-foreground" : "border-border")}
+                  className={cn("size-6 rounded-full border text-xs", hops === h ? "border-foreground text-foreground" : "border-border")}
                 >
                   {h}
                 </button>
@@ -200,7 +200,7 @@ export function KnowledgeGraph({ entity }: { entity?: string }) {
           ) : !flow ? (
             <Skeleton className="h-[640px]" />
           ) : (
-            <div className="h-[640px] rounded-sm border border-border">
+            <div className="panel h-[640px] overflow-hidden">
               {/* Uncontrolled (default nodes), remounted per view, so React Flow measures the
                   nodes itself and fitView frames them. */}
               <ReactFlow
@@ -244,7 +244,7 @@ export function KnowledgeGraph({ entity }: { entity?: string }) {
           )}
           <ol className="flex flex-col gap-3">
             {detail.data?.related_documents.map((d) => (
-              <li key={d.doc_id} className="flex flex-col gap-1.5 rounded-sm border border-border bg-card p-3">
+              <li key={d.doc_id} className="flex flex-col gap-1.5 panel p-3">
                 <div className="flex flex-wrap items-baseline gap-2 text-sm">
                   <a href={href({ name: "graph", entity: d.doc_id })} className="font-mono hover:underline">
                     {d.doc_id}

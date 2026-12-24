@@ -2,11 +2,13 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/anybody/wdth.css";
+@import "lenis/dist/lenis.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *):not([data-tone="light"], [data-tone="light"] *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-display);
     --font-sans: 'Geist Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
@@ -49,53 +51,80 @@
 }
 
 /*
- * PaintOps control room. One dark theme: the shop floor at night.
- * Ground is charcoal epoxy; colour is ISO floor-marking paint and only ever means state:
- *   yellow = needs a human (primary action, awaiting review)   blue = running
- *   green  = done / approved                                   red  = failed / rejected
+ * PaintOps: one paint shop, daylit in production and dark while agents investigate. These values feed the CSS and, through lib/three-colors.ts, the 3D world.
+ * Each vivid colour has one job on every page (DESIGN.md):
+ *   paint (petrol to copper) = PaintOps itself      yellow = a person is needed, and the main action
+ *   cyan = agents at work                            green / red = approved or healthy / failed or rejected
  */
-:root {
+:root, [data-tone="dark"] {
+    /* The neutrals lean a little toward one hue: --hue, by --tint. */
+    --hue: 220;
+    --tint: 0.8;
     color-scheme: dark;
-    --background: oklch(0.205 0.008 245);
-    --foreground: oklch(0.95 0.006 95);
-    --card: oklch(0.235 0.009 245);
-    --card-foreground: oklch(0.95 0.006 95);
-    --popover: oklch(0.255 0.01 245);
-    --popover-foreground: oklch(0.95 0.006 95);
-    --primary: oklch(0.84 0.16 88);
-    --primary-foreground: oklch(0.21 0.03 80);
-    --secondary: oklch(0.285 0.01 245);
-    --secondary-foreground: oklch(0.95 0.006 95);
-    --muted: oklch(0.27 0.009 245);
-    --muted-foreground: oklch(0.74 0.012 245);
-    --accent: oklch(0.3 0.012 245);
-    --accent-foreground: oklch(0.95 0.006 95);
-    --destructive: oklch(0.68 0.19 27);
-    --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.84 0.16 88);
-    --chart-1: oklch(0.78 0.02 245);
-    --chart-2: oklch(0.7 0.13 240);
-    --chart-3: oklch(0.74 0.15 150);
-    --chart-4: oklch(0.84 0.16 88);
-    --chart-5: oklch(0.68 0.19 27);
-    --radius: 0.3rem;
-    --sidebar: oklch(0.175 0.01 250);
-    --sidebar-foreground: oklch(0.95 0.006 95);
-    --sidebar-primary: oklch(0.84 0.16 88);
-    --sidebar-primary-foreground: oklch(0.21 0.03 80);
-    --sidebar-accent: oklch(0.245 0.011 250);
-    --sidebar-accent-foreground: oklch(0.95 0.006 95);
-    --sidebar-border: oklch(1 0 0 / 8%);
-    --sidebar-ring: oklch(0.84 0.16 88);
+    --background: oklch(0.155 calc(0.016 * var(--tint)) var(--hue));
+    --foreground: oklch(0.965 0.008 60);
+    --card: oklch(0.195 calc(0.018 * var(--tint)) var(--hue));
+    --card-foreground: var(--foreground);
+    --popover: oklch(0.225 calc(0.021 * var(--tint)) var(--hue));
+    --popover-foreground: var(--foreground);
+    --primary: oklch(0.87 0.18 95);
+    --primary-foreground: oklch(0.2 0.04 90);
+    --secondary: oklch(0.265 calc(0.024 * var(--tint)) var(--hue));
+    --secondary-foreground: var(--foreground);
+    --muted: oklch(0.245 calc(0.021 * var(--tint)) var(--hue));
+    --muted-foreground: oklch(0.775 calc(0.018 * var(--tint)) var(--hue));
+    --accent: oklch(0.29 calc(0.032 * var(--tint)) var(--hue));
+    --accent-foreground: var(--foreground);
+    --destructive: oklch(0.7 0.2 25);
+    --border: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 11%);
+    --input: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 20%);
+    --ring: oklch(0.87 0.18 95);
 
-    /* State paints (the floor-marking palette). */
-    --st-wait: oklch(0.84 0.16 88);
-    --st-run: oklch(0.72 0.13 240);
-    --st-ok: oklch(0.75 0.15 150);
-    --st-fail: oklch(0.68 0.19 27);
-    --st-idle: oklch(0.52 0.012 245);
-    --lane: oklch(0.95 0.006 95 / 22%);
+    /* The signature paint. face, flop and glow colour the car and the lights; paint is the same hue, light enough for
+       headings on the dark ground (8:1). */
+    --paint: oklch(0.83 0.1 62);
+    --paint-face: oklch(0.45 0.095 215);
+    --paint-flop: oklch(0.5 0.125 45);
+    --paint-glow: oklch(0.74 0.11 62);
+
+    /* The same paint as ink on the daylit hall, and the hall's colour on screen by day and by night. */
+    --paint-ink: oklch(from var(--paint-face) 0.4 c h);
+    --day-hall: oklch(0.885 0.003 var(--hue));
+    --night-hall: var(--background);
+
+    /* State colours, always with an icon and a word. */
+    --st-wait: var(--primary);
+    --st-run: oklch(0.86 0.08 205);
+    --st-ok: oklch(0.8 0.2 150);
+    --st-fail: var(--destructive);
+    --st-idle: oklch(0.56 calc(0.02 * var(--tint)) var(--hue));
+    --lane: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 26%);
+
+    --chart-1: var(--paint);
+    --chart-2: var(--st-run);
+    --chart-3: var(--st-ok);
+    --chart-4: var(--st-wait);
+    --chart-5: var(--st-fail);
+
+    --radius: 0.75rem;
+    --sidebar: oklch(0.135 calc(0.015 * var(--tint)) var(--hue));
+    --sidebar-foreground: var(--foreground);
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: oklch(0.25 calc(0.035 * var(--tint)) var(--hue));
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+
+    /* Motion: three movements share two curves (sweep, spray, X-ray). */
+    --curve-sweep: cubic-bezier(0.16, 1, 0.3, 1);
+    --curve-paint: cubic-bezier(0.7, 0, 0.2, 1);
+
+    --display-stretch: 125%;
+    --display-weight: 750;
+    --display-tracking: -0.035em;
+    --display-leading: 0.98;
+    --font-display: 'Anybody Variable', 'Geist Variable', sans-serif;
 }
 
 @theme inline {
@@ -106,6 +135,12 @@
     --color-st-fail: var(--st-fail);
     --color-st-idle: var(--st-idle);
     --color-lane: var(--lane);
+    --color-paint: var(--paint);
+    --color-paint-face: var(--paint-face);
+    --color-paint-flop: var(--paint-flop);
+    --color-paint-glow: var(--paint-glow);
+    --ease-sweep: var(--curve-sweep);
+    --ease-paint: var(--curve-paint);
 }
 
 @layer base {
@@ -124,24 +159,191 @@
 }
 
 /* Browser surfaces carry the palette too. */
-::selection { background: oklch(0.84 0.16 88 / 35%); color: var(--foreground); }
-html { caret-color: var(--primary); scrollbar-color: oklch(0.38 0.01 245) transparent; }
+::selection { background: oklch(from var(--paint-face) l c h / 45%); color: var(--foreground); }
+html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.42 calc(c * 0.35) h) transparent; }
 .tabular { font-variant-numeric: tabular-nums; }
-
-/* Signature: taped zone corners (floor tape marking where something belongs). */
-.tape { position: relative; }
-.tape::before, .tape::after {
-    content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none;
-    border-color: var(--tape-color, var(--st-wait)); border-style: solid;
-}
-.tape::before { top: -3px; left: -3px; border-width: 2px 0 0 2px; }
-.tape::after { bottom: -3px; right: -3px; border-width: 0 2px 2px 0; }
 
 /* Lane dashes march along an active edge. */
 @keyframes lane-march { to { stroke-dashoffset: -24; } }
 .lane-active { animation: lane-march 0.9s linear infinite; }
-@keyframes run-pulse { 50% { box-shadow: 0 0 0 4px oklch(0.72 0.13 240 / 18%); } }
+@keyframes run-pulse { 50% { box-shadow: 0 0 0 4px oklch(from var(--st-run) l c h / 20%); } }
 .run-pulse { animation: run-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
     .lane-active, .run-pulse { animation: none; }
+}
+
+/* Display type: the one expressive face, for page titles and the story's headings. */
+.display {
+    font-family: var(--font-display);
+    font-stretch: var(--display-stretch);
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    line-height: var(--display-leading);
+    text-wrap: balance;
+}
+
+@layer components {
+    /* Panels: calm and solid, with a lit upper edge like a painted sheet under a light strip. */
+    .panel {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        background: var(--card);
+        box-shadow: inset 0 1px 0 oklch(1 0 0 / 7%), 0 18px 40px -28px oklch(0 0 0 / 80%);
+    }
+}
+/* The one thing that needs a person (yellow), or the one that is selected (set --flag-color). */
+.flagged { outline: 2px solid var(--flag-color, var(--st-wait)); outline-offset: -1px; }
+
+/* The spray: a new page arrives behind one pass of paint. */
+@keyframes paint-pass {
+    from { transform: translate3d(-130%, 0, 0) skewX(-14deg); }
+    to { transform: translate3d(130%, 0, 0) skewX(-14deg); }
+}
+.paint-pass { animation: paint-pass 0.85s var(--curve-paint) both; }
+@keyframes page-in { from { opacity: 0; } }
+.page-in { animation: page-in 0.4s var(--curve-sweep) 0.28s backwards; }
+@media (prefers-reduced-motion: reduce) {
+    .paint-pass { display: none; }
+    .page-in { animation: none; }
+}
+
+/* Behind a work page the world stays lit in the header band and goes dark under the content; --scrolled (0 to 1, set by
+   the page shell) darkens the band too once the header has scrolled away. */
+.work-scrim {
+    background:
+        linear-gradient(to right, oklch(from var(--background) l c h / 96%) 50%, oklch(from var(--background) l c h / 0%) 84%),
+        linear-gradient(to bottom, oklch(from var(--background) l c h / 0%) 70px, oklch(from var(--background) l c h / 94%) 215px);
+}
+@media (max-width: 63.99rem) {
+    .work-scrim {
+        background:
+            linear-gradient(to right, oklch(from var(--background) l c h / 95%) 68%, oklch(from var(--background) l c h / 50%)),
+            linear-gradient(to bottom, transparent 90px, oklch(from var(--background) l c h / 93%) 300px);
+    }
+}
+.work-scrim::after {
+    content: ""; position: absolute; inset: 0; background: var(--background); opacity: calc(var(--scrolled, 0) * 0.93);
+}
+
+/* The story is told in two lights: a daylit hall (production) and a dark one (agents investigating). Text carries the
+   tone of its own chapter; the page around it carries the tone of the chapter on screen. */
+[data-tone="light"] {
+    color-scheme: light;
+    --background: var(--day-hall);
+    --foreground: oklch(0.21 0.018 var(--hue));
+    --card: oklch(0.985 0.003 var(--hue));
+    --card-foreground: var(--foreground);
+    --popover: oklch(0.985 0.003 var(--hue));
+    --popover-foreground: var(--foreground);
+    --secondary: oklch(0.97 0.004 var(--hue));
+    --secondary-foreground: var(--foreground);
+    --muted: oklch(0.88 0.006 var(--hue));
+    --muted-foreground: oklch(0.4 0.018 var(--hue));
+    --accent: oklch(0.86 0.01 var(--hue));
+    --accent-foreground: var(--foreground);
+    --border: oklch(0.21 0.018 var(--hue) / 16%);
+    --input: oklch(0.21 0.018 var(--hue) / 30%);
+    --lane: oklch(0.21 0.018 var(--hue) / 24%);
+    --ring: oklch(0.21 0.018 var(--hue));
+    --paint: var(--paint-ink);
+    --st-wait: oklch(0.48 0.105 75);
+    --st-run: oklch(0.45 0.1 225);
+    --st-ok: oklch(0.45 0.13 150);
+    --st-fail: oklch(0.48 0.19 25);
+    --st-idle: oklch(0.5 0.012 var(--hue));
+    --sidebar: oklch(0.955 0.003 var(--hue));
+    --sidebar-foreground: var(--foreground);
+    --sidebar-accent: oklch(0.88 0.012 var(--hue));
+    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-border: var(--border);
+    --chart-1: var(--paint);
+    --chart-2: var(--st-run);
+    --chart-3: var(--st-ok);
+    --chart-4: var(--st-wait);
+    --chart-5: var(--st-fail);
+}
+
+/* The browser's own surfaces (scrollbar track, overscroll) follow the page's tone. */
+body:has(> #root > [data-tone="light"]) { background: var(--day-hall); }
+html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
+
+/* One fixed haze behind the story's text, in the hall's own colour, so it reads as air and never as a box. Its light
+   (--day) and its side (--haze-*) follow the scroll. */
+.story-haze { position: fixed; inset: 0; z-index: -1; pointer-events: none; --hall: color-mix(in oklab, var(--day-hall) calc(var(--day, 1) * 100%), var(--night-hall)); }
+.story-haze { background: linear-gradient(to bottom, transparent 26svh, oklab(from var(--hall) l a b / 88%) 40svh, oklab(from var(--hall) l a b / 97%) 48svh); }
+@media (min-width: 64rem) {
+    .story-haze {
+        background:
+            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 96%)) 22%, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 80%)) 38%, transparent 60%),
+            linear-gradient(to left, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 96%)) 30%, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 82%)) 46%, transparent 66%),
+            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 97%)) 38%, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 86%)) 52%, transparent 72%);
+    }
+}
+/* Reduced motion: chapters scroll past as ordinary sections, each with its own even ground. */
+@media (prefers-reduced-motion: reduce) {
+    .story-haze { display: none; }
+    .chapter-panel { background: oklch(from var(--background) l c h / 88%); }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
+    .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 96%) 40%, transparent 72%); }
+    [data-side="right"] > .chapter-panel { background: linear-gradient(to left, oklab(from var(--background) l a b / 96%) 46%, transparent 76%); }
+    [data-side="wide"] > .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 97%) 52%, transparent 78%); }
+}
+
+/* The page transition and the full-screen menu are both made of the signature paint. */
+.paint-pass { background: linear-gradient(100deg, var(--paint-flop), var(--paint-face) 55%, var(--paint-glow)); }
+.site-menu {
+    background: linear-gradient(135deg, oklch(from var(--paint-face) 0.24 c h), oklch(from var(--paint-face) 0.4 c h));
+    clip-path: circle(150% at calc(100% - 3.5rem) 3.5rem);
+    transition: clip-path 0.7s var(--curve-paint);
+}
+.site-menu[data-starting-style], .site-menu[data-ending-style] { clip-path: circle(0% at calc(100% - 3.5rem) 3.5rem); }
+@media (prefers-reduced-motion: reduce) { .site-menu { transition: none; } }
+.next-stop {
+    background: linear-gradient(105deg, oklch(from var(--paint-face) 0.3 c h), oklch(from var(--paint-face) 0.46 c h));
+    color: oklch(0.97 0.006 80);
+    background-size: 160% 100%;
+    transition: background-position 0.7s var(--curve-sweep);
+}
+.next-stop:hover { background-position: 100% 0; }
+
+/* React Flow's own controls, in the panel colours. */
+.react-flow { --xy-background-color: transparent; --xy-controls-button-background-color: var(--secondary); --xy-controls-button-background-color-hover: var(--accent); --xy-controls-button-color: var(--foreground); --xy-controls-button-border-color: var(--border); --xy-attribution-background-color: transparent; }
+.react-flow__attribution a { color: var(--muted-foreground); }
+.react-flow__controls { border-radius: var(--radius-md); overflow: hidden; }
+
+/* Colour options to choose from (?look=...). The chosen one moves into :root above and this block goes. */
+:root[data-look="copper"], :root[data-look="copper"] [data-tone="dark"] {
+    --hue: 45; --tint: 0.7;
+    --paint: oklch(0.8 0.125 55); --paint-face: oklch(0.6 0.185 45); --paint-flop: oklch(0.36 0.13 28); --paint-glow: oklch(0.68 0.17 52); --paint-ink: oklch(0.45 0.125 45);
+}
+:root[data-look="racing"], :root[data-look="racing"] [data-tone="dark"] {
+    --hue: 155; --tint: 0.7;
+    --paint: oklch(0.9 0.055 98); --paint-face: oklch(0.43 0.105 157); --paint-flop: oklch(0.34 0.07 125); --paint-glow: oklch(0.86 0.075 88); --paint-ink: oklch(0.37 0.085 157);
+    --st-ok: oklch(0.86 0.2 145);
+}
+:root[data-look="titanium"], :root[data-look="titanium"] [data-tone="dark"] {
+    --hue: 250; --tint: 0.35;
+    --paint: oklch(0.95 0.006 80); --paint-face: oklch(0.57 0.008 80); --paint-flop: oklch(0.36 0.025 250); --paint-glow: oklch(0.88 0.02 235); --paint-ink: oklch(0.3 0.012 250);
+    --primary: oklch(0.74 0.185 50); --primary-foreground: oklch(0.18 0.03 50); --ring: var(--primary);
+}
+:root[data-look="red"], :root[data-look="red"] [data-tone="dark"] {
+    --hue: 30; --tint: 0.6;
+    --paint: oklch(0.94 0.02 75); --paint-face: oklch(0.5 0.21 27); --paint-flop: oklch(0.28 0.11 20); --paint-glow: oklch(0.88 0.045 78); --paint-ink: oklch(0.43 0.17 27);
+}
+:root[data-look="gulf"], :root[data-look="gulf"] [data-tone="dark"] {
+    --hue: 230; --tint: 0.7;
+    --paint: oklch(0.86 0.075 225); --paint-face: oklch(0.68 0.105 222); --paint-flop: oklch(0.5 0.09 230); --paint-glow: oklch(0.74 0.16 55); --paint-ink: oklch(0.41 0.085 232);
+}
+:root[data-look="cobalt"], :root[data-look="cobalt"] [data-tone="dark"] {
+    --hue: 250; --tint: 0.7;
+    --paint: oklch(0.84 0.08 240); --paint-face: oklch(0.44 0.14 246); --paint-flop: oklch(0.3 0.08 238); --paint-glow: oklch(0.85 0.06 230); --paint-ink: oklch(0.4 0.125 248);
+}
+:root[data-look="graphite"], :root[data-look="graphite"] [data-tone="dark"] {
+    --hue: 60; --tint: 0.35;
+    --paint: oklch(0.8 0.14 55); --paint-face: oklch(0.3 0.008 250); --paint-flop: oklch(0.62 0.19 45); --paint-glow: oklch(0.7 0.18 50); --paint-ink: oklch(0.27 0.01 250);
+}
+:root[data-look="sand"], :root[data-look="sand"] [data-tone="dark"] {
+    --hue: 75; --tint: 0.8;
+    --paint: oklch(0.88 0.06 80); --paint-face: oklch(0.7 0.075 78); --paint-flop: oklch(0.42 0.05 55); --paint-glow: oklch(0.88 0.05 85); --paint-ink: oklch(0.38 0.05 60);
 }

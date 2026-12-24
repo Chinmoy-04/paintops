@@ -16,7 +16,7 @@ const STATUS: Record<string, { label: string; tone: Tone; icon: LucideIcon }> = 
 }
 
 const TONE: Record<Tone, string> = {
-  wait: "text-st-wait border-st-wait/40 bg-st-wait/10",
+  wait: "text-st-wait border-st-wait/40 bg-st-wait/12",
   run: "text-st-run border-st-run/40 bg-st-run/10",
   ok: "text-st-ok border-st-ok/40 bg-st-ok/10",
   fail: "text-st-fail border-st-fail/40 bg-st-fail/10",
@@ -30,7 +30,7 @@ export function StatusBadge({ status, className }: { status: string; className?:
   return (
     <span
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1 rounded-sm border px-1.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-full border px-2 text-xs font-medium whitespace-nowrap",
         TONE[s.tone],
         className,
       )}
@@ -46,7 +46,7 @@ const SEVERITY: Record<string, Tone> = { high: "fail", medium: "wait", low: "idl
 export function SeverityBadge({ severity }: { severity: string | null }) {
   if (!severity) return <span className="text-xs text-muted-foreground">-</span>
   return (
-    <span className={cn("inline-flex h-5 items-center rounded-sm border px-1.5 text-xs font-medium capitalize", TONE[SEVERITY[severity] ?? "idle"])}>
+    <span className={cn("inline-flex h-5 items-center rounded-full border px-2 text-xs font-medium capitalize", TONE[SEVERITY[severity] ?? "idle"])}>
       {severity}
     </span>
   )
@@ -55,7 +55,7 @@ export function SeverityBadge({ severity }: { severity: string | null }) {
 /** A small "SYNTHETIC" stamp: the product brief keeps it visible wherever data could pass for real. */
 export function SyntheticStamp({ className }: { className?: string }) {
   return (
-    <span className={cn("inline-flex h-5 items-center rounded-sm border border-dashed border-st-wait/50 px-1.5 text-[0.7rem] font-semibold tracking-wide text-st-wait", className)}>
+    <span className={cn("inline-flex h-5 items-center rounded-full border border-dashed border-foreground/45 bg-background/70 px-2 text-[0.7rem] font-semibold tracking-wide text-foreground", className)}>
       SYNTHETIC
     </span>
   )

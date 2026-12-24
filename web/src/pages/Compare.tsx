@@ -48,7 +48,7 @@ export function Compare({ left, right }: { left: string; right: string }) {
       ) : !a || !b ? (
         <Skeleton className="m-6 h-96" />
       ) : (
-        <div className="overflow-x-auto p-4 md:p-6">
+        <div className="panel mx-5 overflow-x-auto px-4 pb-2 lg:mx-8">
           <table className="w-full min-w-[720px] table-fixed border-collapse text-sm">
             <thead>
               <tr className="text-left text-xs text-muted-foreground">

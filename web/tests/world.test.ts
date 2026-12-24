@@ -1,0 +1,108 @@
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { CHANNELS, CHAPTERS, damp, LAST, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
+import { governor, lowerTier, pickTier } from "../src/world/tier.ts"
+
+const tops = [0, 1000, 2500, 5000, 6000, 7000, 8000, 9000, 10000]
+
+test("scroll maps to a fractional chapter and stays inside the story", () => {
+  assert.equal(CHAPTERS.length, tops.length)
+  assert.equal(progressAt(-50, tops), 0)
+  assert.equal(progressAt(500, tops), 0.5)
+  assert.equal(progressAt(1750, tops), 1.5)
+  assert.equal(progressAt(10000, tops), LAST)
+  assert.equal(progressAt(99999, tops), LAST)
+  assert.equal(progressAt(100, []), 0)
+})
+
+test("progress only grows as the page scrolls down", () => {
+  let last = -1
+  for (let y = 0; y <= 11000; y += 13) {
+    const p = progressAt(y, tops)
+    assert.ok(p >= last)
+    last = p
+  }
+})
+
+test("the state is finite, continuous and the same in both directions", () => {
+  for (const narrow of [false, true]) {
+    const down: string[] = []
+    let prev = storyState(0, narrow)
+    for (let i = 0; i <= 4000; i++) {
+      const s = storyState((i / 4000) * LAST, narrow)
+      for (const c of CHANNELS) assert.ok(Number.isFinite(s[c]), c)
+      // 2 mm of scroll never moves the camera more than half a metre
+      assert.ok(Math.hypot(s.px - prev.px, s.py - prev.py, s.pz - prev.pz) < 0.5, `jump at ${(i / 4000) * LAST}`)
+      down.push(JSON.stringify(s))
+      prev = s
+    }
+    for (let i = 4000; i >= 0; i -= 97) assert.equal(JSON.stringify(storyState((i / 4000) * LAST, narrow)), down[i])
+  }
+})
+
+test("effects stay between 0 and 1 and the camera above the floor", () => {
+  for (let i = 0; i <= 2000; i++) {
+    const s = storyState((i / 2000) * LAST)
+    for (const c of ["xray", "env", "equip", "proc", "hist", "wait", "ok", "peel", "tunnel", "explode", "plant", "day"] as const)
+      assert.ok(s[c] >= 0 && s[c] <= 1, `${c} at ${(i / 2000) * LAST}`)
+    assert.ok(s.py > 0.6)
+  }
+})
+
+test("the camera never passes through the solid back wall of the booth", () => {
+  for (const narrow of [false, true]) {
+    let prev = storyState(0, narrow)
+    for (let i = 1; i <= 8000; i++) {
+      const s = storyState((i / 8000) * LAST, narrow)
+      const crosses = prev.pz > -2.5 !== s.pz > -2.5
+      if (crosses) assert.ok(s.py > 3.8 || s.px < -5.2 || s.px > 7.2, `through the wall at ${(i / 8000) * LAST}: ${s.px}, ${s.py}`)
+      prev = s
+    }
+  }
+})
+
+test("the line never runs backwards, and stands still while a person is needed", () => {
+  let prev = storyState(0).dist
+  for (let i = 0; i <= 2000; i++) {
+    const s = storyState((i / 2000) * LAST)
+    assert.ok(s.dist >= prev - 1e-9)
+    if (s.wait > 0.99) assert.equal(s.dist, 0)
+    prev = s.dist
+  }
+})
+
+test("yellow and green are never lit together at full strength", () => {
+  for (let i = 0; i <= 2000; i++) {
+    const s = storyState((i / 2000) * LAST)
+    assert.ok(s.wait + s.ok <= 1.001)
+  }
+})
+
+test("damping arrives at the goal and then reports rest", () => {
+  const cur = storyState(0)
+  const goal = placeState("review")
+  let steps = 0
+  while (damp(cur, goal, 5, 1 / 60)) assert.ok(++steps < 2000)
+  assert.deepEqual(cur, goal)
+  assert.ok(Object.keys(PLACES).length === 9)
+})
+
+const caps = { webgl: true, webgpu: true, reducedMotion: false, coarsePointer: false, width: 1440, cores: 16, memory: 32 }
+test("quality tiers follow the device", () => {
+  assert.equal(pickTier(caps), "high")
+  assert.equal(pickTier({ ...caps, webgpu: false }), "medium")
+  assert.equal(pickTier({ ...caps, cores: 4 }), "medium")
+  assert.equal(pickTier({ ...caps, width: 390, coarsePointer: true }), "low")
+  assert.equal(pickTier({ ...caps, reducedMotion: true }), "still")
+  assert.equal(pickTier({ ...caps, webgl: false, webgpu: false }), "still")
+})
+
+test("the governor lowers quality for steady slowness, not for one long frame", () => {
+  const g = governor(24, 10)
+  for (let i = 0; i < 9; i++) assert.equal(g.push(16), "ok")
+  assert.equal(g.push(200), "ok")
+  for (let i = 0; i < 9; i++) g.push(40)
+  assert.equal(g.push(40), "lower")
+  assert.equal(lowerTier("high"), "medium")
+  assert.equal(lowerTier("low"), null)
+})

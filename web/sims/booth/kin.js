@@ -103,16 +103,16 @@ export function bodiesAt(dist) {
  * (elbow), and a wrist J4 that cancels their sum so the gun keeps its attitude. Vectors are (y, z) in the arm's plane;
  * an angle a turns (y, z) by a toward +z (about the joint axis, +x).
  *   d:  wrist target minus shoulder; v1, v2: the links at rest (J2 to J3, J3 to J4).
- * Returns [a2, a3, a4] relative to the rest pose, elbow bent the same way as at rest. A target out of reach is pulled
+ * Returns [a2, a3, a4] relative to the rest pose, elbow bent the same way as at rest, or the other way with elbow = -1. A target out of reach is pulled
  * onto the edge of the reach (the arm stretches toward it) rather than failing.
  */
-export function armAngles(d, v1, v2) {
+export function armAngles(d, v1, v2, elbow = 1) {
   const ang = (v) => Math.atan2(v[1], v[0]);
   const L1 = Math.hypot(v1[0], v1[1]);
   const L2 = Math.hypot(v2[0], v2[1]);
   const r = Math.min(L1 + L2 - 1e-6, Math.max(Math.abs(L1 - L2) + 1e-6, Math.hypot(d[0], d[1])));
   const rest = ang(v2) - ang(v1); // elbow angle at rest; its sign says which way the elbow bends
-  const bend = Math.sign(rest || 1) * Math.acos((r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2));
+  const bend = elbow * Math.sign(rest || 1) * Math.acos((r * r - L1 * L1 - L2 * L2) / (2 * L1 * L2));
   const th1 = ang(d) - Math.atan2(L2 * Math.sin(bend), L1 + L2 * Math.cos(bend));
   const a2 = th1 - ang(v1);
   const a3 = bend - rest;

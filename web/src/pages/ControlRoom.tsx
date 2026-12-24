@@ -1,15 +1,14 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { PlayIcon, RadioIcon } from "lucide-react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { RadioIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { lazy, Suspense, useEffect, useState } from "react"
+import { ScenarioList } from "@/components/demo/ScenarioList"
 import { ErrorNote, PageHeader, Section } from "@/components/page"
 import { WriteControls } from "@/components/read-only"
 import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
-import { Button } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { NumberTicker } from "@/components/ui/number-ticker"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { ImageGallery } from "@/components/vision/ImageGallery"
 import { ImageUpload } from "@/components/vision/ImageUpload"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -122,7 +121,7 @@ function StatStrip() {
     { label: "Running now", value: s?.active_runs, run: true },
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-3 lg:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-px panel overflow-hidden bg-border sm:grid-cols-3 lg:grid-cols-6">
       {items.map((it) => {
         const hot = (it.wait || it.run) && (it.value ?? 0) > 0
         const body = (
@@ -134,11 +133,11 @@ function StatStrip() {
           </>
         )
         return it.href ? (
-          <a key={it.label} href={it.href} className={cn("flex flex-col gap-1 bg-background px-4 py-3 transition-colors hover:bg-card", hot && "tape")}>
+          <a key={it.label} href={it.href} className={cn("flex flex-col gap-1 bg-card px-4 py-3 transition-colors hover:bg-accent", hot && "flagged")}>
             {body}
           </a>
         ) : (
-          <div key={it.label} className="flex flex-col gap-1 bg-background px-4 py-3">
+          <div key={it.label} className="flex flex-col gap-1 bg-card px-4 py-3">
             {body}
           </div>
         )
@@ -238,8 +237,8 @@ function BoothZone({ booth, selected, onClick }: { booth: Booth; selected: boole
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        "flex flex-col gap-2 rounded-sm border bg-card p-3 text-left transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-ring",
-        waiting ? "tape border-st-wait/60" : "border-border",
+        "flex flex-col gap-2 panel p-3 text-left transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-ring",
+        waiting ? "flagged border-st-wait/60" : "border-border",
         selected && "border-foreground/60 bg-accent",
       )}
     >
@@ -286,14 +285,14 @@ function RecentInvestigations({ booth, onClear }: { booth: string | null; onClea
       {list.isPending ? (
         <Skeleton className="h-40" />
       ) : rows.length === 0 ? (
-        <Empty className="border border-dashed border-border">
+        <Empty className="panel py-10">
           <EmptyHeader>
             <EmptyTitle>No investigations {booth ? `at ${booth}` : "yet"}</EmptyTitle>
             <EmptyDescription>An inspection event starts one. Open the Demo view to run a scenario, or post an event to /api/events.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="overflow-hidden rounded-sm border border-border">
+        <div className="panel overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
@@ -354,11 +353,11 @@ function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean 
       }
     >
       {items.length === 0 ? (
-        <p className="rounded-sm border border-dashed border-border px-3 py-6 text-sm text-muted-foreground">
+        <p className="panel px-4 py-6 text-sm text-muted-foreground">
           Steps from every investigation appear here as they happen. Nothing has run since this page opened.
         </p>
       ) : (
-        <ol className="flex max-h-[640px] flex-col overflow-y-auto rounded-sm border border-border" aria-live="polite">
+        <ol className="flex max-h-[640px] flex-col panel overflow-y-auto" aria-live="polite">
           <AnimatePresence initial={false}>
             {items.map((it) => (
               <motion.li
@@ -368,7 +367,7 @@ function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean 
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 className="border-b border-border last:border-b-0"
               >
-                <a href={`#/investigations/${it.investigation_id}`} className="grid grid-cols-[64px_minmax(0,1fr)] gap-2 px-3 py-1.5 text-xs hover:bg-card">
+                <a href={`#/investigations/${it.investigation_id}`} className="grid grid-cols-[64px_minmax(0,1fr)] gap-2 px-3 py-1.5 text-xs hover:bg-accent">
                   <span className="tabular text-muted-foreground">{clock(it.ts)}</span>
                   <span className="truncate">
                     <span className="font-mono text-muted-foreground">{shortId(it.investigation_id)}</span>{" "}
@@ -397,75 +396,11 @@ function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean 
 // Demo view: launch a scripted scenario and jump straight into its live graph.
 // ---------------------------------------------------------------------------
 
-/** Mirrors app/services/scenarios.py (the API has no list endpoint). */
-const SCENARIOS = [
-  {
-    name: "booth03_orange_peel",
-    title: "Orange peel at BOOTH-03",
-    booth: "BOOTH-03",
-    story: "Clearcoat booth with rising humidity, falling airflow and overdue nozzle cleaning; the defect keeps coming back.",
-    expect: "Action required, waits for review",
-  },
-  {
-    name: "line02_fisheye",
-    title: "Fisheye craters on line 02",
-    booth: "BOOTH-05",
-    story: "Basecoat booth right after a new low-viscosity batch; craters cluster on consecutive bodies.",
-    expect: "Monitor only at first; action required once it recurs",
-  },
-  {
-    name: "booth07_dust",
-    title: "Dust inclusions at BOOTH-07",
-    booth: "BOOTH-07",
-    story: "Primer booth with an overdue filter and climbing differential pressure.",
-    expect: "Depends on recurrence",
-  },
-  {
-    name: "booth08_minor",
-    title: "One minor run at BOOTH-08",
-    booth: "BOOTH-08",
-    story: "A single low-confidence defect on a healthy booth.",
-    expect: "Monitor only, no ticket",
-  },
-]
-
 function DemoView({ feed, connected }: { feed: FeedItem[]; connected: boolean }) {
-  const qc = useQueryClient()
-  const run = useMutation({
-    mutationFn: api.runScenario,
-    onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ["stats"] })
-      navigate({ name: "investigation", id: res.investigation_id })
-    },
-  })
   return (
     <div className="grid gap-8 px-5 py-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
       <Section title="Demo scenarios" aside="Each run creates a fresh synthetic event and opens its live graph.">
-        <ul className="flex flex-col gap-3">
-          {SCENARIOS.map((s) => {
-            const pending = run.isPending && run.variables === s.name
-            return (
-              <li key={s.name} className="grid gap-3 rounded-sm border border-border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                <div className="flex min-w-0 flex-col gap-1">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h3 className="font-medium">{s.title}</h3>
-                    <span className="font-mono text-xs text-muted-foreground">{s.name}</span>
-                  </div>
-                  <p className="max-w-[70ch] text-sm text-muted-foreground">{s.story}</p>
-                  <p className="text-xs">
-                    <span className="text-muted-foreground">Expected: </span>
-                    {s.expect}
-                  </p>
-                </div>
-                <WriteControls><Button size="lg" onClick={() => run.mutate(s.name)} disabled={run.isPending}>
-                  {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
-                  {pending ? "Starting" : "Run scenario"}
-                </Button></WriteControls>
-              </li>
-            )
-          })}
-        </ul>
-        {run.isError && <ErrorNote error={run.error} />}
+        <ScenarioList />
       </Section>
       <LiveFeed items={feed} connected={connected} />
     </div>

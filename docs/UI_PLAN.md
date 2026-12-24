@@ -40,6 +40,10 @@ Dark surroundings make the colours glow. The home page starts in the dark booth 
 - The same three movements everywhere: *sweep* (light passes over a surface as it appears), *spray* (colour fills in), *X-ray* (solid becomes lines).
 - All pages are compared side by side at the end of every phase. Any page that looks like another site is fixed before the PR.
 
+**Changed on 2026-12-24 after the user saw U1:** no magenta or violet; petrol to copper is the default and the user keeps eight
+alternatives behind `?look=` to choose from later. The shop is new, white and daylit; it is dark only while agents investigate (`DESIGN.md`, "Two tones"). Surface maps, occlusion, soft shadows, caustics, subsurface scattering,
+rim light and ACES tone mapping moved from U3 into U1.
+
 **The signature effect: X-ray.** When the agents investigate, the real car and booth dissolve into a glowing line-and-point view that shows what each agent is looking at: air, nozzle, paint line, past cars. When a person approves, everything turns solid again. It appears on Home, in the Demo and in every live investigation, so visitors learn it once.
 
 ### What I studied
@@ -161,7 +165,7 @@ This phase is deliberately larger. It is built in five steps, each committed and
 
 ### U2. The realistic booth · branch `ui/02-booth`
 - **You:** install Blender and the free KTX texture tool, then choose and download one car from my licence-checked shortlist
-- Booth: panelled walls with seams, glazed light boxes, filter ceiling with frames, floor grating over a water pit, exhaust, doors, windows, pipes, hoses, cable trays, signs, paint residue and wear
+- Booth: panelled walls with seams, glazed light boxes, filter ceiling with frames, floor grating over a water pit, exhaust, doors, windows, pipes, hoses, cable trays, signs. It looks new: no residue or wear (changed after U1 at the user's request)
 - Conveyor: chain, rollers, proper skids. Robots: an original unbranded six-axis paint robot with hoses, cover and rotary atomiser, modelled by script
 - Car: body with thickness, door gaps and inner structure for the booth; a finished version with glass, lights and wheels for the ending
 - Bevels, UVs and baked shading in Blender; three detail levels per model; credits updated

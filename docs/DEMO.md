@@ -46,7 +46,7 @@ and uses the real model.
    each earlier run counts as a recurrence. After a few rehearsals even the "minor" scenario
    counts 5 in the hour and goes to review instead of monitor.
 2. Open four browser tabs:
-   - Control room: http://localhost:8080
+   - Control room: http://localhost:8080/#/control (the address without `#/control` opens Home, the project's story)
    - Mailpit: http://localhost:8025
    - n8n: http://localhost:5678
    - API docs: http://localhost:8000/docs

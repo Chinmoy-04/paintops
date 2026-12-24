@@ -98,7 +98,7 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
               aria-label="Model for the A/B run"
               value={modelB || others[0]}
               onChange={(e) => setModelB(e.target.value)}
-              className="h-9 rounded-sm border border-input bg-transparent px-2 text-sm"
+              className="h-9 rounded-md border border-input bg-input/20 px-2 text-sm"
             >
               {others.map((m) => (
                 <option key={m} value={m}>
@@ -155,7 +155,7 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
                   id="tt-defect"
                   value={defect}
                   onChange={(e) => setDefect(e.target.value)}
-                  className="h-9 rounded-sm border border-input bg-transparent px-2 text-sm"
+                  className="h-9 rounded-md border border-input bg-input/20 px-2 text-sm"
                 >
                   <option value="">keep ({detail.event?.defect_type})</option>
                   {DEFECTS.map((d) => (

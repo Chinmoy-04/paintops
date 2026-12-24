@@ -1,0 +1,75 @@
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
+import { cn } from "@/lib/utils"
+import { onWorld, setWorld, world } from "./store"
+import { detectTier, type Tier } from "./tier"
+
+// The layer behind every page. Text never waits for it: the page renders first, then a still, then the live scene.
+
+const World = lazy(() => import("./World"))
+
+/** The still that belongs to the current view. */
+function stillName(): string {
+  return world.view.kind === "story" ? `story-${world.view.chapter}` : world.view.place
+}
+
+class Guard extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  componentDidCatch() {
+    this.props.onFail()
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dark" }) {
+  const [tier, setTier] = useState<Tier | null>(null)
+  const [ready, setReady] = useState(false)
+  const [still, setStill] = useState(stillName)
+
+  useEffect(() => {
+    // After the first paint, so the text is on screen before any 3D is requested.
+    const id = window.setTimeout(() => void detectTier().then(setTier), 60)
+    const size = () => setWorld({ narrow: window.innerWidth < 1024 })
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") setWorld({ pointer: { x: (e.clientX / window.innerWidth) * 2 - 1, y: (e.clientY / window.innerHeight) * 2 - 1 } })
+    }
+    size()
+    window.addEventListener("resize", size)
+    window.addEventListener("pointermove", move, { passive: true })
+    const off = onWorld(() => setStill(stillName()))
+    return () => {
+      window.clearTimeout(id)
+      window.removeEventListener("resize", size)
+      window.removeEventListener("pointermove", move)
+      off()
+    }
+  }, [])
+
+  const fail = useCallback(() => setTier("still"), [])
+  const show = useCallback(() => setReady(true), [])
+  const live = tier !== null && tier !== "still"
+  return (
+    <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" aria-hidden>
+      {!(live && ready) && !document.documentElement.dataset.look && (
+        <picture key={still}>
+          <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${still}-m.webp`} />
+          <img src={`${import.meta.env.BASE_URL}world/${still}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
+        </picture>
+      )}
+      {live && (
+        <div className={cn("absolute inset-0 transition-opacity duration-700", ready ? "opacity-100" : "opacity-0")}>
+          <Guard onFail={fail}>
+            <Suspense fallback={null}>
+              <World tier={tier} onReady={show} onFail={fail} />
+            </Suspense>
+          </Guard>
+        </div>
+      )}
+      {work && <div data-tone={tone} className="work-scrim absolute inset-0" />}
+    </div>
+  )
+}

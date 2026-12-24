@@ -45,7 +45,7 @@ export function ImageGallery() {
       ) : !images.data ? (
         <Skeleton className="h-40" />
       ) : images.data.length === 0 ? (
-        <Empty className="border border-dashed border-border">
+        <Empty className="panel py-10">
           <EmptyHeader>
             <EmptyTitle>{filter === "all" ? "No images yet" : "Nothing to label"}</EmptyTitle>
             <EmptyDescription>
@@ -85,7 +85,7 @@ function GalleryItem({ img, heat, onLabelled }: { img: ImageInfo; heat: boolean;
   const st = IMAGE_STATUS[img.status] ?? { text: img.status, cls: "text-muted-foreground" }
   const href = img.investigation_id ? `#/investigations/${img.investigation_id}` : undefined
   return (
-    <li className={cn("flex flex-col overflow-hidden rounded-sm border bg-card", img.status === "needs_label" ? "border-st-wait/60" : "border-border")}>
+    <li className={cn("flex flex-col overflow-hidden panel", img.status === "needs_label" ? "border-st-wait/60" : "border-border")}>
       <a href={href} className="relative block aspect-square bg-background" aria-label={`Open the investigation of ${img.event_id}`}>
         <img src={apiUrl(img.image_url)} alt={`Panel image, ${words(shown) || "unlabelled"}`} className="size-full object-cover" loading="lazy" />
         {heat && img.heatmap_url && (

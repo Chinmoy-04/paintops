@@ -40,9 +40,9 @@ function Tiles({ d }: { d: Data }) {
     },
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-border bg-border sm:grid-cols-3 xl:grid-cols-6">
+    <dl className="grid grid-cols-2 gap-px panel overflow-hidden bg-border sm:grid-cols-3 xl:grid-cols-6">
       {items.map((it) => (
-        <div key={it.label} className="flex flex-col gap-1 bg-background px-4 py-3">
+        <div key={it.label} className="flex flex-col gap-1 bg-card px-4 py-3">
           <dt className="text-xs text-muted-foreground">{it.label}</dt>
           <dd className={cn("tabular text-2xl font-semibold", it.hot && "text-st-run")}>{it.value}</dd>
           {it.note && <dd className="truncate text-xs text-muted-foreground">{it.note}</dd>}
@@ -68,7 +68,7 @@ export function Observability() {
         }
         actions={
           d && (
-            <div className="flex items-center gap-4 text-sm">
+            <div className="flex items-center gap-4 rounded-full bg-background/90 px-4 py-2 text-sm">
               {d.links.langfuse && <ExternalLink href={d.links.langfuse}>Langfuse traces</ExternalLink>}
               {d.links.grafana && <ExternalLink href={d.links.grafana}>Grafana dashboards</ExternalLink>}
             </div>
@@ -101,7 +101,7 @@ export function Observability() {
               }
             >
               {d.investigations.length === 0 ? (
-                <Empty className="border border-dashed border-border">
+                <Empty className="panel py-10">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
                       <ActivityIcon />
@@ -111,7 +111,7 @@ export function Observability() {
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <div className="overflow-x-auto rounded-sm border border-border">
+                <div className="panel overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>

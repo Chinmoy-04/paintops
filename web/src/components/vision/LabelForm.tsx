@@ -56,7 +56,7 @@ export function LabelForm({
             id={id}
             value={label}
             onChange={(e) => setLabel(e.target.value)}
-            className="h-8 rounded-sm border border-input bg-transparent px-2 text-sm text-foreground"
+            className="h-8 rounded-md border border-input bg-input/20 px-2 text-sm text-foreground"
           >
             {IMAGE_LABELS.map((l) => (
               <option key={l} value={l}>

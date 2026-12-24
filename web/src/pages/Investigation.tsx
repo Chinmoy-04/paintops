@@ -101,8 +101,8 @@ export function Investigation({ id }: { id: string }) {
         actions={<StreamIndicator state={stream.state} />}
       />
 
-      <div className="grid flex-1 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="flex min-h-[560px] min-w-0 flex-col border-border xl:border-r">
+      <div className="mx-5 grid flex-1 gap-4 lg:mx-8 xl:grid-cols-[minmax(0,1fr)_420px]">
+        <div className="panel flex min-h-[560px] min-w-0 flex-col overflow-hidden">
           {run?.failed && (
             <Alert variant="destructive" className="m-4 mb-0 w-auto">
               <OctagonXIcon />
@@ -131,7 +131,7 @@ export function Investigation({ id }: { id: string }) {
           <Scrubber steps={stream.steps} cursor={cursor} onCursor={setCursor} live={stream.state === "live"} />
         </div>
 
-        <aside className="flex min-w-0 flex-col border-t border-border xl:border-t-0">
+        <aside className="panel flex min-w-0 flex-col overflow-hidden">
           <Tabs value={panel} onValueChange={(v) => setPanel(v as Panel)} className="flex-1 gap-0">
             <div className="border-b border-border px-4 py-3">
               <TabsList>
@@ -207,7 +207,7 @@ function StreamIndicator({ state }: { state: StreamState }) {
   return (
     <span
       className={cn(
-        "flex items-center gap-1.5 text-xs",
+        "flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs",
         state === "live" ? "text-st-run" : state === "error" ? "text-st-fail" : "text-muted-foreground",
       )}
       aria-live="polite"

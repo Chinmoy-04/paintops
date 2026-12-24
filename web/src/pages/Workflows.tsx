@@ -29,7 +29,7 @@ export function Workflows() {
                 selected={selected}
                 onSelect={setSelected}
                 notes={Object.fromEntries(graph.data.nodes.map((n) => [n.id, n.id]))}
-                className="h-[760px] rounded-sm border border-border" />
+                className="panel h-[760px] overflow-hidden" />
             </Section>
             <Section title="What each node does">
               <ul className="flex flex-col">
@@ -61,7 +61,7 @@ export function Workflows() {
               {Object.entries(graph.data.specialists).map(([name, shape]) => (
                 <div key={name} className="flex flex-col gap-2">
                   <h3 className="text-sm font-medium">{nodeLabel(`${name}_agent`)}</h3>
-                  <FlowGraph shape={shape} notes={Object.fromEntries(shape.nodes.map((n) => [n.id, n.id]))} className="h-[320px] rounded-sm border border-border" />
+                  <FlowGraph shape={shape} notes={Object.fromEntries(shape.nodes.map((n) => [n.id, n.id]))} className="panel h-[320px] overflow-hidden" />
                 </div>
               ))}
             </div>
