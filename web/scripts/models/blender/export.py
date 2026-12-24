@@ -131,8 +131,8 @@ def make_booth():
     for o in fixed:
         o.hide_render = True
         o.hide_set(True)
-    conveyor = booth.conveyor(M, 0, 6)
-    skid = booth.skid(M)
+    booth.conveyor(M, 0, 6)
+    booth.skid(M)
     new = [o for o in meshes() if o not in fixed]
     bake(0.15, new)
     for o in fixed:
