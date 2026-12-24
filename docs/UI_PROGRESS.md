@@ -36,7 +36,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 
 - 2026-12-24, U1 review: **the user rejected magenta to violet** ("this purple pinkish color screams of AI") and asked
   for options to choose from. Five are in `web/src/index.css` as `data-look` blocks, switched with `?look=copper`,
-  `racing`, `titanium`, `petrol` or `red` (a small picker appears). **Open: the user picks one.** Then: move its values
+  `racing`, `titanium`, `petrol` or `red` (a small picker appears). **The user keeps all of them for now**
+  and will choose later; it does not block U1 or U2. Then: move its values
   into `:root`, delete the other blocks, `LookPicker.tsx`, the `data-look` lines in `main.tsx` and `WorldLayer.tsx`,
   update the favicon and `DESIGN.md`, and run `npm run stills`.
 - 2026-12-24, U1 review: **part of U3 moved into U1 at the user's request:** procedural noise, normal and roughness
@@ -51,7 +52,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-24, U1 review, third round. The user: "the transitions when you scroll don't look good because the background
   is now light and text background is quite dark". Dark text blocks slid over a white booth. Now **the whole site has two
   tones with one meaning** (daylight = production, dark = agents investigating); rules in [`DESIGN.md`](../DESIGN.md).
-  **Petrol to copper is the default** (Claude's pick, until the user confirms or changes it); the stills, favicon and
+  **Petrol to copper is the default** (Claude's pick; the user may change it later); the stills, favicon and
   pictures in `ui/` are regenerated. The user then asked to see others: eight
   alternatives stay behind `?look=` for now (`gulf`, `cobalt`, `graphite`, `sand`, `copper`, `racing`, `titanium`, `red`).
 - The world draws one hidden frame with everything visible before it appears (`showAll` in `build.ts`). Without it the
@@ -134,6 +135,9 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - **You first:** install Blender 5.2 LTS and the KTX tool, then choose a car from the shortlist.
 - `build.ts` is one function that builds everything from code. New models replace its parts: the booth layers
   (`walls`, `ceiling`, `lights`, `pipes`, `machines`) must stay separate groups, because chapter 7 moves them.
+- **The booth must look new** (user, U1 review): leave out the "paint residue and wear" that the U2 plan lists.
+- New models must work in all nine colours: take every colour from the tokens, and check a few with `?look=`.
+- The robot works elbow-up; `tests/robot.test.ts` must still pass with the new model.
 - `carPaint()` works from world position (where the car is on the line), so a new body needs no UVs for paint.
 - Line views for the X-ray come from `EdgesGeometry`; very dense meshes need a simpler copy for that.
 - Lights must stay in the scene and be dimmed to 0. Adding or hiding one recompiles every material (seconds).

@@ -10,7 +10,7 @@ page is a place in the same building. Values live in `web/src/index.css`; the 3D
 tokens through `web/src/lib/three-colors.ts`. **No page defines its own colour, type or motion values.**
 
 The first look (magenta to violet) was rejected by the user: it "screams of AI". The current default is **petrol to
-copper**; eight other colours can be tried with `?look=` until the user confirms one. The display face is Anybody.
+copper**; eight other colours can be tried with `?look=` (the user keeps them all for now). The display face is Anybody.
 
 ## Colour: one job each
 
