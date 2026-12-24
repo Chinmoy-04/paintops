@@ -8,7 +8,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 
 | Phase | Name | Status | PR |
 |---|---|---|---|
-| U1 | The new look, everywhere | done, waiting for merge | PR_LINK |
+| U1 | The new look, everywhere | done, waiting for merge | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
 | U2 | The realistic booth | not started | |
 | U3 | Paint, light and air | not started | |
 | U4 | The home journey | not started | |
