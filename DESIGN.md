@@ -1,79 +1,74 @@
 ---
-world: shop-floor marking (own world, Phase 3)
-mode: operate
+world: vivid paint in a dark shop (own world, UI phase U1)
+mode: home = experience, app pages = operate
 ---
 
 # PaintOps design system
 
-Recorded from the Phase 3 build of `web/`. The tokens live in `web/src/index.css`; this
-file says what they mean and how to use them.
+One 3D paint shop runs behind the whole site. The visitor follows one car through it on Home; every app
+page is a place in the same building. Values live in `web/src/index.css`; the 3D scene reads the same
+tokens through `web/src/lib/three-colors.ts`. **No page defines its own colour, type or motion values.**
 
-## World
+The look was chosen in U1 from three stills (`docs/ui/look-test.webp`): **A, magenta to violet with the
+Anybody display face.** B (violet body, lavender type) was weaker on dark; C (rose) sits too close to the
+red that means "failed".
 
-The paint shop floor at night: a charcoal epoxy ground with painted floor markings.
-Colour is floor-marking paint, so it only ever means **state**, never decoration. One dark
-theme; there is no light mode (the control room runs on a desk monitor in a dim room).
+## Colour: one job each
 
-Signature moves:
-
-- **Taped corners** (`.tape`): two L-shaped tape marks on opposite corners of a zone, the
-  way floor tape marks where a cart belongs. Yellow marks the thing that needs a human (a
-  waiting review node, a booth with open reviews, the "Need review" figure). Foreground
-  coloured marks show the selected node.
-- **Lanes**: graph edges are floor lanes. Unwalked lanes are faint paint, walked lanes
-  are solid green, and the lane in use right now marches its dashes and carries blue
-  particles. Conditional lanes not yet taken are dotted.
-
-## Colour
-
-| Token | Value | Job |
+| Colour | Tokens | Its one job |
 |---|---|---|
-| `--background` | `oklch(0.205 0.008 245)` | Epoxy floor (page ground) |
-| `--card` | `oklch(0.235 0.009 245)` | Zones, panels |
-| `--sidebar` | `oklch(0.175 0.01 250)` | Second neutral layer: nav, scrubber |
-| `--foreground` | `oklch(0.95 0.006 95)` | Line-paint white text |
-| `--muted-foreground` | `oklch(0.74 0.012 245)` | Secondary text (7.8:1 on the ground) |
-| `--primary`, `--st-wait` | `oklch(0.84 0.16 88)` | Safety yellow: needs a human; the primary action |
-| `--st-run` | `oklch(0.72 0.13 240)` | Running, live, particles |
-| `--st-ok` | `oklch(0.75 0.15 150)` | Done, approved, walked lanes |
-| `--st-fail`, `--destructive` | `oklch(0.68 0.19 27)` | Failed, rejected, high severity |
-| `--st-idle` | `oklch(0.52 0.012 245)` | Not reached, unknown |
-| `--lane` | foreground at 22% | Unwalked lanes, line dividers |
+| Signature paint, magenta to violet | `--paint` (text), `--paint-face`, `--paint-flop`, `--paint-glow` | PaintOps itself: the car, page titles, page transition, menu, "next stop", the "after" value in a chart |
+| Cyan | `--st-run` | Agents at work: X-ray, running steps, live data |
+| Yellow | `--st-wait`, `--primary` | A person is needed, and the main action button |
+| Green / red | `--st-ok`, `--st-fail` | Approved or healthy / failed or rejected, always with an icon and a word |
+| Warm near-black, soft white | `--background`, `--card`, `--foreground` | Ground, panels, text |
 
-Rules:
-
-- State is never colour alone: every status badge has an icon and a word
-  (`web/src/components/status.tsx`).
-- Yellow is reserved for "a human is needed" and the primary button. Nothing decorative
-  is yellow.
-- Selection, the caret, focus rings and scrollbars use the palette (`index.css`).
+- State is never colour alone (`web/src/components/status.tsx`).
+- No gradient text. Titles use `--paint` flat. The paint gradient is for areas: transition, menu, next stop.
+- Vivid colour goes into light, paint, headings, charts and state. Long text and tables sit on `.panel`.
+- Text contrast is at least 4.5:1, also over the 3D scene: `.work-scrim` and `.story-scrim-*` do that.
 
 ## Type
 
-- Geist Variable (shipped with the shadcn template) for everything; one family.
-- System monospace (`--font-mono`) only for identifiers: booth ids, node ids, event and
-  ticket ids, JSON payloads.
-- Numbers in tables, stats, and the scrubber use tabular figures (`.tabular`).
-- Fixed rem scale: page title `text-xl`, section titles `text-sm font-semibold`, body
-  `text-sm`, metadata `text-xs`.
+- **Display:** Anybody Variable, stretched to 125 %, weight 750 (`.display`). Page titles, story headings,
+  the wordmark and the "next stop" name. Nothing else.
+- **Text:** Geist Variable.
+- **Mono:** system monospace, only for identifiers and code (booths, tickets, nodes, JSON).
+- Numbers in tables, stats and charts use `.tabular`.
 
-## Shape and space
+## Shape
 
-- One radius scale: `--radius: 0.3rem` (shadcn's `rounded-sm` is used for zones,
-  badges, tables). Square-ish, industrial.
-- Groups use a 1 px border, not shadows; only graph zones carry a small offset shadow so
-  they sit above the canvas.
-- Page padding `px-5 lg:px-8`, sections separated by `gap-8`.
+- `--radius: 0.75rem`. Buttons and tabs are full pills; panels use `rounded-lg`, small marks `rounded-sm`.
+- `.panel`: solid card, 1 px border, a lit upper edge, a soft shadow below. Panels are not nested.
+- `.flagged`: a ring round the one thing that needs a person (yellow), or that is selected (white, via
+  `--flag-color`).
 
-## Motion
+## Every page has the same parts
 
-- State changes only: a running node pulses (`.run-pulse`), the active lane marches
-  (`.lane-active`) and carries particles, new feed rows slide in (200 ms ease-out), stat
-  numbers tick when they change (Magic UI `NumberTicker`; its start value stays fixed,
-  because it writes the number into the DOM itself).
-- `prefers-reduced-motion: reduce` turns off the pulse, the lane march, and the particles.
+1. A lit header scene: the page's place in the 3D world (`PLACES` in `web/src/world/stations.ts`).
+2. The title in the display face and the signature colour (`PageHeader`).
+3. Panels on the dimmed scene.
+4. The same ending: one "Next stop" link (`NextStop`, order in `web/src/lib/nav.ts`).
+
+## Motion: three movements
+
+| Movement | Meaning | Where |
+|---|---|---|
+| Sweep | light passes over a surface | the light bar that follows the pointer, menus, rows (`--curve-sweep`) |
+| Spray | colour fills in | headings painted on word by word, the page transition, chart bars (`--curve-paint`) |
+| X-ray | solid becomes lines | whenever agents investigate; it turns solid again when a person approves |
+
+GSAP and Lenis drive Home's scroll, Motion the app's panels and lists. No property is animated by two
+libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals and no transition.
+
+## The 3D world
+
+- `stations.ts` holds the whole story as numbers: the same scroll position always gives the same picture.
+- Tiers (`tier.ts`): high, medium, low, still. Chosen from the device, only ever lowered. `?tier=low` forces one.
+- Behind app pages it draws until the camera has arrived, then stops.
+- The car changes along the line as in a real shop: bare metal, primer, matt colour, wet clearcoat.
 
 ## Components
 
-shadcn/ui (`base-nova` style, Base UI primitives) in `web/src/components/ui/`, used with
-their own variants. Icons: `lucide-react`, the icon library shadcn installs, one family.
+shadcn/ui (`base-nova`, Base UI primitives) in `web/src/components/ui/`, restyled through tokens and their
+own variants. Icons: `lucide-react` only.
