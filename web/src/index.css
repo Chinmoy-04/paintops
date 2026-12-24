@@ -263,6 +263,10 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
     --chart-5: var(--st-fail);
 }
 
+/* The browser's own surfaces (scrollbar track, overscroll) follow the page's tone. */
+body:has(> #root > [data-tone="light"]) { background: var(--day-hall); }
+html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
+
 /* One fixed haze behind the story's text, in the hall's own colour, so it reads as air and never as a box. Its light
    (--day) and its side (--haze-*) follow the scroll. */
 .story-haze { position: fixed; inset: 0; z-index: -1; pointer-events: none; --hall: color-mix(in oklab, var(--day-hall) calc(var(--day, 1) * 100%), var(--night-hall)); }
