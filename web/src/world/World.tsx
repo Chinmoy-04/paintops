@@ -4,7 +4,9 @@ import { luminance, mix, pass, screenSize, smoothstep, vec2, vec3, vec4 } from "
 import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
 import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
+import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
 import { ao } from "three/addons/tsl/display/GTAONode.js"
+import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models } from "./build"
 import { colors, u, v3 } from "./paint"
 import { damp, type State } from "./stations"
@@ -19,6 +21,8 @@ declare global {
     __world?: { tier: string; backend: string; ms: number; calls: number; triangles: number; frames: number; geometries: number; textures: number; moving: boolean }
   }
 }
+
+const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
 
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
 export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
@@ -83,55 +87,83 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       const open = smooth(1.5, 0).add(smooth(0, 1.5), smooth(1.2, 1.2), smooth(1.2, -1.2)).mul(0.25)
       image = vec4(color.rgb.mul(mix(open, 1, smoothstep(0.3, 1, luminance(color.rgb)))), color.a)
     }
-    p.outputNode = set.bloom ? image.add(bloom(color, 0.26, 0.6, 1)) : image
-    return p
-  }, [gl, scene, camera, set])
+    if (set.shafts) image = boothAir(image, scenePass.getTextureNode("depth") as unknown as Node<"float">, camera, plant.haze, set.shafts)
+    if (set.focus) image = dof(image, scenePass.getViewZNode(), u.sharpAt, u.sharpRange, u.blur) as unknown as Node<"vec4">
+    if (set.bloom) image = image.add(bloom(color, 0.26, 0.6, 1)) as unknown as Node<"vec4">
+    p.outputNode = grade(image)
+    return { render: () => p.render(), prepare: () => scenePass.compileAsync(gl), dispose: () => p.dispose() }
+  }, [gl, scene, camera, set, plant])
 
+  // Setting up takes a moment and must not overlap with another set-up on the same renderer (a tier change while the
+  // shaders compile, React's double mount in development), so they wait for each other.
   useEffect(() => {
-    world.live = true
-    const scene = get().scene as unknown as Scene
-    const c = colors()
-    hall.current = c
-    scene.background = new Color().copy(c.ground)
-    scene.fog = new FogExp2(c.ground, 0.012)
-    scene.add(plant.root)
-    // a small light-box room, blurred: soft tinted reflections for metal and paint
-    const room = new Scene()
-    room.add(new AmbientLight("#fff", 1))
-    const lamp = (color: Node<"vec3">, k: number, s: [number, number, number], p: [number, number, number]) => {
-      const m = new MeshBasicNodeMaterial()
-      m.colorNode = color.mul(k)
-      const b = new Mesh(new BoxGeometry(...s), m)
-      b.position.set(...p)
-      room.add(b)
-    }
-    const shell = new MeshBasicNodeMaterial({ side: BackSide })
-    shell.colorNode = v3(c.ground).mul(1.6).add(0.1)
-    room.add(new Mesh(new BoxGeometry(24, 8, 12), shell))
-    lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, 1.4])
-    lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, -1.4])
-    lamp(mix(vec3(1, 1, 1), v3(c.face), 0.35), 2.2, [6, 1.2, 0.1], [-4, 1, -5.5])
-    lamp(mix(vec3(1, 1, 1), v3(c.glow), 0.35), 2.2, [6, 1.2, 0.1], [4, 1, 5.5])
-    const pmrem = new PMREMGenerator(gl)
-    const env = pmrem.fromScene(room, 0.03)
-    scene.environment = env.texture
-    scene.environmentIntensity = 0.5
-    room.traverse((o) => {
-      if (o instanceof Mesh) {
-        o.geometry.dispose()
-        ;(o.material as MeshBasicNodeMaterial).dispose()
+    let alive = true
+    let clear: (() => void) | null = null
+    const setUp = async () => {
+      if (!alive) return
+      world.live = true
+      const scene = get().scene as unknown as Scene
+      const c = colors()
+      hall.current = c
+      scene.background = new Color().copy(c.ground)
+      scene.fog = new FogExp2(c.ground, 0.012)
+      scene.add(plant.root)
+      // a small light-box room, blurred: soft tinted reflections for metal and paint
+      const room = new Scene()
+      room.add(new AmbientLight("#fff", 1))
+      const lamp = (color: Node<"vec3">, k: number, s: [number, number, number], p: [number, number, number]) => {
+        const m = new MeshBasicNodeMaterial()
+        m.colorNode = color.mul(k)
+        const b = new Mesh(new BoxGeometry(...s), m)
+        b.position.set(...p)
+        room.add(b)
       }
-    })
-    return () => {
-      world.live = false
-      scene.remove(plant.root)
-      scene.environment = null
-      env.dispose()
-      pmrem.dispose()
-      plant.dispose()
-      pipeline.dispose()
+      const shell = new MeshBasicNodeMaterial({ side: BackSide })
+      shell.colorNode = v3(c.ground).mul(1.6).add(0.1)
+      room.add(new Mesh(new BoxGeometry(24, 8, 12), shell))
+      lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, 1.4])
+      lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, -1.4])
+      lamp(mix(vec3(1, 1, 1), v3(c.face), 0.35), 2.2, [6, 1.2, 0.1], [-4, 1, -5.5])
+      lamp(mix(vec3(1, 1, 1), v3(c.glow), 0.35), 2.2, [6, 1.2, 0.1], [4, 1, 5.5])
+      const pmrem = new PMREMGenerator(gl)
+      const env = pmrem.fromScene(room, 0.03)
+      scene.environment = env.texture
+      scene.environmentIntensity = 0.5
+      room.traverse((o) => {
+        if (o instanceof Mesh) {
+          o.geometry.dispose()
+          ;(o.material as MeshBasicNodeMaterial).dispose()
+        }
+      })
+      // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
+      // seconds, and again each time a new part of the plant comes into view.
+      plant.pose(goalState(), 0, 0, null)
+      const undo = plant.showAll()
+      clear = () => {
+        scene.remove(plant.root)
+        scene.environment = null
+        env.dispose()
+        pmrem.dispose()
+        plant.dispose()
+        pipeline.dispose()
+      }
+      try {
+        await pipeline.prepare()
+      } finally {
+        undo()
+      }
+      if (!alive) return
+      compiled.current = true
+      invalidate()
     }
-  }, [plant, pipeline, get, gl])
+    const wait = (job: () => unknown) => void setUps.set(gl, (setUps.get(gl) ?? Promise.resolve()).then(job).catch((e) => console.error(e)) as Promise<unknown>)
+    wait(setUp)
+    return () => {
+      alive = false
+      world.live = false
+      wait(() => clear?.())
+    }
+  }, [plant, pipeline, get, gl, invalidate])
 
   // Draw when a page changes the view, the pointer moves or the window is shown again.
   useEffect(() => {
@@ -145,12 +177,14 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     }
   }, [invalidate, size])
 
+  const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
   const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0 })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
+    if (!compiled.current) return
     const camera = frame.camera as unknown as PerspectiveCamera
     const dt = Math.min(rawDt, 1 / 30)
     const l = look.current
@@ -185,6 +219,9 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     camera.fov = s.fov
     camera.setViewOffset(size.width, size.height, -s.sx * size.width, -s.sy * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
+    u.sharpAt.value = far * s.focus
+    u.sharpRange.value = far * 0.75
+    u.blur.value = s.blur * 3
     const undo = l.frames === 0 ? plant.showAll() : null
     pipeline.render()
     undo?.()

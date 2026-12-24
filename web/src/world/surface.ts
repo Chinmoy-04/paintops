@@ -68,6 +68,26 @@ export function detailTexture(kind: "grain" | "brushed") {
   return dataTexture(data, SIZE)
 }
 
+/**
+ * The skin of wet paint, for 40 cm of body. Red, green: the slopes of orange peel, dimples about 7 mm apart. Blue:
+ * droplets, which decide where a coat arrives first. Alpha: slow unevenness.
+ */
+export function skinTexture() {
+  const a = tileNoise(58, 58, 11)
+  const b = tileNoise(97, 97, 23)
+  const fine = tileNoise(230, 230, 37)
+  const slow = tileNoise(6, 6, 51)
+  const h = (x: number, y: number) => a(x, y) * 0.7 + b(x, y) * 0.3
+  const e = 1 / SIZE
+  const data = new Uint8Array(SIZE * SIZE * 4)
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const [s, t] = [x / SIZE, y / SIZE]
+    const slope = (d: number) => Math.max(0, Math.min(255, 127.5 + d * 420))
+    data.set([slope(h(s, t) - h((s + e) % 1, t)), slope(h(s, t) - h(s, (t + e) % 1)), (fine(s, t) * 0.65 + b(s, t) * 0.35) * 255, slow(s, t) * 255], (y * SIZE + x) * 4)
+  }
+  return dataTexture(data, SIZE)
+}
+
 /** The bright web that a rippled water surface throws: distance to the nearest of a few points, tiling. */
 export function causticTexture() {
   const N = 256

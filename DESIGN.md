@@ -90,6 +90,9 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot
   covers and filter cloth (not through paint), rim light is the coloured wall behind the car.
 - ACES filmic tone mapping. Bloom only for lamps (above 1.0), so inspection lights stay crisp.
+- Defects are shapes in the paint (`peel`, `crater`, `dust`, `run`, `shade`), never pictures laid on top.
+- X-ray: solid breaks into points, points settle on lines. One number (`xray`) drives it, both ways.
+- Focus is soft only in the first two chapters; behind app pages everything is sharp.
 - The car changes along the line as in a real shop: bare metal, primer, matt colour, wet clearcoat.
 
 ## Components
