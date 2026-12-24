@@ -168,7 +168,8 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Booth: panelled walls with seams, glazed light boxes, filter ceiling with frames, floor grating over a water pit, exhaust, doors, windows, pipes, hoses, cable trays, signs. It looks new: no residue or wear (changed after U1 at the user's request)
 - Conveyor: chain, rollers, proper skids. Robots: an original unbranded six-axis paint robot with hoses, cover and rotary atomiser, modelled by script
 - Car: body with thickness, door gaps and inner structure for the booth; a finished version with glass, lights and wheels for the ending
-- Bevels, UVs and baked shading in Blender; three detail levels per model; credits updated
+- Bevels, UVs and baked shading in Blender; three detail levels per model; credits updated (as built: the shading is
+  baked into the points, so there are no UVs or textures; see `UI_PROGRESS.md`)
 - **Skills:** `teardown:teardown` (machine structure and motion), `build-threejs-scroll-worlds` (material and asset ledgers), `inkworks` (correct mechanisms), `ui-ux-pro-max` (its three.js rules)
 - **Done when:** close-ups of car, robot and wall hold up at full screen, and robot motion still matches `kin.js`
 

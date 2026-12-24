@@ -33,7 +33,8 @@ const go = (p) => `(() => { document.getElementById("nt")?.remove(); const t = [
 const views = CHAPTERS.map((_, i) => i + (i < LAST ? 0.12 : 0)).concat(2.45, 3.45, 4.55)
 const pages = ["control", "review", "tickets", "workflows", "observability", "retrieval", "graph", ...(process.env.EXTRA?.split(",") ?? [])]
 const story = views.map((p) => [{ eval: go(p), settle: 900 }, { eval: collect, settle: 150, out: join(dir, `ch${p}.png`) }])
-const jobs = [0, 1].map((k) => ({ url: `${BASE}#/`, w, h, steps: story.filter((_, i) => i % 2 === k).flat() }))
+// a fresh browser freezes for some seconds while it compiles the shaders, and the text's fade with it: wait that out
+const jobs = [0, 1].map((k) => ({ url: `${BASE}#/`, w, h, after: 9000, steps: story.filter((_, i) => i % 2 === k).flat() }))
 // one page load for all app pages: only the hash changes
 jobs.push({ url: `${BASE}#/control`, w, h, steps: pages.flatMap((p) => [
   { eval: `(() => { document.getElementById("nt")?.remove(); location.hash = "#/${p}" })()`, settle: 1100 },

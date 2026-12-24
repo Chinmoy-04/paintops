@@ -8,8 +8,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 
 | Phase | Name | Status | PR |
 |---|---|---|---|
-| U1 | The new look, everywhere | done, waiting for merge | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
-| U2 | The realistic booth | not started | |
+| U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
+| U2 | The realistic booth | done, waiting for merge | |
 | U3 | Paint, light and air | not started | |
 | U4 | The home journey | not started | |
 | U5 | Demo and live investigation | not started | |
@@ -57,6 +57,58 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   alternatives stay behind `?look=` for now (`gulf`, `cobalt`, `graphite`, `sand`, `copper`, `racing`, `titanium`, `red`).
 - The world draws one hidden frame with everything visible before it appears (`showAll` in `build.ts`). Without it the
   first scroll froze for up to 0.9 s, because each new area compiled its shaders on sight. New parts need nothing extra.
+
+- 2026-12-24, U2: the user chose **"Generic Sport Coupé Car"** (Márcio Meireles / MMC Works, CC BY 4.0) from a
+  shortlist of three, and approved the booth and robot from Blender stills before the build.
+- 2026-12-24, U2: the car keeps its **true proportions** (4.6 m long, 2.0 m wide). The old shell was stretched to
+  kin.js's 1.8 x 1.42 m. The film and speed readouts of the booth close-up still use kin.js's numbers and did not change.
+- 2026-12-24, U2: **baked shading is stored in the models' points, not in textures**, so the new models have no UVs and
+  no KTX2 files. One material then draws a whole layer of the booth, and nothing extra is downloaded. The plan names UVs
+  and KTX2; the paint works from position, so U3 needs them only if it wants painted defect maps.
+- 2026-12-24, U2: the old shell, robot and spray gun stay for `sims/booth.html` until U8.
+
+## U2: what was built
+
+- **`web/scripts/models/blender/`:** `kit.py` (modelling helpers), `booth.py`, `robot.py`, `car.py`, `export.py` (bakes
+  and writes), `stills.py` (pictures from Blender). `node scripts/models/world.mjs` builds everything at three detail
+  levels in about 20 s; `ONLY=car` builds one model.
+- **Booth:** seamed panels, glazed light boxes with tubes, filter cushions in a frame, door, window, supply pipes with
+  valve blocks, cable tray, overhead gun on its beam, signs, a real grating over real water.
+- **Conveyor:** rails on bolted stands, flanged rollers, a drive chain that moves with the line, proper skids.
+- **Robot:** our own six-axis design with a cranked hollow wrist and a rotary atomiser. It moves by the same
+  `armPose()`; the test now checks the new model: 18.4 cm clear of its pillar at the closest.
+- **Car:** a bare body with thickness, panel gaps and a body frame in the booth; glass, lamps, wheels and cabin join it
+  from the inspection tunnel on (`FINISHED` in `build.ts`). The rework bay uses its real hood.
+- **Detail:** each tier loads its own level. The low level is always loaded too: it is the far copy, casts the shadows
+  and gives the X-ray its lines.
+- Ambient occlusion on the high tier is now contact only; at its old strength it left blotches on the white walls.
+- Pictures: [`ui/u2-booth.webp`](ui/u2-booth.webp), [`ui/u2-story.webp`](ui/u2-story.webp).
+
+## U2: measurements
+
+Frame rate cap off, dev build, RTX 5060 laptop, seven moments of the story:
+
+| | High (1440x900) | Medium (1440x900) | Low (390x844) |
+|---|---|---|---|
+| Frame time, median | 3.4 to 6.5 ms | 2.2 to 5.3 ms | 0.4 to 1.1 ms |
+| Frame time, 95th percentile, worst | 7.4 ms | 6.2 ms | 2.6 ms |
+| Draw calls, most | 213 | 212 | 88 |
+| Triangles, most | 1,280,000 | 1,010,000 | 225,000 |
+| Models, compressed | 3.7 MB | 2.7 MB | 0.9 MB |
+
+The triangles were counted before the car's lighter levels were last changed; after it, high is the figure above and the
+opening shot has 662,000 on medium and 142,000 on low.
+
+- **First load, production build, fresh browser, high tier:** first picture after 2.5 to 3 s, then the page freezes for about
+  5 s while the shaders compile; steady after 9 to 11 s. **U1 does the same** (measured side by side: 9.3 and 10.2 s,
+  U2 10.6 and 10.8 s). The 3.6 s in U1's notes was only the first picture. The still covers the start, not the freeze.
+- First load, compressed: 4.7 MB on high, 1.9 MB on low (limits: 6 and 3 MB).
+- Memory: 113 geometries and 35 textures after each of three tours of all pages; no growth.
+- Text contrast: 0 misses at 1440x900 (731 lines), 768x1024 (650) and 390x844 (398). The haze on narrow screens starts a
+  little higher than in U1, and `contrast.mjs` now waits until the shaders are compiled.
+- Checked in the browser: scenario, live graph, revise, approve, next stop; reduced motion; WebGL off; API
+  stopped; tablet. Two of the other colours (`red`, `graphite`) were looked at, not all eight.
+- `npm run lint`, `npm run build`, 11 web tests, 210 Python tests (2 skipped).
 
 ## U1: what was built
 
@@ -124,25 +176,28 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 ## Known gaps
 
 - **Not tried on a real phone or a weak laptop.** The low tier ran on this laptop's GPU at phone size.
+- **The page freezes for about 5 s in a fresh browser** while the shaders compile (high tier, also in U1). U3 rewrites these
+  materials: compile them in small steps (`compileAsync`) behind the still, and measure with a fresh profile.
 - `THREE.Clock` deprecation warning in the console: it comes from Fiber 9.8.2, not from our code.
-- The draw calls on high and medium pass the skill's guide value of 160 in chapters 2 and 8. U2 merges meshes.
+- Draw calls pass the guide value of 160 in the third and the last chapter, and high passes 1.2 million triangles in the last.
+  Frame times are far below the limit.
+- The other eight booths are still simple shells; U6 gives them detail.
+- The clearcoat shows ragged white patches where it reflects the light boxes in the orange-peel close-up (as in U1): U3.
+- A car turns from bare to finished as it passes x = 10.3 m; it is outside the picture or far away when that happens.
 - Offline, the Demo explains that the API is not running; the recorded run is U5.
-- The car has no glass, wheels or thickness, and the hood in chapter 6 is a simple curved sheet: U2.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U2)
+## Next phase: start here (U3)
 
-- **You first:** install Blender 5.2 LTS and the KTX tool, then choose a car from the shortlist.
-- `build.ts` is one function that builds everything from code. New models replace its parts: the booth layers
-  (`walls`, `ceiling`, `lights`, `pipes`, `machines`) must stay separate groups, because chapter 7 moves them.
-- **The booth must look new** (user, U1 review): leave out the "paint residue and wear" that the U2 plan lists.
+- Change shapes in `web/scripts/models/blender/`, then run `node scripts/models/world.mjs`, then `npm run stills`.
+- `web/models-src/` is git-ignored. `car.py` needs `generic_sport_coupe_car/` in it (glTF download from Sketchfab).
+- Materials are chosen by name in `build.ts`: `Solid` (colour and metalness in the points), `Paint`, `Glass`, `Lamp`,
+  `LampBox`, `Strip`, `FilterCloth`, `Water`, `Tail`.
+- `carPaint()` reads the baked shading from the red of the point colour. A mesh without colours comes out black.
+- `stripLight()` in `paint.ts` holds the lamps' and light boxes' places as numbers; they must match `booth.py`.
+- **The booth must look new** (user, U1 review).
 - New models must work in all nine colours: take every colour from the tokens, and check a few with `?look=`.
-- The robot works elbow-up; `tests/robot.test.ts` must still pass with the new model.
-- `carPaint()` works from world position (where the car is on the line), so a new body needs no UVs for paint.
-- Line views for the X-ray come from `EdgesGeometry`; very dense meshes need a simpler copy for that.
 - Lights must stay in the scene and be dimmed to 0. Adding or hiding one recompiles every material (seconds).
 - `node --test` checks that the camera never passes through the back wall; move the walls, update the test.
-- After any visible change to the world: `npm run dev`, then `npm run stills`.
 - **Dev servers:** `api-ui` (own database `data/ui_dev.db`) and `web` in `.claude/launch.json`. The old
   `api` entry fails: `data/demo.db` misses a column that a later phase added. It was left as it is.
-- `fix/ci-push-retry` (PR 32) was still open on 2026-12-24; U1 does not depend on it.

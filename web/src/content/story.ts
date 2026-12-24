@@ -137,7 +137,5 @@ export const SCENARIOS = [
 ]
 
 export const MODEL_CREDITS = [
-  { title: "Ace '11 - Low Poly model", author: "Daniel Zhabotinsky", url: "https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd" },
-  { title: "Robotic Manipulator (low poly)", author: "Andrey 3D", url: "https://sketchfab.com/3d-models/robotic-manipulator-low-poly-9f4333dd91d845639d4ce25313eb32aa" },
-  { title: "Spray Gun", author: "GraceLL", url: "https://sketchfab.com/3d-models/spray-gun-4dd137b72d394f33a1d620b89269b9d4" },
+  { title: "Generic Sport Coupé Car", author: "Márcio Meireles (MMC Works)", url: "https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882" },
 ]

@@ -192,7 +192,7 @@ function Story({ route }: { route: Route }) {
       <footer className="relative flex flex-col gap-2 border-t border-lane bg-background px-5 py-8 text-sm text-muted-foreground md:px-10">
         <p className="text-foreground">Everything here is synthetic: the plant, the defects, the procedures and the tickets.</p>
         <p>
-          3D models, modified, under{" "}
+          Car model, modified, under{" "}
           <a className="underline underline-offset-4" href="https://creativecommons.org/licenses/by/4.0/">
             CC BY 4.0
           </a>
