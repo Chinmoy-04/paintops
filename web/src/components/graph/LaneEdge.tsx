@@ -23,7 +23,7 @@ export function LaneEdge(props: EdgeProps<LaneEdgeType>) {
   })
   const active = Boolean(data?.active)
   const walked = Boolean(data?.walked)
-  const stroke = active ? "var(--st-run)" : walked ? "oklch(0.75 0.15 150 / 70%)" : "var(--lane)"
+  const stroke = active ? "var(--st-run)" : walked ? "oklch(from var(--st-ok) l c h / 70%)" : "var(--lane)"
   return (
     <>
       <BaseEdge

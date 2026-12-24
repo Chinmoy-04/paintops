@@ -137,7 +137,7 @@ export default function PlantFloor3D({ booths, investigations, activeRuns, feed,
   const sel = booths.find((b) => b.booth_id === selected) ?? null
 
   return (
-    <div className={cn("relative overflow-hidden rounded-sm border border-border", className)}>
+    <div className={cn("relative panel overflow-hidden", className)}>
       <Canvas
         frameloop="demand"
         dpr={[1, 2]}

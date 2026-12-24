@@ -70,7 +70,7 @@ export function NodePanel({ run, selected, steps, upto }: { run: RunView; select
 function StepItem({ step, open = false }: { step: Step; open?: boolean }) {
   const p = step.payload
   return (
-    <details open={open} className="group rounded-sm border border-border bg-card">
+    <details open={open} className="group panel">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs">
         <span className={cn("size-2 shrink-0 rounded-[1px]", KIND_COLOR[step.kind])} aria-hidden />
         <span className="tabular text-muted-foreground">#{step.seq}</span>

@@ -33,7 +33,7 @@ const score = (v: number | null) => (v == null ? "-" : Math.abs(v) >= 1 ? v.toFi
 /** One stage of the pipeline as a ranked list; documents that end up cited are marked. */
 function Stage({ title, note, rows, cited, empty }: { title: string; note: string; rows?: RagRow[]; cited: Set<string>; empty?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-sm border border-border bg-card p-3">
+    <div className="flex min-w-0 flex-col gap-2 panel p-3">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-sm font-medium">{title}</h3>
         <span className="text-xs text-muted-foreground">{note}</span>
@@ -72,7 +72,7 @@ function Results({ d }: { d: RagSearch }) {
         const flag = flags.get(r.doc_id)
         const extra = r.quote && r.text !== r.quote ? r.text.replace(r.quote, "").trim() : ""
         return (
-          <li key={r.doc_id} className="flex flex-col gap-2 rounded-sm border border-border bg-card p-4">
+          <li key={r.doc_id} className="flex flex-col gap-2 panel p-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <span className="tabular text-muted-foreground">{i + 1}</span>
               <span className="font-mono">{r.doc_id}</span>
@@ -140,7 +140,7 @@ export function Retrieval({ investigation }: { investigation?: string }) {
         }
       />
       <div className="flex flex-col gap-8 px-5 py-6 lg:px-8">
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form onSubmit={submit} className="panel flex flex-col gap-3 p-4">
           {investigation && d?.investigation && (
             <p className="text-sm text-muted-foreground">
               Replaying investigation{" "}
@@ -210,7 +210,7 @@ export function Retrieval({ investigation }: { investigation?: string }) {
         {q.isError ? (
           <ErrorNote error={q.error} />
         ) : !params ? (
-          <Empty className="border border-dashed border-border">
+          <Empty className="panel py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileTextIcon />
@@ -227,7 +227,7 @@ export function Retrieval({ investigation }: { investigation?: string }) {
         ) : (
           <>
             <Section title="Searched query" aside={`${d.candidates_after_filters} chunks after filters`}>
-              <p className="rounded-sm border border-border bg-card px-3 py-2 font-mono text-sm">{d.searched_query || "(empty)"}</p>
+              <p className="panel px-3 py-2 font-mono text-sm">{d.searched_query || "(empty)"}</p>
               <p className="text-xs text-muted-foreground">
                 Filters: defect {d.filters.defect ? words(d.filters.defect) : "none"}, booth type {d.filters.booth_type ?? "none"}.
               </p>

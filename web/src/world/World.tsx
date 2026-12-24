@@ -1,0 +1,177 @@
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { pass, vec3 } from "three/tsl"
+import { AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer } from "three/webgpu"
+import { bloom } from "three/addons/tsl/display/BloomNode.js"
+import { buildWorld, loadModels, type Models } from "./build"
+import { colors, u, v3 } from "./paint"
+import { damp, type State } from "./stations"
+import { goalState, onWorld, world } from "./store"
+import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
+
+type DrawTier = Exclude<Tier, "still">
+
+/** Frame statistics for the checks in docs/UI_PROGRESS.md: read `window.__world` in the console. */
+declare global {
+  interface Window {
+    __world?: { tier: string; backend: string; ms: number; calls: number; triangles: number; frames: number; geometries: number; textures: number; moving: boolean }
+  }
+}
+
+/** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
+export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
+  const [tier, setTier] = useState(first)
+  const [models, setModels] = useState<Models | null>(null)
+  useEffect(() => {
+    let alive = true
+    loadModels().then((m) => alive && setModels(m), onFail)
+    return () => {
+      alive = false
+    }
+  }, [onFail])
+  const set = SETTINGS[tier]
+  if (!models) return null
+  return (
+    <Canvas
+      frameloop="demand"
+      shadows="percentage"
+      dpr={[1, set.dpr]}
+      camera={{ fov: 30, near: 0.1, far: 160 }}
+      style={{ pointerEvents: "none" }}
+      gl={async (props) => {
+        const renderer = new WebGPURenderer({ canvas: props.canvas as HTMLCanvasElement, antialias: true, powerPreference: "high-performance" })
+        await renderer.init()
+        renderer.toneMapping = NeutralToneMapping
+        return renderer
+      }}
+      aria-hidden
+    >
+      <Plant key={tier} tier={tier} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
+    </Canvas>
+  )
+}
+
+function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Models; onReady: () => void; onSlow: () => void }) {
+  const gl = useThree((s) => s.gl) as unknown as WebGPURenderer
+  const scene = useThree((s) => s.scene) as unknown as Scene
+  const camera = useThree((s) => s.camera) as unknown as PerspectiveCamera
+  const size = useThree((s) => s.size)
+  const get = useThree((s) => s.get)
+  const invalidate = useThree((s) => s.invalidate)
+  const set = SETTINGS[tier]
+
+  const plant = useMemo(() => buildWorld(models, set), [models, set])
+  const pipeline = useMemo(() => {
+    const p = new RenderPipeline(gl)
+    const color = pass(scene, camera).getTextureNode("output")
+    p.outputNode = set.bloom ? color.add(bloom(color, 0.3, 0.45, 1)) : color
+    return p
+  }, [gl, scene, camera, set])
+
+  useEffect(() => {
+    const scene = get().scene as unknown as Scene
+    const c = colors()
+    scene.background = new Color().copy(c.ground)
+    scene.fog = new FogExp2(c.ground, 0.012)
+    scene.add(plant.root)
+    // a small light-box room, blurred: soft tinted reflections for metal and paint
+    const room = new Scene()
+    room.add(new AmbientLight("#fff", 1))
+    const lamp = (color: ReturnType<typeof v3> | ReturnType<typeof vec3>, k: number, s: [number, number, number], p: [number, number, number]) => {
+      const m = new MeshBasicNodeMaterial()
+      m.colorNode = color.mul(k)
+      const b = new Mesh(new BoxGeometry(...s), m)
+      b.position.set(...p)
+      room.add(b)
+    }
+    const shell = new MeshBasicNodeMaterial({ side: BackSide })
+    shell.colorNode = v3(c.ground).mul(1.6)
+    room.add(new Mesh(new BoxGeometry(24, 8, 12), shell))
+    lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, 1.4])
+    lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, -1.4])
+    lamp(v3(c.face), 4, [6, 1.2, 0.1], [-4, 1, -5.5])
+    lamp(v3(c.glow), 4, [6, 1.2, 0.1], [4, 1, 5.5])
+    const pmrem = new PMREMGenerator(gl)
+    const env = pmrem.fromScene(room, 0.03)
+    scene.environment = env.texture
+    scene.environmentIntensity = 0.5
+    room.traverse((o) => {
+      if (o instanceof Mesh) {
+        o.geometry.dispose()
+        ;(o.material as MeshBasicNodeMaterial).dispose()
+      }
+    })
+    return () => {
+      scene.remove(plant.root)
+      scene.environment = null
+      env.dispose()
+      pmrem.dispose()
+      plant.dispose()
+      pipeline.dispose()
+    }
+  }, [plant, pipeline, get, gl])
+
+  // Draw when a page changes the view, the pointer moves or the window is shown again.
+  useEffect(() => {
+    const off = onWorld(() => invalidate())
+    const wake = () => document.visibilityState === "visible" && invalidate()
+    document.addEventListener("visibilitychange", wake)
+    invalidate()
+    return () => {
+      off()
+      document.removeEventListener("visibilitychange", wake)
+    }
+  }, [invalidate, size])
+
+  const cur = useRef<State | null>(null)
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0 })
+  const gov = useMemo(() => governor(), [])
+
+  useFrame((frame, rawDt) => {
+    const camera = frame.camera as unknown as PerspectiveCamera
+    const dt = Math.min(rawDt, 1 / 30)
+    const l = look.current
+    const goal = goalState()
+    // first frame: start where the page already is, not at the top of the story
+    if (!cur.current) cur.current = { ...goal }
+    const story = world.view.kind === "story"
+    const moving = damp(cur.current, goal, story ? 6 : 3.4, dt)
+    const s = cur.current
+    l.time += dt
+    l.x += (world.pointer.x - l.x) * (1 - Math.exp(-3 * dt))
+    l.y += (world.pointer.y - l.y) * (1 - Math.exp(-3 * dt))
+    // the light sweep follows the pointer along the booth; without a pointer it drifts by itself
+    const wander = Math.sin(l.time * 0.35) * 3.4
+    l.sweep += (1 + l.x * 5 + wander * (Math.abs(l.x) < 0.02 ? 1 : 0.25) - l.sweep) * (1 - Math.exp(-2.2 * dt))
+    u.sweep.value = l.sweep
+
+    plant.pose(s, dt, l.time, world.highlight)
+    camera.position.set(s.px + l.x * 0.22, s.py + l.y * 0.1, s.pz)
+    camera.lookAt(s.tx + l.x * 0.05, s.ty, s.tz)
+    camera.fov = s.fov
+    camera.setViewOffset(size.width, size.height, -s.sx * size.width, -s.sy * size.height, size.width, size.height)
+    camera.updateProjectionMatrix()
+    pipeline.render()
+
+    if (++l.frames === 3) onReady()
+    const now = performance.now()
+    const ms = now - l.last
+    l.last = now
+    if (story && l.frames > 60 && gov.push(ms) === "lower" && lowerTier(tier)) return onSlow()
+    const info = gl.info
+    window.__world = {
+      tier,
+      backend: (gl.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? "webgpu" : "webgl2",
+      ms: Math.min(ms, 1000) * 0.1 + (window.__world?.ms ?? ms) * 0.9,
+      calls: info.render.drawCalls,
+      triangles: info.render.triangles,
+      frames: l.frames,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      moving,
+    }
+    // Home is alive; behind a work page the world stops once the camera has arrived.
+    if (document.visibilityState === "visible" && (story || moving || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
+  }, 1)
+  return null
+}

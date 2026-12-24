@@ -70,7 +70,7 @@ export function ImagePanel({ detail, onLabelled }: { detail: InvestigationDetail
       )}
 
       {waiting && (
-        <div className="tape flex flex-col gap-2 rounded-sm border border-st-wait/60 bg-card p-3">
+        <div className="flagged flex flex-col gap-2 panel border-st-wait/60 p-3">
           <p className="text-sm">
             The model was not sure enough to use its answer (or the vision service did not answer). Choose the label; the investigation then continues.
           </p>

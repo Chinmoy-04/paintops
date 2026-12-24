@@ -58,7 +58,7 @@ export function DecisionPanel({ detail, onDecided }: { detail: InvestigationDeta
 
   return (
     <div className="flex flex-col gap-5">
-      <article className={waiting ? "tape flex flex-col gap-2 rounded-sm border border-st-wait/60 bg-card p-3" : "flex flex-col gap-2 rounded-sm border border-border bg-card p-3"}>
+      <article className={waiting ? "flagged flex flex-col gap-2 panel border-st-wait/60 p-3" : "flex flex-col gap-2 panel p-3"}>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="capitalize">{draft.priority} priority</span>
           <span>{draft.ticket_type.replaceAll("_", " ")}</span>
@@ -77,7 +77,7 @@ export function DecisionPanel({ detail, onDecided }: { detail: InvestigationDeta
                 id="draft-priority"
                 value={edit.priority ?? draft.priority}
                 onChange={(e) => setEdit({ ...edit, priority: e.target.value })}
-                className="h-9 rounded-sm border border-input bg-transparent px-2 text-sm"
+                className="h-9 rounded-md border border-input bg-input/20 px-2 text-sm"
               >
                 {["low", "medium", "high", "critical"].map((p) => (
                   <option key={p} value={p}>

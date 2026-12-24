@@ -48,7 +48,7 @@ function Memory({ a }: { a: AgentState }) {
       ) : (
         <ul className="flex flex-col gap-2">
           {cases.map((c) => (
-            <li key={c.investigation_id} className="flex flex-col gap-1 rounded-sm border border-border bg-card p-3 text-sm">
+            <li key={c.investigation_id} className="flex flex-col gap-1 panel p-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <a href={`#/investigations/${c.investigation_id}`} className="font-mono text-xs underline underline-offset-4">
                   {c.investigation_id.slice(0, 8)}

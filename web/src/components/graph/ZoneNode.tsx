@@ -19,7 +19,7 @@ const BORDER: Record<NodeState, string> = {
   skipped: "border-dashed border-border text-muted-foreground/60",
   running: "border-st-run text-foreground run-pulse",
   done: "border-st-ok/45 text-foreground",
-  waiting: "border-st-wait text-foreground tape",
+  waiting: "border-st-wait text-foreground flagged",
   failed: "border-st-fail text-foreground",
 }
 
@@ -42,7 +42,7 @@ function stateLine(d: ZoneData): string {
 
 const hidden = "!size-1.5 !min-h-0 !min-w-0 !border-0 !bg-transparent"
 
-/** A graph node drawn as a floor zone: taped corners mark the one that needs a human. */
+/** A graph node drawn as a station: a yellow ring marks the one that needs a person. */
 export function ZoneNode({ data }: NodeProps<ZoneNodeType>) {
   if (isTerminal(data.id)) {
     return (
@@ -65,9 +65,9 @@ export function ZoneNode({ data }: NodeProps<ZoneNodeType>) {
       animate={{ scale: data.state === "running" ? 1.03 : 1 }}
       transition={{ type: "spring", stiffness: 300, damping: 24 }}
       className={cn(
-        "w-[172px] rounded-sm border bg-card px-3 py-2 shadow-[0_2px_8px_oklch(0_0_0/0.25)] transition-colors duration-200",
+        "w-[172px] rounded-md border bg-popover px-3 py-2 transition-colors duration-200",
         BORDER[data.state],
-        data.selected && "tape outline outline-1 outline-offset-2 outline-foreground/40 [--tape-color:var(--foreground)]",
+        data.selected && "flagged [--flag-color:var(--foreground)]",
       )}
     >
       <Handle type="target" position={Position.Top} className={hidden} />

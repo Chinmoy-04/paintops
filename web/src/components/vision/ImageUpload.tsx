@@ -51,7 +51,7 @@ export function ImageUpload() {
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-sm border border-border bg-card p-4"
+      className="flex flex-col gap-3 panel p-4"
       onSubmit={(e) => {
         e.preventDefault()
         send.mutate()
@@ -88,7 +88,7 @@ export function ImageUpload() {
               id="upload-booth"
               value={booth}
               onChange={(e) => setBooth(e.target.value)}
-              className="h-8 rounded-sm border border-input bg-transparent px-2 text-sm text-foreground"
+              className="h-8 rounded-md border border-input bg-input/20 px-2 text-sm text-foreground"
             >
               {(booths.data ?? []).map((b) => (
                 <option key={b.booth_id} value={b.booth_id}>

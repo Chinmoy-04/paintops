@@ -22,7 +22,7 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
       )}
       <ul className="flex flex-col gap-3">
         {detail.findings.map((f) => (
-          <li key={f.specialist} className={cn("flex flex-col gap-2 rounded-sm border bg-card p-3", f.status === "failed" ? "border-st-fail/50" : "border-border")}>
+          <li key={f.specialist} className={cn("flex flex-col gap-2 panel p-3", f.status === "failed" ? "border-st-fail/50" : "border-border")}>
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-medium">{nodeLabel(`${f.specialist}_agent`)}</span>
               {f.status === "failed" ? (

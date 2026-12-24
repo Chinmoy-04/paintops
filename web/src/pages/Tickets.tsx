@@ -31,7 +31,7 @@ export function Tickets() {
         ) : list.isPending ? (
           <Skeleton className="h-48" />
         ) : list.data.length === 0 ? (
-          <Empty className="border border-dashed border-border">
+          <Empty className="panel py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <TicketIcon />
@@ -41,7 +41,7 @@ export function Tickets() {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="overflow-hidden rounded-sm border border-border">
+          <div className="panel overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow>

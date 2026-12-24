@@ -86,7 +86,7 @@ export function FlowGraph({ shape, run, selected, onSelect, notes, className }: 
         nodesConnectable={false}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="oklch(1 0 0 / 7%)" />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="var(--border)" />
         <Controls showInteractive={false} position="bottom-right" />
       </ReactFlow>
     </div>

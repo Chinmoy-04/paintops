@@ -72,6 +72,7 @@ async function withChrome(extraFlags, fn) {
     const send = (method, params = {}) =>
       new Promise((resolve, reject) => {
         const n = ++id
+        setTimeout(() => pending.delete(n) && reject(new Error(`${method}: no answer in 30 s`)), 30_000).unref()
         pending.set(n, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)))
         ws.send(JSON.stringify({ id: n, method, params }))
       })
