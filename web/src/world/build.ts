@@ -1,5 +1,5 @@
 import {
-  abs, cos, float, fract, hash, instanceIndex, max, mix, mx_noise_float, normalWorld, normalWorldGeometry, positionLocal, positionWorld, pow, reflector, sin,
+  abs, cos, float, fract, hash, instanceIndex, max, mix, mx_noise_float, normalWorldGeometry, positionLocal, positionWorld, pow, reflector, sin,
   smoothstep, texture, uniform, uv, vec2, vec3, cameraPosition, reflect,
 } from "three/tsl"
 import {
@@ -10,9 +10,10 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
-import { armAngles, P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
+import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
 import { carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, stripLight, u, v3, type F, type V3 } from "./paint"
 import { causticTexture, caustics, detail, detailTexture, softShadow, toView } from "./surface"
+import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
 import type { State } from "./stations"
 
 // Builds the plant once: the clearcoat booth of the middle line in detail, its two neighbours and the other six booths
@@ -27,7 +28,6 @@ const LINE_END = 26
 const PITCH = P.pitch
 const STORY_CAR = 2.8
 const SHELL_Y = P.skidTop - 0.07
-const ROBOT = { tipZ: 1.17, reach: 0.45, j2y: P.side.lo + P.side.stroke / 2 + 0.14 }
 
 export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number }
 export type Models = { shell: BufferGeometry; robot: Group; gun: Group }
@@ -88,12 +88,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const web = own(causticTexture())
 
   /** A solid surface that the X-ray can dissolve, with a normal, roughness and cavity map laid on by position. */
-  const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown, map = metalness > 0.6 ? brushed : grain, relief = 0.16) => {
+  const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown, map = metalness > 0.6 ? brushed : grain, relief = 0.03) => {
     const m = own(new MeshStandardNodeMaterial({ metalness }))
     const d = detail(map, metalness > 0.6 ? 2.6 : 0.55, metalness > 0.6 ? 0.025 : relief)
-    m.colorNode = (color as V3).mul(d.cavity.mul(metalness > 0.6 ? 0.1 : 0.3).add(metalness > 0.6 ? 0.9 : 0.7))
+    m.colorNode = (color as V3).mul(d.cavity.mul(0.06).add(0.94))
     m.normalNode = d.normal
-    m.roughnessNode = d.rough.sub(0.5).mul(metalness > 0.6 ? 0.22 : 0.55).add(roughness).clamp(0.08, 1)
+    m.roughnessNode = d.rough.sub(0.5).mul(0.16).add(roughness).clamp(0.08, 1)
     m.maskNode = solid
     m.emissiveNode = emissive ? agentGlow.add(emissive as V3) : agentGlow
     return m
@@ -135,11 +135,13 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   }, [1, 1]))
   const floorMat = own(new MeshStandardNodeMaterial({ metalness: 0 }))
   const laneZ = positionWorld.z.sub(positionWorld.z.div(LINE_Z).round().mul(LINE_Z))
-  const inBay = smoothstep(2.32, 2.28, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
+  // a grating runs under the conveyor; the rest of the booth floor is pale, sealed and polished
+  const inBooth = smoothstep(2.5, 2.46, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)).mul(smoothstep(12.5, 12, abs(positionWorld.z))) as F
+  const inBay = smoothstep(1.27, 1.25, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
   const holes = texture(grate, positionWorld.xz.mul(vec2(1.6, 1.6))).r.oneMinus().mul(inBay) as F
   const worn = mx_noise_float(positionWorld.mul(vec3(0.7, 1, 2.3))).mul(0.5).add(0.5) as F
   const eye = cameraPosition.sub(positionWorld).normalize()
-  const skin = detail(grain, 0.42, 0.2)
+  const skin = detail(grain, 0.42, 0.05)
   const near = smoothstep(15, 5, positionWorld.distance(cameraPosition)) as F // fine relief far away only flickers
   // the grating's bars are bevelled: tilt the surface toward each hole's edge
   const cell = fract(positionWorld.xz.mul(vec2(1.6 * 4, 1.6 * 8))).sub(0.5)
@@ -152,8 +154,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const corner = smoothstep(0.7, 0, positionWorld.z.add(HALF_W).abs()).mul(smoothstep(X0 - 0.4, X0, positionWorld.x)).mul(smoothstep(X1 + 0.4, X1, positionWorld.x)) as F
   const contact = under.mul(0.6).oneMinus().mul(corner.mul(0.55).oneMinus()) as F
   // the grating is galvanised steel, lighter than the epoxy around it
-  floorMat.colorNode = v3(c.ground).mul(worn.mul(0.8).add(1.2)).add(vec3(0.17).mul(inBay).mul(smoothstep(12.5, 12, abs(positionWorld.z)))).mul(holes.mul(0.85).oneMinus()).mul(skin.cavity.mul(0.4).add(0.6)).mul(contact)
-  const floorRough = mix(float(0.3), float(0.62), worn).add(skin.rough.sub(0.5).mul(0.35)).clamp(0.12, 0.9) as F
+  const lines = smoothstep(0.05, 0.035, abs(abs(laneZ).sub(1.36))).mul(inBooth) // painted edge of the working lane
+  const epoxy = mix(v3(c.ground).mul(2).add(0.012), vec3(0.4, 0.4, 0.405), inBooth.mul(u.xray.mul(0.94).oneMinus()))
+  floorMat.colorNode = mix(epoxy, v3(c.face).mul(0.7), lines.mul(u.xray.oneMinus())).mul(holes.mul(0.85).oneMinus()).mul(skin.cavity.mul(0.05).add(0.95)).mul(contact)
+  const floorRough = mix(float(0.24), float(0.34), worn).add(skin.rough.sub(0.5).mul(0.12)).clamp(0.12, 0.9) as F
   floorMat.roughnessNode = floorRough
   // water under the grating, half a metre down: the light web shifts against the bars as the eye moves
   const pit = positionWorld.xz.sub(eye.xz.div(eye.y.max(0.15)).mul(0.5))
@@ -190,17 +194,17 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const CX = (X0 + X1) / 2
 
   const seams = own(canvasTexture([256, 256], (x) => {
-    x.fillStyle = "#8d8d8d"
+    x.fillStyle = "#f4f4f4"
     x.fillRect(0, 0, 256, 256)
-    x.fillStyle = "#484848"
+    x.fillStyle = "#a9adb0"
     x.fillRect(0, 0, 4, 256)
     x.fillRect(0, 0, 256, 3)
-    x.fillStyle = "#b2b2b2"
+    x.fillStyle = "#ffffff"
     x.fillRect(4, 3, 2, 253)
   }, [L / 1.2, 3]))
-  const wallMat = surface(texture(seams).rgb.mul(0.16) as unknown as V3, 0.38, 0.35, stripLight(positionWorld as unknown as V3, reflect(eye.negate(), normalWorldGeometry) as unknown as V3, 0.22).mul(0.055).add(pitLight(web, normalWorld as unknown as V3)))
-  const steelMat = surface(vec3(0.105, 0.105, 0.11), 0.42, 0.75)
-  const darkMat = surface(vec3(0.03, 0.029, 0.031), 0.6, 0.3)
+  const wallMat = surface(texture(seams).rgb.mul(0.72) as unknown as V3, 0.3, 0, stripLight(positionWorld as unknown as V3, reflect(eye.negate(), normalWorldGeometry) as unknown as V3, 0.1).mul(0.07))
+  const steelMat = surface(vec3(0.62, 0.63, 0.64), 0.32, 0.15)
+  const darkMat = surface(vec3(0.27, 0.275, 0.28), 0.38, 0.1)
 
   const back = mesh(box(L, 3.6, 0.08, CX, 1.8, -HALF_W - 0.04), wallMat, walls)
   back.receiveShadow = true
@@ -223,16 +227,16 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   }
   const panes: [BufferGeometry[], BufferGeometry[]] = [[], []]
   for (let i = 0; i < 7; i++) panes[i % 2].push(new PlaneGeometry(1.34, 0.72).translate(X0 + ((i + 0.5) * L) / 7, 2.15, -HALF_W + 0.012))
-  mesh(mergeGeometries(panes[0]), boxMat(v3(c.flop)), lights)
-  mesh(mergeGeometries(panes[1]), boxMat(v3(c.glow)), lights)
-  const lowStrip = mesh(box(L - 0.6, 0.05, 0.03, CX, 0.42, -HALF_W + 0.02), glow(v3(c.glow), u.wall.mul(1.6) as F), lights)
+  mesh(mergeGeometries(panes[0]), boxMat(mix(vec3(0.95, 0.97, 1), v3(c.flop), 0.12)), lights)
+  mesh(mergeGeometries(panes[1]), boxMat(mix(vec3(0.95, 0.97, 1), v3(c.glow), 0.12)), lights)
+  const lowStrip = mesh(box(L - 0.6, 0.05, 0.03, CX, 0.42, -HALF_W + 0.02), glow(v3(c.face), u.wall.mul(1.8) as F), lights)
   ;(lowStrip.material as MeshBasicNodeMaterial).maskNode = solid
 
   // filter ceiling with four light strips
   const filters = own(canvasTexture([256, 256], (x) => {
-    x.fillStyle = "#292929"
+    x.fillStyle = "#e9e9e9"
     x.fillRect(0, 0, 256, 256)
-    x.fillStyle = "#434343"
+    x.fillStyle = "#b9bcc0"
     x.fillRect(0, 0, 8, 256)
     x.fillRect(0, 0, 256, 8)
   }, [L / 1.2, 5]))
@@ -240,8 +244,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // where the cloth is thin
   const laneAt = (z: number) => laneZ.sub(z).abs()
   const fromLamp = laneAt(-1.05).min(laneAt(1.05)).min(laneAt(-2.05).add(0.15)).min(laneAt(2.05).add(0.15)) as F
-  const clothGlow = vec3(1, 0.93, 0.85).mul(fromLamp.mul(-3.4).exp()).mul(detail(grain, 1.3, 0).cavity.mul(0.6).add(0.4)).mul(u.key).mul(0.34)
-  const ceil = mesh(new PlaneGeometry(L, 5).rotateX(Math.PI / 2).translate(CX, CEILING + 0.1, 0), surface(texture(filters).rgb.mul(0.5) as unknown as V3, 0.9, 0, clothGlow, grain, 0.4), ceiling)
+  const clothGlow = vec3(1, 0.93, 0.85).mul(fromLamp.mul(-2.4).exp()).add(0.35).mul(detail(grain, 1.3, 0).cavity.mul(0.08).add(0.92)).mul(u.key).mul(0.5)
+  const ceil = mesh(new PlaneGeometry(L, 5).rotateX(Math.PI / 2).translate(CX, CEILING + 0.1, 0), surface(texture(filters).rgb.mul(0.5) as unknown as V3, 0.9, 0, clothGlow, grain, 0.08), ceiling)
   ceil.receiveShadow = false
   mesh(mergeGeometries([-1.6, 0, 1.6].map((z) => box(L, 0.08, 0.08, CX, CEILING + 0.02, z))), steelMat, ceiling)
   const stripParts: BufferGeometry[] = []
@@ -253,8 +257,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   // paint lines along the back wall: what the process specialist looks at
   const pipeMat = (color: V3 | ReturnType<typeof vec3>, phase: number) => {
-    const m = own(new MeshStandardNodeMaterial({ roughness: 0.3, metalness: 0.7 }))
-    m.colorNode = vec3(0.12, 0.12, 0.14)
+    const m = own(new MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.3 }))
+    m.colorNode = vec3(0.42, 0.43, 0.44)
     const flow = smoothstep(0.35, 0.5, fract(positionWorld.x.mul(0.45).sub(u.time.mul(0.5)).add(phase))).mul(smoothstep(0.72, 0.5, fract(positionWorld.x.mul(0.45).sub(u.time.mul(0.5)).add(phase))))
     m.emissiveNode = color.mul(flow.mul(2.6).add(0.3)).mul(u.proc)
     return m
@@ -330,7 +334,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   gunGeo.computeBoundingBox()
   const gunL = gunGeo.boundingBox!.max.x
   const gunMat = surface(vec3(0.5, 0.5, 0.53), 0.25, 0.9, v3(c.agent).mul(u.equip).mul(sin(u.time.mul(3)).mul(0.25).add(0.75)).mul(1.6))
-  const pedH = ROBOT.j2y - J2.y
+  const shape: RobotShape = { J2, v1, v2, flange }
+  const pedH = pillarHeight(shape)
   const fanMat = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }))
   const fanLen = ROBOT.tipZ - P.body.w / 2 + 0.12
   const spray = uniform(0)
@@ -355,7 +360,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     const z = s * (ROBOT.tipZ + flange[0] + gunL)
     robot.position.set(x, pedH, z)
     machines.add(robot)
-    mesh(box(0.4, pedH, 0.4, x, pedH / 2, z), steelMat, machines).castShadow = true
+    mesh(box(ROBOT.pillar, pedH, ROBOT.pillar, x, pedH / 2, z), steelMat, machines).castShadow = true
     const joints = ["J2", "J3", "J4"].map((n) => robot.getObjectByName(n)!)
     const gun = new Group()
     gun.position.set(...flange)
@@ -386,7 +391,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     vec3(rnd(1).mul(L - 0.4).add(X0 + 0.2).add(swirl), fall.mul(3.3).add(0.05), rnd(3).mul(4.6).sub(2.3).add(cos(u.time.mul(0.4).add(rnd(6).mul(40))).mul(0.05))),
   )
   airMat.colorNode = mix(vec3(0.8, 0.79, 0.78), v3(c.agent).mul(1.5), u.env)
-  airMat.opacityNode = smoothstep(0, 0.12, fall).mul(smoothstep(1, 0.85, fall)).mul(mix(u.key.mul(0.2), float(0.8), u.env)).mul(smoothstep(1.2, 3.5, positionWorld.distance(cameraPosition)))
+  airMat.opacityNode = smoothstep(0, 0.12, fall).mul(smoothstep(1, 0.85, fall)).mul(mix(u.key.mul(0.05), float(0.8), u.env)).mul(smoothstep(1.2, 3.5, positionWorld.distance(cameraPosition)))
   const air = new InstancedMesh(own(box(0.004, 0.1, 0.004)), airMat, opt.air)
   air.frustumCulled = false
   root.add(air)
@@ -478,7 +483,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return mergeGeometries(parts)
   }
   const lampFor = () => mergeGeometries([-1.05, 1.05].map((z) => box(L - 0.8, 0.06, 0.2, 0, CEILING, z)))
-  const plantWall = surface(vec3(0.08, 0.078, 0.082), 0.5, 0.3)
+  const plantWall = surface(vec3(0.62, 0.63, 0.64), 0.35, 0)
   const boothLit = others.map(() => uniform(0))
   others.forEach((s, i) => {
     const g = new Group()
@@ -506,7 +511,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   })
 
   // ------------------------------------------------------------------ light on the solid things
-  const hemi = new HemisphereLight(c.glow, c.ground, 0.5)
+  const hemi = new HemisphereLight("#eef3f8", "#8d9297", 0.55) // neutral, so white panels stay white
   // the key light: parallel rays with a soft shadow, kept to the booth and, from above, spread over the plant
   const keyLight = new DirectionalLight("#fff", 1)
   keyLight.position.set(-1.6, 7.4, -4.6) // from behind, so shadows fall toward the camera
@@ -589,8 +594,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     // robots: always breathing; the guns fire while a body is passing them
     phase += dt * phaseRate(P.nominal) * 0.55
     const k = stroke01(phase)
-    const dy = P.side.lo + k * P.side.stroke - pedH - flange[1] - J2.y
-    const [a2, a3, a4] = armAngles([dy, -ROBOT.reach], v1, v2)
+    const [a2, a3, a4] = armPose(k, shape)
     const body = carX.some((x) => Math.abs(x - GUN_X) < P.body.l / 2)
     spray.value += ((body && s.wait < 0.5 && s.xray < 0.5 ? 1 : 0) - spray.value) * Math.min(1, dt * 6)
     for (const arm of arms) {
@@ -613,11 +617,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     barrier.rotation.x = (s.wait - 1) * 1.25 // up unless a person is needed
     beacon.color.copy(s.wait >= s.ok ? c.wait : c.ok)
     beacon.intensity = Math.max(s.wait, s.ok) * 26
-    uKey.value = 1.6 * s.key * (1 - 0.75 * s.xray)
+    uKey.value = 1.3 * s.key * (1 - 0.75 * s.xray)
     uPlant.value = 0.35 * s.plant
     uCar.value = STORY_CAR + s.dist
-    magenta.intensity = 24 * s.wall * (1 - 0.6 * s.xray)
-    violet.intensity = 15 * s.wall * (1 - 0.6 * s.xray)
+    hemi.intensity = (0.25 + 0.65 * s.wall * s.key) * (1 - 0.85 * s.xray)
+    magenta.intensity = 7 * s.wall * (1 - 0.6 * s.xray)
+    violet.intensity = 3 * s.wall * (1 - 0.6 * s.xray)
     neighbour.intensity = 40 * s.plant
 
     plant.visible = showLines

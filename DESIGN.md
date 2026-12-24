@@ -66,6 +66,10 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - `stations.ts` holds the whole story as numbers: the same scroll position always gives the same picture.
 - Tiers (`tier.ts`): high, medium, low, still. Chosen from the device, only ever lowered. `?tier=low` forces one.
 - Behind app pages it draws until the camera has arrived, then stops.
+- **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
+  steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
+  strip, the lane lines and a hint in the light. The hall around the booth stays dark.
+- Text beside the booth sits on nearly solid dark with a short fade; a long fade turns the white booth grey.
 - Surfaces carry one procedural texture each (`surface.ts`): normal, roughness and cavity in a single lookup, laid on
   by world position. Never add a flat, even-coloured surface; use `surface()` in `build.ts`.
 - Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot

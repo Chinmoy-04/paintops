@@ -86,7 +86,8 @@ export function stripLight(P: V3, R: V3, blur: number): V3 {
   const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(1.6) as F
 
   const white = vec3(1, 0.985, 0.97)
-  const wallColor = mix(vec3(c.flop.r, c.flop.g, c.flop.b), vec3(c.glow.r, c.glow.g, c.glow.b), step(0.5, fract(floor(wx.div(1.7)).mul(0.5))))
+  const tint = mix(vec3(c.flop.r, c.flop.g, c.flop.b), vec3(c.glow.r, c.glow.g, c.glow.b), step(0.5, fract(floor(wx.div(1.7)).mul(0.5))))
+  const wallColor = mix(vec3(0.95, 0.97, 1), tint, 0.2)
   return white.mul(ceiling.add(sweep).add(arches).add(archW)).add(wallColor.mul(wall)) as unknown as V3
 }
 
@@ -105,7 +106,7 @@ export function pitLight(web: DataTexture, N: V3): V3 {
   const bay = smoothstep(-5.3, -4.4, P.x).mul(smoothstep(7.3, 6.4, P.x)).mul(smoothstep(4.2, 2.6, abs(laneZ)))
   const low = smoothstep(1.25, 0.1, P.y).mul(smoothstep(0.75, -0.1, N.y))
   const p = mix(vec2(P.x, P.y.add(P.z)), P.xz, step(0.6, abs(N.y)))
-  return mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.35).mul(caustics(web, p as never, 0.52)).mul(low).mul(bay).mul(u.key).mul(u.xray.oneMinus()).mul(0.09) as unknown as V3
+  return mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.35).mul(caustics(web, p as never, 0.52)).mul(low).mul(bay).mul(u.key).mul(u.xray.oneMinus()).mul(0.045) as unknown as V3
 }
 
 /**

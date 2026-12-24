@@ -23,7 +23,7 @@ export function SiteHeader({ route }: { route: Route }) {
           <Wordmark />
         </a>
         <div className="flex items-center gap-2">
-          <a href={href({ name: "control" })} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "hidden sm:inline-flex")}>
+          <a href={href({ name: "control" })} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "hidden sm:inline-flex")}>
             Control room
           </a>
           <SiteMenu route={route} trigger={<button type="button" className={buttonVariants({ variant: "outline", size: "lg" })}>Menu</button>} />

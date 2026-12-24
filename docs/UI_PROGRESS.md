@@ -43,6 +43,11 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   maps, ambient occlusion, soft directional shadows, subsurface scattering, planar reflection that follows the
   roughness map, water caustics, Fresnel rim light, light bloom and ACES tone mapping.
 
+- 2026-12-24, U1 review, second round, at the user's request: the **booth looks new** (white, bright, clean; it was dark
+  and stained), and the **robot arm no longer cuts through its pillar**. The arm now works elbow-up (`world/robot.ts`);
+  `tests/robot.test.ts` poses the real model through its whole stroke and fails if it comes within 3 cm of the pillar.
+  The older sims keep their elbow-down arm (`armAngles` has a new optional argument).
+
 ## U1: what was built
 
 - **The world** (`web/src/world/`): `stations.ts` (the story and the page places as numbers, tested),
@@ -76,12 +81,14 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 
 ## U1: measurements
 
-After the second pass, frame rate cap off (`UNCAPPED=1 JOBS=1`), dev build, RTX 5060 laptop, five chapters:
-high 4.1 to 7.2 ms (2520x1575 pixels), medium 2.6 to 3.4 ms, low 0.5 to 0.7 ms. The scene is visible after 2.4 s. The table below is from the first pass.
+After the review rounds, frame rate cap off (`UNCAPPED=1 JOBS=1`), dev build, RTX 5060 laptop, five chapters:
+high 4.3 to 7.0 ms (2520x1575 pixels), medium 3.2 to 4.1 ms, low 0.5 to 0.7 ms. The scene is visible after 2.4 s. The
+table below is from the first pass.
 
-Contrast at 1440x900, 818 lines per option: copper, racing and titanium all pass; petrol misses once (4.43, "What each
-node does" on Workflows); red misses once on the Knowledge graph (a label under another node). Not yet measured at
-tablet and phone size: do that for the chosen option. Pictures: [`ui/colour-options.webp`](ui/colour-options.webp).
+Contrast with the white booth at 1440x900, 818 lines per option: copper, racing, titanium and petrol all pass; red has one
+miss, a Knowledge graph label under another node. Petrol also at 768x1024 (719 lines, pass) and 390x844 (424 lines, one
+miss where the temporary colour picker covers a number). Measure the chosen option again without the picker.
+Pictures: [`ui/colour-options.webp`](ui/colour-options.webp).
 Until the choice, the default colours and the 36 stills are still the old magenta ones.
 
 Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.

@@ -206,8 +206,8 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
    the page shell) darkens the band too once the header has scrolled away. */
 .work-scrim {
     background:
-        linear-gradient(to right, oklch(from var(--background) l c h / 95%) 38%, oklch(from var(--background) l c h / 0%) 80%),
-        linear-gradient(to bottom, oklch(from var(--background) l c h / 0%) 90px, oklch(from var(--background) l c h / 93%) 330px);
+        linear-gradient(to right, oklch(from var(--background) l c h / 96%) 50%, oklch(from var(--background) l c h / 0%) 84%),
+        linear-gradient(to bottom, oklch(from var(--background) l c h / 0%) 70px, oklch(from var(--background) l c h / 94%) 215px);
 }
 @media (max-width: 63.99rem) {
     .work-scrim {
@@ -220,14 +220,16 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
     content: ""; position: absolute; inset: 0; background: var(--background); opacity: calc(var(--scrolled, 0) * 0.93);
 }
 
-/* Local contrast for the story's text: dark on the text's side only, so the 3D stays vivid beside it. */
+/* Local contrast for the story's text: dark on the text's side only and a short fade, so the white booth beside it
+   stays clean instead of turning grey. */
 .story-scrim-left, .story-scrim-right {
-    background: linear-gradient(to bottom, transparent 12svh, oklch(from var(--background) l c h / 84%) 33svh, oklch(from var(--background) l c h / 95%) 48svh);
+    background: linear-gradient(to bottom, transparent 27svh, oklch(from var(--background) l c h / 90%) 40svh, oklch(from var(--background) l c h / 97%) 48svh);
 }
 .site-header { background: linear-gradient(to bottom, oklch(from var(--background) l c h / 82%), transparent); }
+@media (min-width: 64rem) { .site-header { background: none; } }
 @media (min-width: 64rem) {
-    .story-scrim-left { background: linear-gradient(to right, oklch(from var(--background) l c h / 90%) 12%, oklch(from var(--background) l c h / 72%) 36%, transparent 62%); }
-    .story-scrim-right { background: linear-gradient(to left, oklch(from var(--background) l c h / 93%) 20%, oklch(from var(--background) l c h / 86%) 46%, transparent 66%); }
+    .story-scrim-left { background: linear-gradient(to right, oklch(from var(--background) l c h / 97%) 26%, oklch(from var(--background) l c h / 86%) 38%, transparent 53%); }
+    .story-scrim-right { background: linear-gradient(to left, oklch(from var(--background) l c h / 97%) 34%, oklch(from var(--background) l c h / 88%) 46%, transparent 60%); }
 }
 
 /* The page transition and the full-screen menu are both made of the signature paint. */
@@ -246,7 +248,7 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
 }
 .next-stop:hover { background-position: 100% 0; }
 @media (min-width: 64rem) {
-    .story-scrim-wide { background: linear-gradient(to right, oklch(from var(--background) l c h / 92%) 40%, oklch(from var(--background) l c h / 80%) 52%, transparent 72%); }
+    .story-scrim-wide { background: linear-gradient(to right, oklch(from var(--background) l c h / 97%) 42%, oklch(from var(--background) l c h / 88%) 53%, transparent 68%); }
 }
 
 /* React Flow's own controls, in the panel colours. */

@@ -74,13 +74,13 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       const depth = scenePass.getTextureNode("depth")
       const gtao = ao(depth, null as unknown as Node, camera) // no normals given: it rebuilds them from the depth
       gtao.resolutionScale = 0.5
-      gtao.radius.value = 0.8
-      gtao.scale.value = 2.4
-      gtao.samples.value = 12
+      gtao.radius.value = 0.6
+      gtao.scale.value = 1.5
+      gtao.samples.value = 16
       const texel = screenSize.reciprocal().mul(2)
       const smooth = (x: number, y: number) => depthAwareBlur(gtao.getTextureNode(), depth, texel.mul(vec2(x, y)), camera, 2, 0.4)
-      const open = smooth(1, 0).add(smooth(0, 1)).mul(0.5)
-      image = vec4(color.rgb.mul(mix(open, 1, smoothstep(0.5, 1.4, luminance(color.rgb)))), color.a)
+      const open = smooth(1.5, 0).add(smooth(0, 1.5), smooth(1.2, 1.2), smooth(1.2, -1.2)).mul(0.25)
+      image = vec4(color.rgb.mul(mix(open, 1, smoothstep(0.3, 1, luminance(color.rgb)))), color.a)
     }
     p.outputNode = set.bloom ? image.add(bloom(color, 0.26, 0.6, 1)) : image
     return p
@@ -95,7 +95,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     // a small light-box room, blurred: soft tinted reflections for metal and paint
     const room = new Scene()
     room.add(new AmbientLight("#fff", 1))
-    const lamp = (color: ReturnType<typeof v3> | ReturnType<typeof vec3>, k: number, s: [number, number, number], p: [number, number, number]) => {
+    const lamp = (color: Node<"vec3">, k: number, s: [number, number, number], p: [number, number, number]) => {
       const m = new MeshBasicNodeMaterial()
       m.colorNode = color.mul(k)
       const b = new Mesh(new BoxGeometry(...s), m)
@@ -103,12 +103,12 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       room.add(b)
     }
     const shell = new MeshBasicNodeMaterial({ side: BackSide })
-    shell.colorNode = v3(c.ground).mul(1.6)
+    shell.colorNode = v3(c.ground).mul(1.6).add(0.1)
     room.add(new Mesh(new BoxGeometry(24, 8, 12), shell))
     lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, 1.4])
     lamp(vec3(1, 0.98, 0.96), 7, [14, 0.1, 0.5], [0, 3.6, -1.4])
-    lamp(v3(c.face), 4, [6, 1.2, 0.1], [-4, 1, -5.5])
-    lamp(v3(c.glow), 4, [6, 1.2, 0.1], [4, 1, 5.5])
+    lamp(mix(vec3(1, 1, 1), v3(c.face), 0.35), 2.2, [6, 1.2, 0.1], [-4, 1, -5.5])
+    lamp(mix(vec3(1, 1, 1), v3(c.glow), 0.35), 2.2, [6, 1.2, 0.1], [4, 1, 5.5])
     const pmrem = new PMREMGenerator(gl)
     const env = pmrem.fromScene(room, 0.03)
     scene.environment = env.texture

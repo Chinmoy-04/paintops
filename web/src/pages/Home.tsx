@@ -318,7 +318,7 @@ function ChapterRail({ chapter, onGo }: { chapter: number; onGo: (i: number) => 
   return (
     <>
       <nav aria-label="Chapters" className="fixed top-1/2 right-5 z-20 hidden -translate-y-1/2 lg:block">
-        <ol className="group flex flex-col items-end">
+        <ol className="group flex flex-col items-end before:absolute before:-inset-y-2 before:-right-2 before:-z-10 before:w-13 before:rounded-full before:bg-background/70">
           {CHAPTERS.map((name, i) => (
             <li key={name}>
               <button type="button" onClick={() => onGo(i)} aria-current={chapter === i ? "step" : undefined} className="peer/item flex h-7 items-center justify-end gap-3 text-xs">

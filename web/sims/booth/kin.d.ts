@@ -9,4 +9,4 @@ export const P: {
 }
 export function stroke01(phase: number): number
 export function phaseRate(vMin: number): number
-export function armAngles(d: [number, number], v1: [number, number], v2: [number, number]): [number, number, number]
+export function armAngles(d: [number, number], v1: [number, number], v2: [number, number], elbow?: 1 | -1): [number, number, number]
