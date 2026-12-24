@@ -52,7 +52,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   is now light and text background is quite dark". Dark text blocks slid over a white booth. Now **the whole site has two
   tones with one meaning** (daylight = production, dark = agents investigating); rules in [`DESIGN.md`](../DESIGN.md).
   **Petrol to copper is the default** (Claude's pick, until the user confirms or changes it); the stills, favicon and
-  pictures in `ui/` are regenerated. The other four colours stay behind `?look=` for now.
+  pictures in `ui/` are regenerated. The user then asked to see others: eight
+  alternatives stay behind `?look=` for now (`gulf`, `cobalt`, `graphite`, `sand`, `copper`, `racing`, `titanium`, `red`).
 - The world draws one hidden frame with everything visible before it appears (`showAll` in `build.ts`). Without it the
   first scroll froze for up to 0.9 s, because each new area compiled its shaders on sight. New parts need nothing extra.
 
@@ -98,7 +99,7 @@ low; 99th percentile 24 / 21 ms on high, 18 / 16 on medium; worst frame 131 / 29
 visible after 3.6 s in a fresh browser; the still covers that time.
 
 Contrast in the default colour, against the darkest and the brightest pixels behind each line: 0 misses at 1440x900
-(726 lines), 390x844 (397) and 768x1024 (643). The other colours were not measured again in the two-tone design.
+(726 lines), 390x844 (397) and 768x1024 (643). The eight alternatives were measured at 1440x900 only.
 Pictures: [`ui/colour-options.webp`](ui/colour-options.webp).
 
 Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.

@@ -1,10 +1,14 @@
 import { cn } from "@/lib/utils"
 
 const LOOKS = [
+  ["petrol", "Petrol and copper"],
+  ["gulf", "Sky blue"],
+  ["cobalt", "Cobalt"],
+  ["graphite", "Graphite and orange"],
+  ["sand", "Sand"],
   ["copper", "Copper"],
   ["racing", "Racing green"],
   ["titanium", "Titanium"],
-  ["petrol", "Petrol and copper"],
   ["red", "Signal red"],
 ] as const
 

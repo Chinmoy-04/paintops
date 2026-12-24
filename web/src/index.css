@@ -315,19 +315,35 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
 /* Colour options to choose from (?look=...). The chosen one moves into :root above and this block goes. */
 :root[data-look="copper"], :root[data-look="copper"] [data-tone="dark"] {
     --hue: 45; --tint: 0.7;
-    --paint: oklch(0.8 0.125 55); --paint-face: oklch(0.6 0.185 45); --paint-flop: oklch(0.36 0.13 28); --paint-glow: oklch(0.68 0.17 52);
+    --paint: oklch(0.8 0.125 55); --paint-face: oklch(0.6 0.185 45); --paint-flop: oklch(0.36 0.13 28); --paint-glow: oklch(0.68 0.17 52); --paint-ink: oklch(0.45 0.125 45);
 }
 :root[data-look="racing"], :root[data-look="racing"] [data-tone="dark"] {
     --hue: 155; --tint: 0.7;
-    --paint: oklch(0.9 0.055 98); --paint-face: oklch(0.43 0.105 157); --paint-flop: oklch(0.34 0.07 125); --paint-glow: oklch(0.86 0.075 88);
+    --paint: oklch(0.9 0.055 98); --paint-face: oklch(0.43 0.105 157); --paint-flop: oklch(0.34 0.07 125); --paint-glow: oklch(0.86 0.075 88); --paint-ink: oklch(0.37 0.085 157);
     --st-ok: oklch(0.86 0.2 145);
 }
 :root[data-look="titanium"], :root[data-look="titanium"] [data-tone="dark"] {
     --hue: 250; --tint: 0.35;
-    --paint: oklch(0.95 0.006 80); --paint-face: oklch(0.57 0.008 80); --paint-flop: oklch(0.36 0.025 250); --paint-glow: oklch(0.88 0.02 235);
+    --paint: oklch(0.95 0.006 80); --paint-face: oklch(0.57 0.008 80); --paint-flop: oklch(0.36 0.025 250); --paint-glow: oklch(0.88 0.02 235); --paint-ink: oklch(0.3 0.012 250);
     --primary: oklch(0.74 0.185 50); --primary-foreground: oklch(0.18 0.03 50); --ring: var(--primary);
 }
 :root[data-look="red"], :root[data-look="red"] [data-tone="dark"] {
     --hue: 30; --tint: 0.6;
-    --paint: oklch(0.94 0.02 75); --paint-face: oklch(0.5 0.21 27); --paint-flop: oklch(0.28 0.11 20); --paint-glow: oklch(0.88 0.045 78);
+    --paint: oklch(0.94 0.02 75); --paint-face: oklch(0.5 0.21 27); --paint-flop: oklch(0.28 0.11 20); --paint-glow: oklch(0.88 0.045 78); --paint-ink: oklch(0.43 0.17 27);
+}
+:root[data-look="gulf"], :root[data-look="gulf"] [data-tone="dark"] {
+    --hue: 230; --tint: 0.7;
+    --paint: oklch(0.86 0.075 225); --paint-face: oklch(0.68 0.105 222); --paint-flop: oklch(0.5 0.09 230); --paint-glow: oklch(0.74 0.16 55); --paint-ink: oklch(0.41 0.085 232);
+}
+:root[data-look="cobalt"], :root[data-look="cobalt"] [data-tone="dark"] {
+    --hue: 250; --tint: 0.7;
+    --paint: oklch(0.84 0.08 240); --paint-face: oklch(0.44 0.14 246); --paint-flop: oklch(0.3 0.08 238); --paint-glow: oklch(0.85 0.06 230); --paint-ink: oklch(0.4 0.125 248);
+}
+:root[data-look="graphite"], :root[data-look="graphite"] [data-tone="dark"] {
+    --hue: 60; --tint: 0.35;
+    --paint: oklch(0.8 0.14 55); --paint-face: oklch(0.3 0.008 250); --paint-flop: oklch(0.62 0.19 45); --paint-glow: oklch(0.7 0.18 50); --paint-ink: oklch(0.27 0.01 250);
+}
+:root[data-look="sand"], :root[data-look="sand"] [data-tone="dark"] {
+    --hue: 75; --tint: 0.8;
+    --paint: oklch(0.88 0.06 80); --paint-face: oklch(0.7 0.075 78); --paint-flop: oklch(0.42 0.05 55); --paint-glow: oklch(0.88 0.05 85); --paint-ink: oklch(0.38 0.05 60);
 }
