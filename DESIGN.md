@@ -66,6 +66,11 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - `stations.ts` holds the whole story as numbers: the same scroll position always gives the same picture.
 - Tiers (`tier.ts`): high, medium, low, still. Chosen from the device, only ever lowered. `?tier=low` forces one.
 - Behind app pages it draws until the camera has arrived, then stops.
+- Surfaces carry one procedural texture each (`surface.ts`): normal, roughness and cavity in a single lookup, laid on
+  by world position. Never add a flat, even-coloured surface; use `surface()` in `build.ts`.
+- Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot
+  covers and filter cloth (not through paint), rim light is the coloured wall behind the car.
+- ACES filmic tone mapping. Bloom only for lamps (above 1.0), so inspection lights stay crisp.
 - The car changes along the line as in a real shop: bare metal, primer, matt colour, wet clearcoat.
 
 ## Components

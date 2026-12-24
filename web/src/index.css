@@ -57,24 +57,27 @@
  *   cyan = agents at work                            green / red = approved or healthy / failed or rejected
  */
 :root {
+    /* The neutrals lean a little toward one hue: --hue, by --tint. */
+    --hue: 325;
+    --tint: 1;
     color-scheme: dark;
-    --background: oklch(0.155 0.016 325);
+    --background: oklch(0.155 calc(0.016 * var(--tint)) var(--hue));
     --foreground: oklch(0.965 0.008 60);
-    --card: oklch(0.195 0.018 322);
+    --card: oklch(0.195 calc(0.018 * var(--tint)) var(--hue));
     --card-foreground: var(--foreground);
-    --popover: oklch(0.225 0.021 322);
+    --popover: oklch(0.225 calc(0.021 * var(--tint)) var(--hue));
     --popover-foreground: var(--foreground);
     --primary: oklch(0.87 0.18 95);
     --primary-foreground: oklch(0.2 0.04 90);
-    --secondary: oklch(0.265 0.024 320);
+    --secondary: oklch(0.265 calc(0.024 * var(--tint)) var(--hue));
     --secondary-foreground: var(--foreground);
-    --muted: oklch(0.245 0.021 320);
-    --muted-foreground: oklch(0.775 0.018 325);
-    --accent: oklch(0.29 0.032 320);
+    --muted: oklch(0.245 calc(0.021 * var(--tint)) var(--hue));
+    --muted-foreground: oklch(0.775 calc(0.018 * var(--tint)) var(--hue));
+    --accent: oklch(0.29 calc(0.032 * var(--tint)) var(--hue));
     --accent-foreground: var(--foreground);
     --destructive: oklch(0.7 0.2 25);
-    --border: oklch(0.95 0.03 325 / 11%);
-    --input: oklch(0.95 0.03 325 / 20%);
+    --border: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 11%);
+    --input: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 20%);
     --ring: oklch(0.87 0.18 95);
 
     /* The signature paint. face, flop and glow colour the car and the lights; paint is the same hue, light enough for
@@ -89,8 +92,8 @@
     --st-run: oklch(0.8 0.145 215);
     --st-ok: oklch(0.8 0.2 150);
     --st-fail: var(--destructive);
-    --st-idle: oklch(0.56 0.02 325);
-    --lane: oklch(0.95 0.03 325 / 26%);
+    --st-idle: oklch(0.56 calc(0.02 * var(--tint)) var(--hue));
+    --lane: oklch(0.95 calc(0.03 * var(--tint)) var(--hue) / 26%);
 
     --chart-1: var(--paint);
     --chart-2: var(--st-run);
@@ -99,11 +102,11 @@
     --chart-5: var(--st-fail);
 
     --radius: 0.75rem;
-    --sidebar: oklch(0.135 0.015 325);
+    --sidebar: oklch(0.135 calc(0.015 * var(--tint)) var(--hue));
     --sidebar-foreground: var(--foreground);
     --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: var(--primary-foreground);
-    --sidebar-accent: oklch(0.25 0.035 325);
+    --sidebar-accent: oklch(0.25 calc(0.035 * var(--tint)) var(--hue));
     --sidebar-accent-foreground: var(--foreground);
     --sidebar-border: var(--border);
     --sidebar-ring: var(--ring);
@@ -151,14 +154,14 @@
 }
 
 /* Browser surfaces carry the palette too. */
-::selection { background: oklch(0.6 0.28 350 / 45%); color: var(--foreground); }
-html { caret-color: var(--primary); scrollbar-color: oklch(0.42 0.06 325) transparent; }
+::selection { background: oklch(from var(--paint-face) l c h / 45%); color: var(--foreground); }
+html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.42 calc(c * 0.35) h) transparent; }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Lane dashes march along an active edge. */
 @keyframes lane-march { to { stroke-dashoffset: -24; } }
 .lane-active { animation: lane-march 0.9s linear infinite; }
-@keyframes run-pulse { 50% { box-shadow: 0 0 0 4px oklch(0.8 0.145 215 / 20%); } }
+@keyframes run-pulse { 50% { box-shadow: 0 0 0 4px oklch(from var(--st-run) l c h / 20%); } }
 .run-pulse { animation: run-pulse 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
     .lane-active, .run-pulse { animation: none; }
@@ -230,14 +233,14 @@ html { caret-color: var(--primary); scrollbar-color: oklch(0.42 0.06 325) transp
 /* The page transition and the full-screen menu are both made of the signature paint. */
 .paint-pass { background: linear-gradient(100deg, var(--paint-flop), var(--paint-face) 55%, var(--paint-glow)); }
 .site-menu {
-    background: linear-gradient(135deg, oklch(from var(--paint-flop) 0.3 0.17 h), oklch(from var(--paint-face) 0.4 0.2 h));
+    background: linear-gradient(135deg, oklch(from var(--paint-flop) 0.3 calc(c * 0.63) h), oklch(from var(--paint-face) 0.4 calc(c * 0.71) h));
     clip-path: circle(150% at calc(100% - 3.5rem) 3.5rem);
     transition: clip-path 0.7s var(--curve-paint);
 }
 .site-menu[data-starting-style], .site-menu[data-ending-style] { clip-path: circle(0% at calc(100% - 3.5rem) 3.5rem); }
 @media (prefers-reduced-motion: reduce) { .site-menu { transition: none; } }
 .next-stop {
-    background: linear-gradient(105deg, oklch(from var(--paint-flop) 0.33 0.17 h), oklch(from var(--paint-face) 0.43 0.2 h));
+    background: linear-gradient(105deg, oklch(from var(--paint-flop) 0.33 calc(c * 0.63) h), oklch(from var(--paint-face) 0.43 calc(c * 0.71) h));
     background-size: 160% 100%;
     transition: background-position 0.7s var(--curve-sweep);
 }
@@ -250,3 +253,28 @@ html { caret-color: var(--primary); scrollbar-color: oklch(0.42 0.06 325) transp
 .react-flow { --xy-background-color: transparent; --xy-controls-button-background-color: var(--secondary); --xy-controls-button-background-color-hover: var(--accent); --xy-controls-button-color: var(--foreground); --xy-controls-button-border-color: var(--border); --xy-attribution-background-color: transparent; }
 .react-flow__attribution a { color: var(--muted-foreground); }
 .react-flow__controls { border-radius: var(--radius-md); overflow: hidden; }
+
+/* Colour options to choose from (?look=...). The chosen one moves into :root above and this block goes. */
+:root[data-look="copper"] {
+    --hue: 45; --tint: 0.7;
+    --paint: oklch(0.8 0.125 55); --paint-face: oklch(0.6 0.185 45); --paint-flop: oklch(0.36 0.13 28); --paint-glow: oklch(0.68 0.17 52);
+}
+:root[data-look="racing"] {
+    --hue: 155; --tint: 0.7;
+    --paint: oklch(0.9 0.055 98); --paint-face: oklch(0.43 0.105 157); --paint-flop: oklch(0.34 0.07 125); --paint-glow: oklch(0.86 0.075 88);
+    --st-ok: oklch(0.86 0.2 145);
+}
+:root[data-look="titanium"] {
+    --hue: 250; --tint: 0.35;
+    --paint: oklch(0.95 0.006 80); --paint-face: oklch(0.57 0.008 80); --paint-flop: oklch(0.36 0.025 250); --paint-glow: oklch(0.88 0.02 235);
+    --primary: oklch(0.74 0.185 50); --primary-foreground: oklch(0.18 0.03 50); --ring: var(--primary);
+}
+:root[data-look="petrol"] {
+    --hue: 220; --tint: 0.8;
+    --paint: oklch(0.83 0.1 62); --paint-face: oklch(0.45 0.095 215); --paint-flop: oklch(0.5 0.125 45); --paint-glow: oklch(0.74 0.11 62);
+    --st-run: oklch(0.86 0.08 205);
+}
+:root[data-look="red"] {
+    --hue: 30; --tint: 0.6;
+    --paint: oklch(0.94 0.02 75); --paint-face: oklch(0.5 0.21 27); --paint-flop: oklch(0.28 0.11 20); --paint-glow: oklch(0.88 0.045 78);
+}

@@ -55,7 +55,7 @@ export function WorldLayer({ work }: { work: boolean }) {
   const live = tier !== null && tier !== "still"
   return (
     <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" aria-hidden>
-      {!(live && ready) && (
+      {!(live && ready) && !document.documentElement.dataset.look && (
         <picture key={still}>
           <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${still}-m.webp`} />
           <img src={`${import.meta.env.BASE_URL}world/${still}.webp`} alt="" className="absolute inset-0 size-full object-cover" />

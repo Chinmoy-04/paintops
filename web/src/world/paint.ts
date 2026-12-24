@@ -1,9 +1,10 @@
 import {
-  abs, cameraPosition, cameraViewMatrix, dot, float, floor, fract, max, mix, mx_noise_float, mx_noise_vec3, normalWorld, positionWorld,
-  pow, reflect, round, sign, smoothstep, step, uniform, vec3,
+  abs, cameraPosition, cameraViewMatrix, dot, float, floor, fract, max, mix, mx_noise_float, mx_noise_vec3, normalWorld, positionGeometry, positionWorld,
+  pow, reflect, round, sign, smoothstep, step, uniform, vec2, vec3,
 } from "three/tsl"
-import { Color, MeshPhysicalNodeMaterial, type Node } from "three/webgpu"
+import { Color, MeshPhysicalNodeMaterial, type DataTexture, type Node } from "three/webgpu"
 import { tokenColor } from "@/lib/three-colors"
+import { caustics, fresnel } from "./surface"
 
 // The shared shader values, and the materials that read them. Colours come from the CSS tokens (index.css), so the
 // scene and the interface cannot drift apart.
@@ -89,16 +90,35 @@ export function stripLight(P: V3, R: V3, blur: number): V3 {
   return white.mul(ceiling.add(sweep).add(arches).add(archW)).add(wallColor.mul(wall)) as unknown as V3
 }
 
+/** Coloured light from the wall behind and the aisle in front, seen only where a surface turns away from the eye. */
+export function rimLight(N: V3): V3 {
+  const c = colors()
+  const from = smoothstep(-0.5, 0.5, N.z) as F
+  return mix(v3(c.flop), v3(c.glow), from).mul(fresnel(N, 5)).mul(u.wall).mul(0.5) as unknown as V3
+}
+
+/** Light thrown back up by the water under the grating: on whatever faces down or sideways, near the floor. */
+export function pitLight(web: DataTexture, N: V3): V3 {
+  const c = colors()
+  const P = positionWorld
+  const laneZ = P.z.sub(round(P.z.div(LINE_Z)).mul(LINE_Z))
+  const bay = smoothstep(-5.3, -4.4, P.x).mul(smoothstep(7.3, 6.4, P.x)).mul(smoothstep(4.2, 2.6, abs(laneZ)))
+  const low = smoothstep(1.25, 0.1, P.y).mul(smoothstep(0.75, -0.1, N.y))
+  const p = mix(vec2(P.x, P.y.add(P.z)), P.xz, step(0.6, abs(N.y)))
+  return mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.35).mul(caustics(web, p as never, 0.52)).mul(low).mul(bay).mul(u.key).mul(u.xray.oneMinus()).mul(0.09) as unknown as V3
+}
+
 /**
  * The car body. Along the line it changes as the real process does: bare metal, grey primer, matt colour coat, then
  * wet clearcoat once the guns at GUN_X have passed. The colour coat shifts from its face colour to its flop colour
  * with the viewing angle.
  */
-export function carPaint(): MeshPhysicalNodeMaterial {
+export function carPaint(web: DataTexture): MeshPhysicalNodeMaterial {
   const c = colors()
   const m = new MeshPhysicalNodeMaterial()
   const V = cameraPosition.sub(positionWorld).normalize()
-  const wave = mx_noise_vec3(positionWorld.mul(58)).add(mx_noise_vec3(positionWorld.mul(120)).mul(0.6))
+  // noise on the body itself, so it travels with the car
+  const wave = mx_noise_vec3(positionGeometry.mul(58)).add(mx_noise_vec3(positionGeometry.mul(120)).mul(0.6))
   const N = normalWorld.add(wave.mul(u.peel).mul(0.012)).normalize() as unknown as V3
   m.normalNode = N.transformDirection(cameraViewMatrix)
   const facing = max(dot(N, V), 0) as F
@@ -108,23 +128,25 @@ export function carPaint(): MeshPhysicalNodeMaterial {
   const base = smoothstep(-15.4, -15, positionWorld.x) as F
   const clear = smoothstep(GUN_X - 0.06, GUN_X + 0.02, positionWorld.x) as F
 
-  const flakes = pow(max(mx_noise_float(positionWorld.mul(420)), 0), 3).mul(clear).mul(0.9) as F
+  const flakes = pow(max(mx_noise_float(positionGeometry.mul(420)), 0), 3).mul(clear).mul(0.9) as F
   const coat = mix(vec3(c.face.r, c.face.g, c.face.b), vec3(c.flop.r, c.flop.g, c.flop.b), smoothstep(0.12, 0.8, flop)).mul(flakes.add(1))
   const body = mix(mix(vec3(0.32, 0.33, 0.35), vec3(0.42, 0.42, 0.43), primer), coat, base)
   m.colorNode = body
   m.metalnessNode = mix(float(0.55).mul(float(1).sub(primer)), float(0.5), base)
-  m.roughnessNode = mix(float(0.72), float(0.34), clear)
+  // bare and primed metal is uneven; the clearcoat evens it out
+  const patchy = mx_noise_float(positionGeometry.mul(vec3(3, 7, 5))).mul(0.12) as F
+  m.roughnessNode = mix(float(0.72).add(patchy), float(0.34).add(patchy.mul(0.3)), clear)
   m.clearcoatNode = clear
   m.clearcoatRoughness = 0.05
 
   const { solid, edge } = solidMask()
   m.maskNode = solid
   const R = reflect(V.negate(), N) as unknown as V3
-  const fresnel = pow(float(1).sub(facing), 4).mul(0.9).add(0.1) as F
-  const wet = stripLight(positionWorld as unknown as V3, R, 0.012).mul(fresnel).mul(clear)
+  const mirror = pow(float(1).sub(facing), 4).mul(0.9).add(0.1) as F
+  const wet = stripLight(positionWorld as unknown as V3, R, 0.012).mul(mirror).mul(clear)
   // the metallic coat under the clear also catches the lights, wide and tinted by the paint
-  const sheen = stripLight(positionWorld as unknown as V3, R, 0.16).mul(body).mul(base).mul(0.42)
-  m.emissiveNode = wet.add(sheen).add(vec3(c.agent.r, c.agent.g, c.agent.b).mul(edge).mul(5))
+  const sheen = stripLight(positionWorld as unknown as V3, R, 0.16).mul(body).mul(base).mul(0.34)
+  m.emissiveNode = wet.add(sheen).add(rimLight(N).mul(base)).add(pitLight(web, N)).add(vec3(c.agent.r, c.agent.g, c.agent.b).mul(edge).mul(5))
   return m
 }
 

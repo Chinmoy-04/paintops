@@ -1,17 +1,18 @@
 import {
-  abs, cos, float, fract, hash, instanceIndex, mix, mx_noise_float, mx_noise_vec3, normalWorld, positionLocal, positionWorld, pow, reflector, sin,
+  abs, cos, float, fract, hash, instanceIndex, max, mix, mx_noise_float, normalWorld, normalWorldGeometry, positionLocal, positionWorld, pow, reflector, sin,
   smoothstep, texture, uniform, uv, vec2, vec3, cameraPosition, reflect,
 } from "three/tsl"
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DoubleSide, EdgesGeometry, Euler,
-  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardMaterial, MeshStandardNodeMaterial,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry, Euler,
+  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, Matrix4, Mesh, MeshBasicNodeMaterial, MeshSSSNodeMaterial, MeshStandardMaterial, MeshStandardNodeMaterial,
   PlaneGeometry, PointLight, Quaternion, RepeatWrapping, SpotLight, SRGBColorSpace, Vector3, HemisphereLight, type Material, type Object3D,
 } from "three/webgpu"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { armAngles, P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
-import { carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, solidMask, stripLight, u, v3, type F, type V3 } from "./paint"
+import { carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, stripLight, u, v3, type F, type V3 } from "./paint"
+import { causticTexture, caustics, detail, detailTexture, softShadow, toView } from "./surface"
 import type { State } from "./stations"
 
 // Builds the plant once: the clearcoat booth of the middle line in detail, its two neighbours and the other six booths
@@ -28,7 +29,7 @@ const STORY_CAR = 2.8
 const SHELL_Y = P.skidTop - 0.07
 const ROBOT = { tipZ: 1.17, reach: 0.45, j2y: P.side.lo + P.side.stroke / 2 + 0.14 }
 
-export type BuildOptions = { air: number; reflection: number; shadow: number; traffic: number }
+export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number }
 export type Models = { shell: BufferGeometry; robot: Group; gun: Group }
 
 /** Every mesh under a node as one plain float geometry (the files are quantised, which merging cannot use). */
@@ -82,10 +83,17 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const { solid, edge } = solidMask()
   const agentGlow = v3(c.agent).mul(edge).mul(5)
 
-  /** A solid surface that the X-ray can dissolve. */
-  const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown) => {
-    const m = own(new MeshStandardNodeMaterial({ roughness, metalness }))
-    m.colorNode = color
+  const grain = own(detailTexture("grain"))
+  const brushed = own(detailTexture("brushed"))
+  const web = own(causticTexture())
+
+  /** A solid surface that the X-ray can dissolve, with a normal, roughness and cavity map laid on by position. */
+  const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown, map = metalness > 0.6 ? brushed : grain, relief = 0.16) => {
+    const m = own(new MeshStandardNodeMaterial({ metalness }))
+    const d = detail(map, metalness > 0.6 ? 2.6 : 0.55, metalness > 0.6 ? 0.025 : relief)
+    m.colorNode = (color as V3).mul(d.cavity.mul(metalness > 0.6 ? 0.1 : 0.3).add(metalness > 0.6 ? 0.9 : 0.7))
+    m.normalNode = d.normal
+    m.roughnessNode = d.rough.sub(0.5).mul(metalness > 0.6 ? 0.22 : 0.55).add(roughness).clamp(0.08, 1)
     m.maskNode = solid
     m.emissiveNode = emissive ? agentGlow.add(emissive as V3) : agentGlow
     return m
@@ -118,6 +126,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   }
 
   // ------------------------------------------------------------------ floor
+  const uCar = uniform(0) // where the middle line's cars stand
   const grate = own(canvasTexture([128, 128], (x) => {
     x.fillStyle = "#fff"
     x.fillRect(0, 0, 128, 128)
@@ -129,21 +138,38 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const inBay = smoothstep(2.32, 2.28, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
   const holes = texture(grate, positionWorld.xz.mul(vec2(1.6, 1.6))).r.oneMinus().mul(inBay) as F
   const worn = mx_noise_float(positionWorld.mul(vec3(0.7, 1, 2.3))).mul(0.5).add(0.5) as F
-  floorMat.colorNode = v3(c.ground).mul(worn.mul(0.8).add(1.2)).mul(holes.mul(0.85).oneMinus())
-  floorMat.roughnessNode = mix(float(0.42), float(0.6), worn)
   const eye = cameraPosition.sub(positionWorld).normalize()
+  const skin = detail(grain, 0.42, 0.2)
+  const near = smoothstep(15, 5, positionWorld.distance(cameraPosition)) as F // fine relief far away only flickers
+  // the grating's bars are bevelled: tilt the surface toward each hole's edge
+  const cell = fract(positionWorld.xz.mul(vec2(1.6 * 4, 1.6 * 8))).sub(0.5)
+  const bevel = vec3(smoothstep(0.34, 0.5, abs(cell.x)).mul(cell.x.sign()), 0, smoothstep(0.3, 0.5, abs(cell.y)).mul(cell.y.sign())).mul(inBay.mul(near).mul(0.5))
+  const floorN = skin.world.add(bevel).normalize() as unknown as V3
+  floorMat.normalNode = toView(floorN)
+  // contact shadow: darkest under a body and in the corner of the booth's back wall (every tier has this one)
+  const along = fract(positionWorld.x.sub(uCar).div(PITCH).add(0.5)).sub(0.5).mul(PITCH)
+  const under = smoothstep(1.7, 0.2, vec2(max(abs(along).sub(1.75), 0), max(abs(laneZ).sub(0.55), 0)).length()).mul(smoothstep(4.5, 4.4, abs(positionWorld.z))) as F
+  const corner = smoothstep(0.7, 0, positionWorld.z.add(HALF_W).abs()).mul(smoothstep(X0 - 0.4, X0, positionWorld.x)).mul(smoothstep(X1 + 0.4, X1, positionWorld.x)) as F
+  const contact = under.mul(0.6).oneMinus().mul(corner.mul(0.55).oneMinus()) as F
+  // the grating is galvanised steel, lighter than the epoxy around it
+  floorMat.colorNode = v3(c.ground).mul(worn.mul(0.8).add(1.2)).add(vec3(0.17).mul(inBay).mul(smoothstep(12.5, 12, abs(positionWorld.z)))).mul(holes.mul(0.85).oneMinus()).mul(skin.cavity.mul(0.4).add(0.6)).mul(contact)
+  const floorRough = mix(float(0.3), float(0.62), worn).add(skin.rough.sub(0.5).mul(0.35)).clamp(0.12, 0.9) as F
+  floorMat.roughnessNode = floorRough
+  // water under the grating, half a metre down: the light web shifts against the bars as the eye moves
+  const pit = positionWorld.xz.sub(eye.xz.div(eye.y.max(0.15)).mul(0.5))
+  const water = mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.4).mul(caustics(web, pit as never, 0.6)).mul(holes).mul(u.key).mul(u.xray.oneMinus()).mul(smoothstep(0.02, 0.3, eye.y)).mul(smoothstep(12.5, 12, abs(positionWorld.z))).mul(near.mul(0.6).add(0.4)).mul(0.16)
   const graze = pow(float(1).sub(eye.y.max(0)), 3) as F
   if (opt.reflection > 0) {
     const mirror = reflector({ resolutionScale: opt.reflection, bounces: false, generateMipmaps: true })
     mirror.target.rotateX(-Math.PI / 2)
     root.add(mirror.target)
-    // epoxy is not a mirror: the picture wobbles a little and fades when you look straight down
-    const wobble = mx_noise_vec3(positionWorld.mul(vec3(2.2, 1, 5))).xy.mul(0.012)
-    mirror.uvNode = mirror.uvNode!.add(wobble) as typeof mirror.uvNode
-    floorMat.emissiveNode = mirror.rgb.mul(graze.mul(0.62).add(0.1)).mul(holes.mul(0.8).oneMinus())
+    // epoxy is not a mirror: the picture bends with the normal map, blurs with the roughness map, and fades when you
+    // look straight down
+    mirror.uvNode = mirror.uvNode!.add(floorN.xz.mul(0.07)) as typeof mirror.uvNode
+    const image = mirror.level(floorRough.sub(0.18).max(0).mul(6.5)).rgb
+    floorMat.emissiveNode = image.mul(graze.mul(0.66).add(0.1)).mul(holes.mul(0.8).oneMinus()).mul(contact).add(water)
   } else {
-    const n = vec3(mx_noise_vec3(positionWorld.mul(vec3(2, 1, 5))).x.mul(0.02), 1, 0).normalize() as unknown as V3
-    floorMat.emissiveNode = stripLight(positionWorld as unknown as V3, reflect(eye.negate(), n) as unknown as V3, 0.05).mul(graze.mul(0.3).add(0.03))
+    floorMat.emissiveNode = stripLight(positionWorld as unknown as V3, reflect(eye.negate(), floorN) as unknown as V3, 0.05).mul(graze.mul(0.3).add(0.03)).mul(contact).add(water)
   }
   const ground = mesh(new PlaneGeometry(150, 110).rotateX(-Math.PI / 2), floorMat)
   ground.receiveShadow = true
@@ -164,17 +190,17 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const CX = (X0 + X1) / 2
 
   const seams = own(canvasTexture([256, 256], (x) => {
-    x.fillStyle = "#8f8a96"
+    x.fillStyle = "#8d8d8d"
     x.fillRect(0, 0, 256, 256)
-    x.fillStyle = "#4a4650"
+    x.fillStyle = "#484848"
     x.fillRect(0, 0, 4, 256)
     x.fillRect(0, 0, 256, 3)
-    x.fillStyle = "#b4afbd"
+    x.fillStyle = "#b2b2b2"
     x.fillRect(4, 3, 2, 253)
   }, [L / 1.2, 3]))
-  const wallMat = surface(texture(seams).rgb.mul(0.16) as unknown as V3, 0.38, 0.35, stripLight(positionWorld as unknown as V3, reflect(eye.negate(), normalWorld) as unknown as V3, 0.22).mul(0.055))
-  const steelMat = surface(vec3(0.1, 0.1, 0.115), 0.42, 0.75)
-  const darkMat = surface(vec3(0.028, 0.026, 0.034), 0.6, 0.3)
+  const wallMat = surface(texture(seams).rgb.mul(0.16) as unknown as V3, 0.38, 0.35, stripLight(positionWorld as unknown as V3, reflect(eye.negate(), normalWorldGeometry) as unknown as V3, 0.22).mul(0.055).add(pitLight(web, normalWorld as unknown as V3)))
+  const steelMat = surface(vec3(0.105, 0.105, 0.11), 0.42, 0.75)
+  const darkMat = surface(vec3(0.03, 0.029, 0.031), 0.6, 0.3)
 
   const back = mesh(box(L, 3.6, 0.08, CX, 1.8, -HALF_W - 0.04), wallMat, walls)
   back.receiveShadow = true
@@ -204,13 +230,18 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   // filter ceiling with four light strips
   const filters = own(canvasTexture([256, 256], (x) => {
-    x.fillStyle = "#2a2830"
+    x.fillStyle = "#292929"
     x.fillRect(0, 0, 256, 256)
-    x.fillStyle = "#45424d"
+    x.fillStyle = "#434343"
     x.fillRect(0, 0, 8, 256)
     x.fillRect(0, 0, 256, 8)
   }, [L / 1.2, 5]))
-  const ceil = mesh(new PlaneGeometry(L, 5).rotateX(Math.PI / 2).translate(CX, CEILING + 0.1, 0), surface(texture(filters).rgb.mul(0.5) as unknown as V3, 0.9, 0), ceiling)
+  // the filter cloth scatters the lamps' light inside itself: a soft glow that dies away from each strip, and more
+  // where the cloth is thin
+  const laneAt = (z: number) => laneZ.sub(z).abs()
+  const fromLamp = laneAt(-1.05).min(laneAt(1.05)).min(laneAt(-2.05).add(0.15)).min(laneAt(2.05).add(0.15)) as F
+  const clothGlow = vec3(1, 0.93, 0.85).mul(fromLamp.mul(-3.4).exp()).mul(detail(grain, 1.3, 0).cavity.mul(0.6).add(0.4)).mul(u.key).mul(0.34)
+  const ceil = mesh(new PlaneGeometry(L, 5).rotateX(Math.PI / 2).translate(CX, CEILING + 0.1, 0), surface(texture(filters).rgb.mul(0.5) as unknown as V3, 0.9, 0, clothGlow, grain, 0.4), ceiling)
   ceil.receiveShadow = false
   mesh(mergeGeometries([-1.6, 0, 1.6].map((z) => box(L, 0.08, 0.08, CX, CEILING + 0.02, z))), steelMat, ceiling)
   const stripParts: BufferGeometry[] = []
@@ -237,7 +268,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // ------------------------------------------------------------------ conveyors
   const rails = LINES.flatMap((z) => [-0.42, 0.42].map((dz) => box(LINE_END - LINE_START, 0.24, 0.1, (LINE_START + LINE_END) / 2, 0.38, z + dz)))
   const legs = LINES.flatMap((z) => Array.from({ length: 22 }, (_, i) => box(0.08, 0.3, 0.8, LINE_START + 1.5 + i * 3, 0.13, z)))
-  mesh(mergeGeometries([...rails, ...legs]), darkMat).castShadow = true
+  const conveyor = mesh(mergeGeometries([...rails, ...legs]), darkMat)
+  conveyor.castShadow = conveyor.receiveShadow = true
   const rollerGeo = own(new CylinderGeometry(0.055, 0.055, 0.78, 10).rotateX(Math.PI / 2))
   const rollers = new InstancedMesh(rollerGeo, steelMat, 110)
   const m4 = new Matrix4()
@@ -245,10 +277,11 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   root.add(rollers)
 
   // ------------------------------------------------------------------ cars and skids, on all three lines
-  const paint = own(carPaint())
+  const paint = own(carPaint(web))
   const perLine = opt.traffic
   const cars = new InstancedMesh(own(models.shell), paint, perLine * 3)
   cars.castShadow = true
+  cars.receiveShadow = true
   cars.frustumCulled = false
   const skidGeo = own(mergeGeometries([...[-0.42, 0.42].map((z) => box(P.body.l + 0.3, 0.08, 0.12, 0, P.skidTop - 0.04, z)), ...[-1.6, 0, 1.6].map((x) => box(0.1, 0.06, 1, x, P.skidTop + 0.01, 0))]))
   const skids = new InstancedMesh(skidGeo, steelMat, perLine * 3)
@@ -272,7 +305,21 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     models.robot.traverse((o) => {
       if (o instanceof Mesh && !map) map = (o.material as MeshStandardMaterial).map
     })
-    return surface((map ? texture(map).rgb.mul(0.72) : vec3(0.5)) as unknown as V3, 0.36, 0.1)
+    // paint robots wear covers: light from behind scatters through them (three's subsurface material), and the
+    // coloured walls draw their edges
+    const m = own(new MeshSSSNodeMaterial({ metalness: 0.05 }))
+    const d = detail(grain, 1.1, 0.12)
+    m.colorNode = ((map ? texture(map).rgb.mul(0.72) : vec3(0.5)) as unknown as V3).mul(d.cavity.mul(0.25).add(0.75))
+    m.normalNode = d.normal
+    m.roughnessNode = d.rough.mul(0.4).add(0.25)
+    m.thicknessColorNode = mix(vec3(1, 0.86, 0.72), v3(c.glow), 0.3)
+    m.thicknessDistortionNode = float(0.35)
+    m.thicknessAttenuationNode = float(0.12)
+    m.thicknessPowerNode = float(3)
+    m.thicknessScaleNode = float(4)
+    m.maskNode = solid
+    m.emissiveNode = agentGlow.add(rimLight(d.world).mul(0.7)).add(pitLight(web, d.world))
+    return m
   })()
   const node = (name: string) => models.robot.getObjectByName(name)!
   const J2 = node("J2").position.clone()
@@ -296,7 +343,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     robot.traverse((o) => {
       if (!(o instanceof Mesh)) return
       o.material = robotMat
-      o.castShadow = true
+      o.castShadow = o.receiveShadow = true
     })
     const solidParts: Mesh[] = []
     robot.traverse((o) => {
@@ -338,7 +385,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   airMat.positionNode = positionLocal.mul(vec3(1, mix(float(0.25), float(1.6), u.env), 1)).add(
     vec3(rnd(1).mul(L - 0.4).add(X0 + 0.2).add(swirl), fall.mul(3.3).add(0.05), rnd(3).mul(4.6).sub(2.3).add(cos(u.time.mul(0.4).add(rnd(6).mul(40))).mul(0.05))),
   )
-  airMat.colorNode = mix(vec3(0.75, 0.7, 0.85), v3(c.agent).mul(1.5), u.env)
+  airMat.colorNode = mix(vec3(0.8, 0.79, 0.78), v3(c.agent).mul(1.5), u.env)
   airMat.opacityNode = smoothstep(0, 0.12, fall).mul(smoothstep(1, 0.85, fall)).mul(mix(u.key.mul(0.2), float(0.8), u.env)).mul(smoothstep(1.2, 3.5, positionWorld.distance(cameraPosition)))
   const air = new InstancedMesh(own(box(0.004, 0.1, 0.004)), airMat, opt.air)
   air.frustumCulled = false
@@ -369,7 +416,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     archGeo.push(box(0.36, 0.05, 3.7, x, 3.05, 0), box(0.36, 2.7, 0.05, x, 1.6, -2.05), box(0.36, 2.7, 0.05, x, 1.6, 2.05))
     archFrame.push(box(0.5, 0.1, 4.3, x, 3.14, 0), box(0.5, 3.1, 0.1, x, 1.55, -2.14), box(0.5, 3.1, 0.1, x, 1.55, 2.14))
   }
-  mesh(mergeGeometries(archGeo), glow(vec3(1, 0.985, 0.97), u.tunnel.mul(2.1).add(0.02) as F), tunnel)
+  mesh(mergeGeometries(archGeo), glow(vec3(1, 0.985, 0.97), u.tunnel.mul(0.92).add(0.02) as F), tunnel)
   mesh(mergeGeometries(archFrame), darkMat, tunnel)
 
   // ------------------------------------------------------------------ rework bay: a hood, sanded and half resprayed
@@ -386,7 +433,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     }
     hood.computeVertexNormals()
   }
-  const hoodMat = own(carPaint())
+  const hoodMat = own(carPaint(web))
   {
     const wetColor = hoodMat.colorNode as V3
     const wetGlow = hoodMat.emissiveNode as V3
@@ -431,7 +478,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return mergeGeometries(parts)
   }
   const lampFor = () => mergeGeometries([-1.05, 1.05].map((z) => box(L - 0.8, 0.06, 0.2, 0, CEILING, z)))
-  const plantWall = surface(vec3(0.075, 0.07, 0.09), 0.5, 0.3)
+  const plantWall = surface(vec3(0.08, 0.078, 0.082), 0.5, 0.3)
   const boothLit = others.map(() => uniform(0))
   others.forEach((s, i) => {
     const g = new Group()
@@ -460,15 +507,22 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   // ------------------------------------------------------------------ light on the solid things
   const hemi = new HemisphereLight(c.glow, c.ground, 0.5)
-  const keyLight = new SpotLight("#fff8f2", 0, 14, 1.15, 0.9, 1.4)
-  keyLight.position.set(2.4, 5.6, 2.6)
-  keyLight.target.position.set(2.2, 0.6, -0.2)
+  // the key light: parallel rays with a soft shadow, kept to the booth and, from above, spread over the plant
+  const keyLight = new DirectionalLight("#fff", 1)
+  keyLight.position.set(-1.6, 7.4, -4.6) // from behind, so shadows fall toward the camera
+  keyLight.target.position.set(1.6, 0, 0)
+  const pool = smoothstep(-8, -3.5, positionWorld.x).mul(smoothstep(9.5, 5.5, positionWorld.x)).mul(smoothstep(6, 3, abs(positionWorld.z)))
+  const uKey = uniform(0)
+  const uPlant = uniform(0)
+  ;(keyLight as DirectionalLight & { colorNode: unknown }).colorNode = vec3(1, 0.965, 0.93).mul(pool.mul(uKey).add(uPlant))
   if (opt.shadow) {
     keyLight.castShadow = true
     keyLight.shadow.mapSize.set(opt.shadow, opt.shadow)
-    keyLight.shadow.bias = -0.0006
-    keyLight.shadow.normalBias = 0.03
-    keyLight.shadow.radius = 5
+    keyLight.shadow.bias = -0.0008
+    keyLight.shadow.normalBias = 0.035
+    keyLight.shadow.radius = 6
+    Object.assign(keyLight.shadow.camera, { left: -8, right: 8, top: 5, bottom: -5, near: 1, far: 18 })
+    if (opt.softShadow) (keyLight.shadow as typeof keyLight.shadow & { filterNode: unknown }).filterNode = softShadow(opt.shadow / 150)
   }
   const magenta = new PointLight(c.face, 0, 13, 1.5)
   magenta.position.set(-2.6, 2.1, -1.9)
@@ -559,15 +613,17 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     barrier.rotation.x = (s.wait - 1) * 1.25 // up unless a person is needed
     beacon.color.copy(s.wait >= s.ok ? c.wait : c.ok)
     beacon.intensity = Math.max(s.wait, s.ok) * 26
-    keyLight.intensity = 62 * s.key * (1 - 0.75 * s.xray)
-    magenta.intensity = 34 * s.wall * (1 - 0.6 * s.xray)
-    violet.intensity = 26 * s.wall * (1 - 0.6 * s.xray)
+    uKey.value = 1.6 * s.key * (1 - 0.75 * s.xray)
+    uPlant.value = 0.35 * s.plant
+    uCar.value = STORY_CAR + s.dist
+    magenta.intensity = 24 * s.wall * (1 - 0.6 * s.xray)
+    violet.intensity = 15 * s.wall * (1 - 0.6 * s.xray)
     neighbour.intensity = 40 * s.plant
 
     plant.visible = showLines
     tunnel.visible = s.tunnel > 0.01
     rework.visible = s.dist > 11 && s.explode < 0.9
-    reworkLight.intensity = rework.visible ? 60 : 0
+    reworkLight.intensity = rework.visible ? 22 : 0
     if (highlight !== lit) lit = highlight
     others.forEach((o, i) => (boothLit[i].value += ((o.id === lit ? 1 : 0) - boothLit[i].value) * Math.min(1, dt * 7)))
     high.value = Math.min(1, Math.max(0, (s.py - 8) / 8))

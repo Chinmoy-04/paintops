@@ -11,9 +11,9 @@ export function pickTier(c: Caps): Tier {
 }
 
 export const SETTINGS = {
-  high: { dpr: 1.75, air: 1400, reflection: 0.5, bloom: true, shadow: 2048, traffic: 11 },
-  medium: { dpr: 1.25, air: 600, reflection: 0.35, bloom: true, shadow: 1024, traffic: 11 },
-  low: { dpr: 1.25, air: 220, reflection: 0, bloom: false, shadow: 0, traffic: 7 },
+  high: { dpr: 1.75, air: 1400, reflection: 0.5, bloom: true, ao: true, shadow: 2048, softShadow: true, traffic: 11 },
+  medium: { dpr: 1.25, air: 600, reflection: 0.35, bloom: true, ao: false, shadow: 1024, softShadow: false, traffic: 11 },
+  low: { dpr: 1.25, air: 220, reflection: 0, bloom: false, ao: false, shadow: 0, softShadow: false, traffic: 7 },
 } as const
 
 const LOWER: Record<Exclude<Tier, "still">, Exclude<Tier, "still"> | null> = { high: "medium", medium: "low", low: null }

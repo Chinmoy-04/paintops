@@ -3,6 +3,7 @@ import { ActivityIcon, FactoryIcon, HouseIcon, InboxIcon, NetworkIcon, PlayIcon,
 import { useEffect } from "react"
 import { ModelSwitch } from "@/components/models/ModelSwitch"
 import { ReadOnlyBanner, WriteControls } from "@/components/read-only"
+import { LookPicker } from "@/components/site/LookPicker"
 import { NextStop } from "@/components/site/NextStop"
 import { PaintPass } from "@/components/site/PaintPass"
 import { SiteMenu } from "@/components/site/SiteMenu"
@@ -107,6 +108,7 @@ export function App() {
     <>
       <WorldLayer work={!story} />
       <PaintPass pass={route.name} />
+      <LookPicker />
       {story ? <Home route={route} /> : <WorkPage key={route.name} route={route} />}
     </>
   )

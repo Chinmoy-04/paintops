@@ -34,6 +34,15 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-24, U1: steps 2 to 5 landed as one commit, not four: they share the tokens, the shell and the world,
   and the halves did not work alone.
 
+- 2026-12-24, U1 review: **the user rejected magenta to violet** ("this purple pinkish color screams of AI") and asked
+  for options to choose from. Five are in `web/src/index.css` as `data-look` blocks, switched with `?look=copper`,
+  `racing`, `titanium`, `petrol` or `red` (a small picker appears). **Open: the user picks one.** Then: move its values
+  into `:root`, delete the other blocks, `LookPicker.tsx`, the `data-look` lines in `main.tsx` and `WorldLayer.tsx`,
+  update the favicon and `DESIGN.md`, and run `npm run stills`.
+- 2026-12-24, U1 review: **part of U3 moved into U1 at the user's request:** procedural noise, normal and roughness
+  maps, ambient occlusion, soft directional shadows, subsurface scattering, planar reflection that follows the
+  roughness map, water caustics, Fresnel rim light, light bloom and ACES tone mapping.
+
 ## U1: what was built
 
 - **The world** (`web/src/world/`): `stations.ts` (the story and the page places as numbers, tested),
@@ -50,7 +59,30 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - Before and after: [`ui/before.webp`](ui/before.webp), [`ui/u1-pages.webp`](ui/u1-pages.webp),
   [`ui/u1-story.webp`](ui/u1-story.webp), [`ui/u1-phone.webp`](ui/u1-phone.webp).
 
+- **Rendering, second pass** (`web/src/world/surface.ts` and its users):
+
+| Technique | Where | Tiers |
+|---|---|---|
+| Procedural noise, normal, roughness and cavity map | floor, walls, steel, robots, primer | all |
+| Contact shadow under the cars and in the booth corner | floor | all |
+| Water caustics | pit under the grating; faint on walls and sills | all |
+| Subsurface scattering | robot covers (three's material), filter cloth (approximation) | all |
+| Fresnel rim light | car, robots | all |
+| ACES filmic tone mapping | whole picture | all |
+| Planar reflection, blurred by the roughness map | floor | high, medium |
+| Directional light with a soft shadow | booth | high (12 samples), medium (5) |
+| Bloom | lamps only | high, medium |
+| Screen-space ambient occlusion (GTAO, half resolution) | whole picture | high |
+
 ## U1: measurements
+
+After the second pass, frame rate cap off (`UNCAPPED=1 JOBS=1`), dev build, RTX 5060 laptop, five chapters:
+high 4.1 to 7.2 ms (2520x1575 pixels), medium 2.6 to 3.4 ms, low 0.5 to 0.7 ms. The scene is visible after 2.4 s. The table below is from the first pass.
+
+Contrast at 1440x900, 818 lines per option: copper, racing and titanium all pass; petrol misses once (4.43, "What each
+node does" on Workflows); red misses once on the Knowledge graph (a label under another node). Not yet measured at
+tablet and phone size: do that for the chosen option. Pictures: [`ui/colour-options.webp`](ui/colour-options.webp).
+Until the choice, the default colours and the 36 stills are still the old magenta ones.
 
 Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 

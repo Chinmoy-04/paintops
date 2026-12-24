@@ -1,8 +1,10 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { pass, vec3 } from "three/tsl"
-import { AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer } from "three/webgpu"
+import { luminance, mix, pass, screenSize, smoothstep, vec2, vec3, vec4 } from "three/tsl"
+import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
+import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
+import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { buildWorld, loadModels, type Models } from "./build"
 import { colors, u, v3 } from "./paint"
 import { damp, type State } from "./stations"
@@ -41,7 +43,8 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
       gl={async (props) => {
         const renderer = new WebGPURenderer({ canvas: props.canvas as HTMLCanvasElement, antialias: true, powerPreference: "high-performance" })
         await renderer.init()
-        renderer.toneMapping = NeutralToneMapping
+        renderer.toneMapping = ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.25
         return renderer
       }}
       aria-hidden
@@ -63,8 +66,23 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
   const plant = useMemo(() => buildWorld(models, set), [models, set])
   const pipeline = useMemo(() => {
     const p = new RenderPipeline(gl)
-    const color = pass(scene, camera).getTextureNode("output")
-    p.outputNode = set.bloom ? color.add(bloom(color, 0.3, 0.45, 1)) : color
+    const scenePass = pass(scene, camera)
+    const color = scenePass.getTextureNode("output")
+    let image: Node<"vec4"> = color
+    if (set.ao) {
+      // ambient occlusion from the depth buffer: dark where surfaces meet. Lamps and highlights are light, not surface.
+      const depth = scenePass.getTextureNode("depth")
+      const gtao = ao(depth, null as unknown as Node, camera) // no normals given: it rebuilds them from the depth
+      gtao.resolutionScale = 0.5
+      gtao.radius.value = 0.8
+      gtao.scale.value = 2.4
+      gtao.samples.value = 12
+      const texel = screenSize.reciprocal().mul(2)
+      const smooth = (x: number, y: number) => depthAwareBlur(gtao.getTextureNode(), depth, texel.mul(vec2(x, y)), camera, 2, 0.4)
+      const open = smooth(1, 0).add(smooth(0, 1)).mul(0.5)
+      image = vec4(color.rgb.mul(mix(open, 1, smoothstep(0.5, 1.4, luminance(color.rgb)))), color.a)
+    }
+    p.outputNode = set.bloom ? image.add(bloom(color, 0.26, 0.6, 1)) : image
     return p
   }, [gl, scene, camera, set])
 

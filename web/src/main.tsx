@@ -11,6 +11,9 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5_000, retry: 1, refetchOnWindowFocus: false } },
 })
 
+const look = new URLSearchParams(window.location.search).get("look")
+if (look) document.documentElement.dataset.look = look
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

@@ -43,7 +43,7 @@ async function withChrome(extraFlags, fn) {
   const profile = join(tmpdir(), `shoot-${port}`)
   const proc = spawn(
     CHROME,
-    ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--hide-scrollbars", "--no-first-run", "--enable-gpu", "--ignore-gpu-blocklist", ...extraFlags, "about:blank"],
+    ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--hide-scrollbars", "--no-first-run", "--enable-gpu", "--ignore-gpu-blocklist", ...(process.env.UNCAPPED ? ["--disable-gpu-vsync", "--disable-frame-rate-limit"] : []), ...extraFlags, "about:blank"],
     { stdio: "ignore" },
   )
   try {
@@ -144,7 +144,8 @@ const run = async (send, problems, list) => {
   }
 }
 
-// Shots do not depend on each other, so a few browsers share the list. Use JOBS=1 when measuring frame times.
+// Shots do not depend on each other, so a few browsers share the list. Use JOBS=1 when measuring frame times, with UNCAPPED=1 to
+// see past the display's refresh rate.
 const WORKERS = Number(process.env.JOBS ?? 3)
 const batches = []
 for (const nogl of [false, true]) {
