@@ -9,7 +9,7 @@ import { armPose, pillarHeight, ROBOT, type RobotShape } from "../src/world/robo
 // Poses the real robot model through its whole stroke and checks every point of the moving arm against the pillar.
 await MeshoptDecoder.ready
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder })
-const doc = await io.read(fileURLToPath(new URL("../public/sims/paint-robot.glb", import.meta.url)))
+const doc = await io.read(fileURLToPath(new URL("../public/models/world/robot-high.glb", import.meta.url)))
 const node = (n: string) => doc.getRoot().listNodes().find((x) => x.getName() === n)!
 const [J2, J3, J4] = ["J2", "J3", "J4"].map((n) => node(n).getTranslation())
 const shape: RobotShape = { J2: { y: J2[1], z: J2[2] }, v1: [J3[1], J3[2]], v2: [J4[1], J4[2]], flange: node("J4").getExtras().flange as [number, number, number] }
@@ -30,7 +30,7 @@ const add = (a: number[], b: number[]) => a.map((v, i) => v + b[i])
 
 test("the robot arm never touches its own pillar", () => {
   const h = pillarHeight(shape)
-  const parts = [points(node("Link1")), points(node("Link2")), points(node("Wrist"))]
+  const parts = [points(node("Link1")), points(node("Link2")), [...points(node("Wrist")), ...points(node("Atomiser"))]]
   assert.ok(parts.every((p) => p.length > 100))
   let nearest = Infinity
   for (let i = 0; i <= 60; i++) {
@@ -49,6 +49,8 @@ test("the robot arm never touches its own pillar", () => {
     })
   }
   assert.ok(h > 1)
+  const top = Math.max(...points(node("Pillar")).map((p) => p[1]))
+  assert.ok(Math.abs(top - h) < 0.002, `the pillar is ${top} m high, the robot stands at ${h} m`)
   assert.ok(nearest > 0.03, `closest approach ${nearest.toFixed(3)} m`)
   console.log(`closest approach to the pillar: ${(nearest * 100).toFixed(1)} cm`)
 })

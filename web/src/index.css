@@ -270,7 +270,7 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
 /* One fixed haze behind the story's text, in the hall's own colour, so it reads as air and never as a box. Its light
    (--day) and its side (--haze-*) follow the scroll. */
 .story-haze { position: fixed; inset: 0; z-index: -1; pointer-events: none; --hall: color-mix(in oklab, var(--day-hall) calc(var(--day, 1) * 100%), var(--night-hall)); }
-.story-haze { background: linear-gradient(to bottom, transparent 26svh, oklab(from var(--hall) l a b / 88%) 40svh, oklab(from var(--hall) l a b / 97%) 48svh); }
+.story-haze { background: linear-gradient(to bottom, transparent 20svh, oklab(from var(--hall) l a b / 90%) 34svh, oklab(from var(--hall) l a b / 97%) 44svh); }
 @media (min-width: 64rem) {
     .story-haze {
         background:

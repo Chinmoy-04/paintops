@@ -24,13 +24,14 @@ declare global {
 export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
   const [tier, setTier] = useState(first)
   const [models, setModels] = useState<Models | null>(null)
+  // the models stay when a slow device drops a tier: loading others would cost more than it saves
   useEffect(() => {
     let alive = true
-    loadModels().then((m) => alive && setModels(m), onFail)
+    loadModels(first).then((m) => alive && setModels(m), onFail)
     return () => {
       alive = false
     }
-  }, [onFail])
+  }, [first, onFail])
   const set = SETTINGS[tier]
   if (!models) return null
   return (
@@ -74,8 +75,8 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       const depth = scenePass.getTextureNode("depth")
       const gtao = ao(depth, null as unknown as Node, camera) // no normals given: it rebuilds them from the depth
       gtao.resolutionScale = 0.5
-      gtao.radius.value = 0.6
-      gtao.scale.value = 1.5
+      gtao.radius.value = 0.22 // contact only: the models carry their own baked shading
+      gtao.scale.value = 0.9
       gtao.samples.value = 16
       const texel = screenSize.reciprocal().mul(2)
       const smooth = (x: number, y: number) => depthAwareBlur(gtao.getTextureNode(), depth, texel.mul(vec2(x, y)), camera, 2, 0.4)
