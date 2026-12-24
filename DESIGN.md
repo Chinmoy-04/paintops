@@ -1,5 +1,5 @@
 ---
-world: vivid paint in a dark shop (own world, UI phase U1)
+world: one paint shop, daylit in production and dark while agents investigate (own world, UI phase U1)
 mode: home = experience, app pages = operate
 ---
 
@@ -9,24 +9,38 @@ One 3D paint shop runs behind the whole site. The visitor follows one car throug
 page is a place in the same building. Values live in `web/src/index.css`; the 3D scene reads the same
 tokens through `web/src/lib/three-colors.ts`. **No page defines its own colour, type or motion values.**
 
-The look was chosen in U1 from three stills (`docs/ui/look-test.webp`): **A, magenta to violet with the
-Anybody display face.** B (violet body, lavender type) was weaker on dark; C (rose) sits too close to the
-red that means "failed".
+The first look (magenta to violet) was rejected by the user: it "screams of AI". The current default is **petrol to
+copper**; four other colours can be tried with `?look=` until the user confirms one. The display face is Anybody.
 
 ## Colour: one job each
 
 | Colour | Tokens | Its one job |
 |---|---|---|
-| Signature paint, magenta to violet | `--paint` (text), `--paint-face`, `--paint-flop`, `--paint-glow` | PaintOps itself: the car, page titles, page transition, menu, "next stop", the "after" value in a chart |
+| Signature paint, petrol to copper | `--paint` (text on dark), `--paint-ink` (text on light), `--paint-face`, `--paint-flop`, `--paint-glow` | PaintOps itself: the car, page titles, page transition, menu, "next stop", the "after" value in a chart |
 | Cyan | `--st-run` | Agents at work: X-ray, running steps, live data |
 | Yellow | `--st-wait`, `--primary` | A person is needed, and the main action button |
 | Green / red | `--st-ok`, `--st-fail` | Approved or healthy / failed or rejected, always with an icon and a word |
-| Warm near-black, soft white | `--background`, `--card`, `--foreground` | Ground, panels, text |
+| Pale hall or near-black, and its ink | `--background`, `--card`, `--foreground` | Ground, panels, text; the values follow the tone |
 
 - State is never colour alone (`web/src/components/status.tsx`).
 - No gradient text. Titles use `--paint` flat. The paint gradient is for areas: transition, menu, next stop.
 - Vivid colour goes into light, paint, headings, charts and state. Long text and tables sit on `.panel`.
-- Text contrast is at least 4.5:1, also over the 3D scene: `.work-scrim` and `.story-scrim-*` do that.
+- Text contrast is at least 4.5:1, also over the 3D scene: `.work-scrim` and `.story-haze` do that.
+
+## Two tones, one meaning
+
+**Daylight is production. Dark means agents are investigating.** Never mix them on one screen: dark blocks on a light
+scene, or the other way round, look broken.
+
+- `data-tone="light"` or `"dark"` on a container switches every token. Text always has the tone of the scene behind it.
+- Home: chapters 1, 2 and 5 to 9 are light; 3 and 4 (X-ray, waiting for a person) are dark (`LIT` in `stations.ts`).
+- App pages: light, except the live investigation, Workflows and the Knowledge graph, which show the X-ray (`toneOf` in
+  `App.tsx`).
+- The 3D hall has the same switch (`day` in `stations.ts`): background, fog, floor and light move together. The colour
+  of the lit hall on screen is `--day-hall`; measure it again if the light in the scene changes.
+- One fixed haze (`.story-haze`) in the hall's own colour sits behind the story's text. No section has its own ground.
+- Between chapters the old text fades out before the new text fades in, and tone, light and haze change in the gap
+  (`place()` in `Home.tsx`).
 
 ## Type
 
@@ -68,8 +82,7 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - Behind app pages it draws until the camera has arrived, then stops.
 - **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
   steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
-  strip, the lane lines and a hint in the light. The hall around the booth stays dark.
-- Text beside the booth sits on nearly solid dark with a short fade; a long fade turns the white booth grey.
+  strip, the lane lines and a hint in the light.
 - Surfaces carry one procedural texture each (`surface.ts`): normal, roughness and cavity in a single lookup, laid on
   by world position. Never add a flat, even-coloured surface; use `surface()` in `build.ts`.
 - Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot

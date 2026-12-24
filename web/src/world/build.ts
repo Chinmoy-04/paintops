@@ -155,7 +155,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const contact = under.mul(0.6).oneMinus().mul(corner.mul(0.55).oneMinus()) as F
   // the grating is galvanised steel, lighter than the epoxy around it
   const lines = smoothstep(0.05, 0.035, abs(abs(laneZ).sub(1.36))).mul(inBooth) // painted edge of the working lane
-  const epoxy = mix(v3(c.ground).mul(2).add(0.012), vec3(0.4, 0.4, 0.405), inBooth.mul(u.xray.mul(0.94).oneMinus()))
+  const epoxy = mix(mix(v3(c.ground).mul(2).add(0.012), vec3(0.42, 0.43, 0.435), u.day), vec3(0.4, 0.4, 0.405), inBooth.mul(u.xray.mul(0.94).oneMinus()))
   floorMat.colorNode = mix(epoxy, v3(c.face).mul(0.7), lines.mul(u.xray.oneMinus())).mul(holes.mul(0.85).oneMinus()).mul(skin.cavity.mul(0.05).add(0.95)).mul(contact)
   const floorRough = mix(float(0.24), float(0.34), worn).add(skin.rough.sub(0.5).mul(0.12)).clamp(0.12, 0.9) as F
   floorMat.roughnessNode = floorRough
@@ -171,7 +171,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     // look straight down
     mirror.uvNode = mirror.uvNode!.add(floorN.xz.mul(0.07)) as typeof mirror.uvNode
     const image = mirror.level(floorRough.sub(0.18).max(0).mul(6.5)).rgb
-    floorMat.emissiveNode = image.mul(graze.mul(0.66).add(0.1)).mul(holes.mul(0.8).oneMinus()).mul(contact).add(water)
+    floorMat.emissiveNode = image.mul(graze.mul(0.66).add(0.1)).mul(mix(float(1), float(0.34), u.day)).mul(holes.mul(0.8).oneMinus()).mul(contact).add(water)
   } else {
     floorMat.emissiveNode = stripLight(positionWorld as unknown as V3, reflect(eye.negate(), floorN) as unknown as V3, 0.05).mul(graze.mul(0.3).add(0.03)).mul(contact).add(water)
   }
@@ -483,7 +483,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return mergeGeometries(parts)
   }
   const lampFor = () => mergeGeometries([-1.05, 1.05].map((z) => box(L - 0.8, 0.06, 0.2, 0, CEILING, z)))
-  const plantWall = surface(vec3(0.62, 0.63, 0.64), 0.35, 0)
+  const plantWall = surface(vec3(0.56, 0.57, 0.58), 0.35, 0)
   const boothLit = others.map(() => uniform(0))
   others.forEach((s, i) => {
     const g = new Group()
@@ -504,7 +504,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       x.fillText(s.id, 4, 50)
     }))
     const m = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }))
-    m.colorNode = v3(c.light)
+    m.colorNode = mix(v3(c.light), v3(c.ground), u.day)
     m.opacityNode = texture(label).a.mul(0.8).mul(high)
     const p = mesh(new PlaneGeometry(6.4, 1.2).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), m, plant)
     p.position.set(s.x + L / 2 + 1.3, 0.75, s.z - 0.6)
@@ -553,6 +553,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.wall.value = s.wall
     u.tunnel.value = s.tunnel
     u.xray.value = s.xray
+    u.day.value = s.day
     u.peel.value = s.peel
     u.env.value = s.env
     u.equip.value = s.equip
@@ -620,10 +621,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     uKey.value = 1.3 * s.key * (1 - 0.75 * s.xray)
     uPlant.value = 0.35 * s.plant
     uCar.value = STORY_CAR + s.dist
-    hemi.intensity = (0.25 + 0.65 * s.wall * s.key) * (1 - 0.85 * s.xray)
+    hemi.intensity = (0.25 + 0.65 * s.wall * s.key) * (1 - 0.85 * s.xray) + 0.55 * s.day
     magenta.intensity = 7 * s.wall * (1 - 0.6 * s.xray)
     violet.intensity = 3 * s.wall * (1 - 0.6 * s.xray)
-    neighbour.intensity = 40 * s.plant
+    neighbour.intensity = 16 * s.plant
 
     plant.visible = showLines
     tunnel.visible = s.tunnel > 0.01
@@ -634,9 +635,25 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     high.value = Math.min(1, Math.max(0, (s.py - 8) / 8))
   }
 
+  /**
+   * Shows everything at once, wherever the camera looks, and returns how to undo it. Drawn once behind the still, this
+   * prepares every shader; otherwise the first scroll freezes each time a new part of the plant comes into view.
+   */
+  const showAll = () => {
+    const undo: (() => void)[] = []
+    root.traverse((o) => {
+      const { visible, frustumCulled } = o
+      undo.push(() => Object.assign(o, { visible, frustumCulled }))
+      o.visible = true
+      o.frustumCulled = false
+    })
+    return () => undo.forEach((f) => f())
+  }
+
   return {
     root,
     pose,
+    showAll,
     dispose() {
       for (const d of disposables) d.dispose()
       cars.dispose()

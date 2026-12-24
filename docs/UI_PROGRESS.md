@@ -48,6 +48,14 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   `tests/robot.test.ts` poses the real model through its whole stroke and fails if it comes within 3 cm of the pillar.
   The older sims keep their elbow-down arm (`armAngles` has a new optional argument).
 
+- 2026-12-24, U1 review, third round. The user: "the transitions when you scroll don't look good because the background
+  is now light and text background is quite dark". Dark text blocks slid over a white booth. Now **the whole site has two
+  tones with one meaning** (daylight = production, dark = agents investigating); rules in [`DESIGN.md`](../DESIGN.md).
+  **Petrol to copper is the default** (Claude's pick, until the user confirms or changes it); the stills, favicon and
+  pictures in `ui/` are regenerated. The other four colours stay behind `?look=` for now.
+- The world draws one hidden frame with everything visible before it appears (`showAll` in `build.ts`). Without it the
+  first scroll froze for up to 0.9 s, because each new area compiled its shaders on sight. New parts need nothing extra.
+
 ## U1: what was built
 
 - **The world** (`web/src/world/`): `stations.ts` (the story and the page places as numbers, tested),
@@ -82,14 +90,16 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 ## U1: measurements
 
 After the review rounds, frame rate cap off (`UNCAPPED=1 JOBS=1`), dev build, RTX 5060 laptop, five chapters:
-high 4.3 to 7.0 ms (2520x1575 pixels), medium 3.2 to 4.1 ms, low 0.5 to 0.7 ms. The scene is visible after 2.4 s. The
+high 4.3 to 7.0 ms (2520x1575 pixels), medium 3.2 to 4.1 ms, low 0.5 to 0.7 ms. The
 table below is from the first pass.
 
-Contrast with the white booth at 1440x900, 818 lines per option: copper, racing, titanium and petrol all pass; red has one
-miss, a Knowledge graph label under another node. Petrol also at 768x1024 (719 lines, pass) and 390x844 (424 lines, one
-miss where the temporary colour picker covers a number). Measure the chosen option again without the picker.
+Scrolling the whole story in 14 s, first pass / second pass, 165 Hz: median 7.3 / 6.9 ms on high, 6.0 ms on medium and
+low; 99th percentile 24 / 21 ms on high, 18 / 16 on medium; worst frame 131 / 29 ms on high, 25 / 21 on medium. Scene
+visible after 3.6 s in a fresh browser; the still covers that time.
+
+Contrast in the default colour, against the darkest and the brightest pixels behind each line: 0 misses at 1440x900
+(726 lines), 390x844 (397) and 768x1024 (643). The other colours were not measured again in the two-tone design.
 Pictures: [`ui/colour-options.webp`](ui/colour-options.webp).
-Until the choice, the default colours and the 36 stills are still the old magenta ones.
 
 Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 

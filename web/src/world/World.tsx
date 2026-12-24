@@ -8,7 +8,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { buildWorld, loadModels, type Models } from "./build"
 import { colors, u, v3 } from "./paint"
 import { damp, type State } from "./stations"
-import { goalState, onWorld, world } from "./store"
+import { goalState, onWorld, setDay, world } from "./store"
 import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
 
 type DrawTier = Exclude<Tier, "still">
@@ -87,8 +87,10 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
   }, [gl, scene, camera, set])
 
   useEffect(() => {
+    world.live = true
     const scene = get().scene as unknown as Scene
     const c = colors()
+    hall.current = c
     scene.background = new Color().copy(c.ground)
     scene.fog = new FogExp2(c.ground, 0.012)
     scene.add(plant.root)
@@ -120,6 +122,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       }
     })
     return () => {
+      world.live = false
       scene.remove(plant.root)
       scene.environment = null
       env.dispose()
@@ -141,6 +144,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     }
   }, [invalidate, size])
 
+  const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
   const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0 })
   const gov = useMemo(() => governor(), [])
@@ -164,12 +168,25 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     u.sweep.value = l.sweep
 
     plant.pose(s, dt, l.time, world.highlight)
+    // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
+    const c = hall.current!
+    const hallScene = frame.scene as unknown as Scene
+    const { background, fog } = hallScene as unknown as { background: Color; fog: FogExp2 }
+    background.lerpColors(c.ground, c.day, s.day)
+    fog.color.copy(background)
+    // thinner for the wide views, so their subject stays crisp
+    const far = Math.hypot(s.px - s.tx, s.py - s.ty, s.pz - s.tz)
+    fog.density = 0.012 + (Math.min(0.022, 0.14 / far) - 0.012) * s.day
+    hallScene.environmentIntensity = 0.5 + 0.35 * s.day
+    if (story) setDay(s.day)
     camera.position.set(s.px + l.x * 0.22, s.py + l.y * 0.1, s.pz)
     camera.lookAt(s.tx + l.x * 0.05, s.ty, s.tz)
     camera.fov = s.fov
     camera.setViewOffset(size.width, size.height, -s.sx * size.width, -s.sy * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
+    const undo = l.frames === 0 ? plant.showAll() : null
     pipeline.render()
+    undo?.()
 
     if (++l.frames === 3) onReady()
     const now = performance.now()

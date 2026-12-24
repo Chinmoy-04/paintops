@@ -19,6 +19,7 @@ export const u = {
   sweep: uniform(-20),
   tunnel: uniform(0),
   xray: uniform(0),
+  day: uniform(1),
   peel: uniform(0),
   env: uniform(0),
   equip: uniform(0),
@@ -35,6 +36,7 @@ export const colors = () => ({
   ok: tokenColor("--st-ok"),
   ground: tokenColor("--background"),
   light: tokenColor("--foreground"),
+  day: new Color(0.6, 0.615, 0.625), // the daylit hall, before tone mapping; --day-hall in index.css is its colour on screen
 })
 
 export const GUN_X = -0.4 // the clearcoat guns (kin.js, P.side.x)

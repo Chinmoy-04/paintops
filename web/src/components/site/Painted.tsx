@@ -14,6 +14,8 @@ export function Painted({ as: Tag = "h2", text, className, id }: { as?: "h1" | "
   const ref = useRef<HTMLHeadingElement>(null)
   useGSAP(
     () => {
+      // a story chapter fades in late in its arrival; paint its heading then
+      const chapter = ref.current!.closest("[data-chapter]")
       const mm = gsap.matchMedia()
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.fromTo(
@@ -25,7 +27,7 @@ export function Painted({ as: Tag = "h2", text, className, id }: { as?: "h1" | "
             duration: 0.9,
             ease: "power4.out",
             stagger: 0.06,
-            scrollTrigger: { trigger: ref.current, start: "top 82%", once: true },
+            scrollTrigger: { trigger: chapter ?? ref.current, start: chapter ? "top 45%" : "top 82%", once: true },
           },
         )
       })

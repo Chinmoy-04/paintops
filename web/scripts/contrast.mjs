@@ -1,6 +1,6 @@
 // Measures text contrast over the real picture, 3D included: node scripts/contrast.mjs [width] [height]
 // Needs the dev server. For every line of text on screen it hides the text, reads the pixels behind it, and compares
-// the text colour with the brightest 5 % of them (all our text is light). Prints what is below 4.5:1 (3:1 if large).
+// the text colour with the darkest and the brightest 5 % of them, whichever is worse. Prints what is below 4.5:1 (3:1 if large).
 import { spawnSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
@@ -26,7 +26,7 @@ const collect = `(() => {
       out.push({ t: n.data.trim().slice(0, 40), x: b.left, y: b.top, w: b.width, h: b.height, c: [...c], big: parseFloat(cs.fontSize) >= 24 || (parseFloat(cs.fontSize) >= 18.6 && +cs.fontWeight >= 700) })
     }
   }
-  const s = document.createElement("style"); s.id = "nt"; s.textContent = "*{color:transparent!important;-webkit-text-fill-color:transparent!important}"; document.head.append(s)
+  const s = document.createElement("style"); s.id = "nt"; s.textContent = "*{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important}"; document.head.append(s)
   return JSON.stringify(out) })()`
 const go = (p) => `(() => { document.getElementById("nt")?.remove(); const t = [...document.querySelectorAll("[data-chapter]")].map((e) => e.getBoundingClientRect().top + scrollY);
   const i = ${Math.floor(p)}; scrollTo({ top: i < ${LAST} ? t[i] + (t[i + 1] - t[i]) * ${p % 1} : t[i], behavior: "instant" }) })()`
@@ -57,10 +57,12 @@ for (const line of r.stdout.split("\n")) {
       ls.push([lum(data[i], data[i + 1], data[i + 2]), i])
     }
     ls.sort((a, b) => a[0] - b[0])
-    const [bg, i] = ls[Math.floor(ls.length * 0.95)]
     const a = t.c[3] / 255
-    const fg = lum(...[0, 1, 2].map((k) => t.c[k] * a + data[i + k] * (1 - a)))
-    const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+    const ratio = Math.min(...[0.05, 0.95].map((q) => {
+      const [bg, i] = ls[Math.floor(ls.length * q)]
+      const fg = lum(...[0, 1, 2].map((k) => t.c[k] * a + data[i + k] * (1 - a)))
+      return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)
+    }))
     n++
     if (ratio < (t.big ? 3 : 4.5)) {
       bad++

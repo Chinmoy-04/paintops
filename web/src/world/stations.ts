@@ -22,6 +22,7 @@ export const CHANNELS = [
   "tunnel", // inspection lights
   "explode", // the booth in layers
   "plant", // the other eight booths
+  "day", // 1: the hall is daylit (production); 0: dark (agents are investigating)
 ] as const
 export type Channel = (typeof CHANNELS)[number]
 export type State = Record<Channel, number>
@@ -32,7 +33,7 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, peel: 0, tunnel: 0, explode: 0, plant: 0,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, peel: 0, tunnel: 0, explode: 0, plant: 0, day: 1,
 }
 
 /** Desktop keys. A channel a key leaves out keeps the value of the key before it. */
@@ -42,6 +43,9 @@ const STORY_KEYS: Key[] = [
   // 1: down to the hood, until the orange peel shows
   { at: 0.95, px: 6.6, py: 2.15, pz: 1.7, tx: 4.3, ty: 1.35, tz: 0.15, fov: 26, sx: -0.16, peel: 1 },
   { at: 1.5, px: 6.2, py: 2.0, pz: 1.45, peel: 1 },
+  // the hall goes dark first, then the X-ray runs: lines of light need a dark room
+  { at: 1.6, day: 1, xray: 0 },
+  { at: 1.82, day: 0, xray: 0.12 },
   // 2: the X-ray; the camera slides along the booth while each specialist has its turn
   { at: 1.95, px: 5.6, py: 2.7, pz: 9.0, tx: 2.6, ty: 1.45, tz: 0, fov: 36, sx: 0.18, peel: 0, xray: 0.75, key: 0.6, wall: 0.5 },
   { at: 2.05, xray: 1, env: 1 },
@@ -55,11 +59,13 @@ const STORY_KEYS: Key[] = [
   // 3: the line is stopped; yellow until a person approves, then the car is solid and moves on
   { at: 3.0, px: 10.6, py: 1.75, pz: 4.3, tx: 3.9, ty: 1.35, fov: 34, sx: -0.18, hist: 0, xray: 0.9, wait: 1, key: 0.45, wall: 0.35 },
   { at: 3.38, px: 10.2, pz: 4.6, xray: 0.85, wait: 1, ok: 0, dist: 0 },
-  { at: 3.46, xray: 0, wait: 0, ok: 1 },
-  { at: 3.62, ok: 1, dist: 1.2, key: 1, wall: 1 },
+  { at: 3.46, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2 },
+  { at: 3.62, ok: 1, dist: 1.2 },
+  // the approval is given, the text has gone: daylight returns
+  { at: 3.7, day: 0, key: 0.22, wall: 0.2 },
   // 4: over the booth into the aisle, past the neighbour's four windows
-  { at: 3.84, px: 4, py: 8.2, pz: 0.5, tx: 1, ty: 1.2, tz: -5, fov: 40, sx: 0, ok: 0, dist: 4, plant: 1 },
-  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 5.2 },
+  { at: 3.84, px: 4, py: 8.2, pz: 0.5, tx: 1, ty: 1.2, tz: -5, fov: 40, sx: 0, ok: 0, dist: 4, plant: 1, day: 0.75, key: 1, wall: 1 },
+  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 5.2, day: 1 },
   { at: 4.0, px: -4.6, py: 1.75, pz: -2.95, tx: -1.7, ty: 1.35, tz: -7.6, fov: 48, sx: 0.12, dist: 6, plant: 1 },
   { at: 4.6, px: 4.2, tx: 6.4, dist: 7.5 },
   // 5: the inspection tunnel
@@ -146,18 +152,21 @@ export function storyState(progress: number, narrow = false): State {
   return out
 }
 
+/** Which chapters are told in daylight; their text is dark ink, the others' is light. */
+export const LIT = CHAPTERS.map((_, i) => i !== 2 && i !== 3)
+
 /** One place in the building per app page (the plan's "Path through the app"). */
-const at = (s: Partial<State>): State => ({ ...BASE, sx: 0.21, sy: -0.31, ...s })
+const at = (s: Partial<State>): State => ({ ...BASE, sx: 0.21, sy: -0.31, day: 0, ...s })
 export const PLACES = {
-  control: at({ px: 36, py: 21, pz: 12, tx: -8, ty: 0, tz: 0, fov: 30, plant: 1, sy: -0.2 }),
+  control: at({ day: 1, px: 36, py: 21, pz: 12, tx: -8, ty: 0, tz: 0, fov: 30, plant: 1, sy: -0.2 }),
   investigation: at({ px: 6.4, py: 2.5, pz: 8.2, tx: 1.8, ty: 1.35, fov: 30, xray: 1, env: 0.7, equip: 0.7, key: 0.6, wall: 0.5 }),
-  review: at({ px: 10.6, py: 1.8, pz: 4.6, tx: 4.2, ty: 1.4, fov: 32, wait: 1, key: 0.5, wall: 0.5 }),
-  tickets: at({ px: 13.2, py: 1.6, pz: 4.4, tx: 6.6, ty: 1.2, fov: 32, ok: 1, dist: 3 }),
+  review: at({ day: 1, px: 10.6, py: 1.8, pz: 4.6, tx: 4.2, ty: 1.4, fov: 32, wait: 1, key: 0.5, wall: 0.5 }),
+  tickets: at({ day: 1, px: 13.2, py: 1.6, pz: 4.4, tx: 6.6, ty: 1.2, fov: 32, ok: 1, dist: 3 }),
   workflows: at({ px: 7.5, py: 4.4, pz: 4.2, tx: 1.5, ty: 2.6, tz: -1.6, fov: 34, xray: 1, proc: 1, key: 0.6, wall: 0.6 }),
   graph: at({ px: -4.8, py: 4.3, pz: 4.6, tx: 1.5, ty: 2.4, tz: -1.6, fov: 34, xray: 1, proc: 1, hist: 0.6, key: 0.6, wall: 0.6 }),
-  retrieval: at({ px: 0.5, py: 2.0, pz: -2.95, tx: 4.6, ty: 1.4, tz: -7.8, fov: 46, plant: 1, dist: 6 }),
-  observability: at({ px: 21, py: 1.8, pz: 1.4, tx: 14.8, ty: 1.4, fov: 40, tunnel: 1, dist: 12, key: 0.6, wall: 0.4 }),
-  compare: at({ px: 15, py: 6.5, pz: 0.2, tx: 3, ty: 0.6, tz: -4.4, fov: 38, plant: 1 }),
+  retrieval: at({ day: 1, px: 0.5, py: 2.0, pz: -2.95, tx: 4.6, ty: 1.4, tz: -7.8, fov: 46, plant: 1, dist: 6 }),
+  observability: at({ day: 1, px: 21, py: 1.8, pz: 1.4, tx: 14.8, ty: 1.4, fov: 40, tunnel: 1, dist: 12, key: 0.6, wall: 0.4 }),
+  compare: at({ day: 1, px: 15, py: 6.5, pz: 0.2, tx: 3, ty: 0.6, tz: -4.4, fov: 38, plant: 1 }),
 } satisfies Record<string, State>
 export type Place = keyof typeof PLACES
 

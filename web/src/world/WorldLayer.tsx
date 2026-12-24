@@ -1,6 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
-import { CHAPTERS } from "./stations"
 import { onWorld, setWorld, world } from "./store"
 import { detectTier, type Tier } from "./tier"
 
@@ -10,7 +9,7 @@ const World = lazy(() => import("./World"))
 
 /** The still that belongs to the current view. */
 function stillName(): string {
-  return world.view.kind === "story" ? `story-${Math.min(CHAPTERS.length - 1, Math.round(world.view.progress))}` : world.view.place
+  return world.view.kind === "story" ? `story-${world.view.chapter}` : world.view.place
 }
 
 class Guard extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
@@ -26,7 +25,7 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
   }
 }
 
-export function WorldLayer({ work }: { work: boolean }) {
+export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dark" }) {
   const [tier, setTier] = useState<Tier | null>(null)
   const [ready, setReady] = useState(false)
   const [still, setStill] = useState(stillName)
@@ -70,7 +69,7 @@ export function WorldLayer({ work }: { work: boolean }) {
           </Guard>
         </div>
       )}
-      {work && <div className="work-scrim absolute inset-0" />}
+      {work && <div data-tone={tone} className="work-scrim absolute inset-0" />}
     </div>
   )
 }

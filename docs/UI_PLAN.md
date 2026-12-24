@@ -40,8 +40,8 @@ Dark surroundings make the colours glow. The home page starts in the dark booth 
 - The same three movements everywhere: *sweep* (light passes over a surface as it appears), *spray* (colour fills in), *X-ray* (solid becomes lines).
 - All pages are compared side by side at the end of every phase. Any page that looks like another site is fixed before the PR.
 
-**Changed on 2026-12-24 after the user saw U1:** no magenta or violet. The signature paint is chosen from five options
-(`?look=` on the site, see `UI_PROGRESS.md`). Surface maps, occlusion, soft shadows, caustics, subsurface scattering,
+**Changed on 2026-12-24 after the user saw U1:** no magenta or violet; petrol to copper is the default until the user
+confirms it. The shop is new, white and daylit; it is dark only while agents investigate (`DESIGN.md`, "Two tones"). Surface maps, occlusion, soft shadows, caustics, subsurface scattering,
 rim light and ACES tone mapping moved from U3 into U1.
 
 **The signature effect: X-ray.** When the agents investigate, the real car and booth dissolve into a glowing line-and-point view that shows what each agent is looking at: air, nozzle, paint line, past cars. When a person approves, everything turns solid again. It appears on Home, in the Demo and in every live investigation, so visitors learn it once.

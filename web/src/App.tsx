@@ -76,7 +76,7 @@ function Sidebar({ route }: { route: Route }) {
                   <Icon className={cn("size-4", active && "text-paint")} aria-hidden />
                   <span>{label}</span>
                   {r.name === "review" && waiting > 0 && (
-                    <span className="tabular ml-auto rounded-full bg-st-wait px-2 text-xs font-semibold text-primary-foreground" aria-label={`${waiting} waiting`}>
+                    <span className="tabular ml-auto rounded-full bg-primary px-2 text-xs font-semibold text-primary-foreground" aria-label={`${waiting} waiting`}>
                       {waiting}
                     </span>
                   )}
@@ -106,13 +106,16 @@ export function App() {
   }, [route.name])
   return (
     <>
-      <WorldLayer work={!story} />
+      <WorldLayer work={!story} tone={toneOf(route.name)} />
       <PaintPass pass={route.name} />
       <LookPicker />
       {story ? <Home route={route} /> : <WorkPage key={route.name} route={route} />}
     </>
   )
 }
+
+/** Pages about everyday production are daylit; pages that look inside the agents are dark, like the X-ray they show. */
+const toneOf = (page: Route["name"]) => (page === "investigation" || page === "workflows" || page === "graph" ? "dark" : "light")
 
 /** Every page except Home: the menu on the left, the page's scene behind its header, and a next stop at the end. */
 function WorkPage({ route }: { route: Route }) {
@@ -127,7 +130,7 @@ function WorkPage({ route }: { route: Route }) {
     }
   }, [])
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
+    <div data-tone={toneOf(route.name)} className="flex min-h-dvh flex-col text-foreground md:flex-row">
       <Sidebar route={route} />
       <main className="page-in flex min-w-0 flex-1 flex-col">
         <ReadOnlyBanner />

@@ -12,8 +12,8 @@ import { buttonVariants } from "@/components/ui/button"
 import { DECISIONS, DEMO, INVESTIGATORS, LESSONS, MODEL_CREDITS, NUMBERS, OPENING, PERSON, PROBLEM, STACK } from "@/content/story"
 import { href, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
-import { CHAPTERS, LAST, progressAt } from "@/world/stations"
-import { setWorld, world } from "@/world/store"
+import { CHAPTERS, LAST, LIT, progressAt } from "@/world/stations"
+import { setDay, setWorld, world } from "@/world/store"
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -59,8 +59,11 @@ function Story({ route }: { route: Route }) {
       }
       const read = () => {
         const progress = progressAt(window.scrollY, tops.current)
-        setWorld({ view: { kind: "story", progress } })
-        setChapter(Math.min(LAST, Math.floor(progress + 0.12)))
+        const now = place(root.current!, tops.current)
+        setWorld({ view: { kind: "story", progress, chapter: now } })
+        // without the live world nothing else sets the light: take it from the still that is shown
+        if (!world.live) setDay(LIT[now] ? 1 : 0)
+        setChapter(now)
         setStep(Math.floor((progress % 1) * 20) / 20)
       }
       measure()
@@ -95,7 +98,8 @@ function Story({ route }: { route: Route }) {
     const y = route.name === "demo" ? (tops.current[LAST] ?? 0) : 0
     window.scrollTo({ top: y, behavior: "instant" })
     lenis?.scrollTo(y, { immediate: true, force: true })
-    setWorld({ view: { kind: "story", progress: route.name === "demo" ? LAST : 0 } })
+    const open = route.name === "demo" ? LAST : 0
+    setWorld({ view: { kind: "story", progress: open, chapter: open } })
     ScrollTrigger.refresh()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new route moves the page, not a new Lenis instance
   }, [route.name])
@@ -104,7 +108,8 @@ function Story({ route }: { route: Route }) {
   const stepOf = (i: number, bounds: number[]) => bounds.filter((b) => at(i) >= b).length
 
   return (
-    <div ref={root}>
+    <div ref={root} data-tone={LIT[chapter] ? "light" : "dark"} className="story text-foreground">
+      <div className="story-haze" aria-hidden />
       <SiteHeader route={route} />
       <ChapterRail chapter={chapter} onGo={goTo} />
       <main>
@@ -209,20 +214,58 @@ function Story({ route }: { route: Route }) {
 
 const H2 = "max-w-[15ch] text-[clamp(2.1rem,4.2vw,4.1rem)]"
 
-/** One chapter: its text stays pinned while the camera arrives, then leaves with the scroll. */
+const ease = (x: number) => {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * (3 - 2 * t)
+}
+const still = matchMedia("(prefers-reduced-motion: reduce)")
+
+/**
+ * Hands the screen from one chapter to the next, from the scroll position alone. One chapter's text leaves and the next
+ * arrives in the same screenful of scrolling (r from 0 to 1). The old text fades first and the new one after it, both
+ * drifting a little instead of travelling the whole screen, so for a moment there is only the scene: that is when the
+ * light and the side of the haze change. Returns the chapter the screen belongs to.
+ */
+function place(root: HTMLElement, tops: number[]): number {
+  const vh = window.innerHeight
+  const y = window.scrollY
+  const sections = [...root.querySelectorAll<HTMLElement>("[data-chapter]")]
+  let now = 0
+  while (now < LAST && y >= tops[now + 1] - vh / 2) now++
+  if (still.matches) return now
+  const haze = { left: 0, right: 0, wide: 0 }
+  sections.forEach((s, i) => {
+    const text = s.querySelector<HTMLElement>("[data-text]")!
+    const arrive = i ? (y - (tops[i] - vh)) / vh : 1
+    const leave = i < LAST ? (y - (tops[i + 1] - vh)) / vh : 0
+    const seen = ease((arrive - 0.52) / 0.4) * (1 - ease(leave / 0.42))
+    const drift = 0.84 * vh * (Math.min(1, Math.max(0, leave)) - (1 - Math.min(1, Math.max(0, arrive))))
+    text.style.opacity = seen.toFixed(3)
+    text.style.transform = drift ? `translate3d(0, ${drift.toFixed(1)}px, 0)` : ""
+    text.style.pointerEvents = seen < 0.5 ? "none" : ""
+    haze[s.dataset.side as keyof typeof haze] += ease((arrive - 0.35) / 0.5) * (1 - ease((leave - 0.05) / 0.55))
+  })
+  const el = root.querySelector<HTMLElement>(".story-haze")!
+  for (const [side, v] of Object.entries(haze)) {
+    const value = Math.min(1, v).toFixed(3)
+    if (el.style.getPropertyValue(`--haze-${side}`) !== value) el.style.setProperty(`--haze-${side}`, value)
+  }
+  return now
+}
+
+/** One chapter: its text stays pinned while the camera arrives, then fades out before the next one comes. */
 function Chapter(props: { index: number; side: "left" | "right"; className?: string; wide?: boolean; pinned?: boolean; children: ReactNode }) {
   const { index, side, className, wide, pinned = true, children } = props
   return (
-    <section data-chapter={index} aria-label={CHAPTERS[index]} className={cn("relative motion-reduce:h-auto", className)}>
+    <section data-chapter={index} data-side={wide ? "wide" : side} data-tone={LIT[index] ? "light" : "dark"} aria-label={CHAPTERS[index]} className={cn("relative text-foreground motion-reduce:h-auto", className)}>
       <div
         className={cn(
-          "flex min-h-svh items-end px-5 pt-[36svh] pb-8 md:px-10 lg:items-center lg:py-24 motion-reduce:static",
+          "chapter-panel flex min-h-svh items-end px-5 pt-[36svh] pb-8 md:px-10 lg:items-center lg:py-24 motion-reduce:static",
           pinned && "sticky top-0",
-          wide && "story-scrim-wide",
-          side === "left" ? "story-scrim-left justify-start" : "story-scrim-right justify-end lg:pr-24",
+          side === "left" ? "justify-start" : "justify-end lg:pr-24",
         )}
       >
-        <div className={cn("flex w-full flex-col gap-5 lg:gap-6", wide ? "max-w-[46rem]" : "max-w-[37rem]")}>{children}</div>
+        <div data-text className={cn("flex w-full will-change-[transform,opacity] flex-col gap-5 lg:gap-6", wide ? "max-w-[46rem]" : "max-w-[37rem]")}>{children}</div>
       </div>
     </section>
   )

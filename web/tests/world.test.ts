@@ -43,7 +43,7 @@ test("the state is finite, continuous and the same in both directions", () => {
 test("effects stay between 0 and 1 and the camera above the floor", () => {
   for (let i = 0; i <= 2000; i++) {
     const s = storyState((i / 2000) * LAST)
-    for (const c of ["xray", "env", "equip", "proc", "hist", "wait", "ok", "peel", "tunnel", "explode", "plant"] as const)
+    for (const c of ["xray", "env", "equip", "proc", "hist", "wait", "ok", "peel", "tunnel", "explode", "plant", "day"] as const)
       assert.ok(s[c] >= 0 && s[c] <= 1, `${c} at ${(i / 2000) * LAST}`)
     assert.ok(s.py > 0.6)
   }
