@@ -89,6 +89,9 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   off in sight**, and every object in the scene comes from the Blender scripts with the booth's own materials.
 - 2026-12-25, U4 second review by the user, four faults, fixed on the same branch: an X-ray car stood in front of the barrier; a
   car vanished at the line's end while the camera turned; the last section stood still; the sanded panel looked wrong.
+- 2026-12-25, U4 third review by the user: the pool under the grating glowed blue while the X-ray retreated (fixed), and **the
+  theme can be chosen from the menu**. This settles the open question from U1: petrol to copper stays the default, and all nine
+  colour sets stay for good, so nothing is to be deleted. The `?look=` bar at the bottom is gone.
 
 ## U4: what was built
 
@@ -123,6 +126,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   metal, then a new coat that arrives as droplets.
 - **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
   camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
+- **Themes** (`lib/look.ts`, `ThemePicker.tsx`): in the menu with names, in the sidebar of the work pages as chips. The choice is
+  kept in the browser; `?look=red` still shows one without keeping it. The 3D world changes at once: every theme colour in a
+  shader is a live value (`v3()` in `paint.ts`), and `retint()` in `build.ts` renews lamps and lettering. The stills exist in the
+  default colours only; other themes show them in grey until the live world is there.
 - **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
   in the picture and a table below; on wide screens the table is there for screen readers, and visible without the live world.
 - **Windows squarer than 1.55 to 1** see as much from side to side as wide ones; a large upright tablet has the results' text
@@ -132,7 +139,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
   [`ui/u4-opening.webp`](ui/u4-opening.webp); after the review [`ui/u4-windows.webp`](ui/u4-windows.webp) and
   [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp), after the second one
-  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp) (these replace chapters 3 to 6 of the first two).
+  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp), themes [`ui/u4-themes.webp`](ui/u4-themes.webp) (these replace chapters 3 to 6 of the first two).
 
 ## U4: measurements
 
@@ -156,7 +163,11 @@ find sudden jumps. What the last runs still marked was looked at: camera movemen
 
 After the second review: 4.5 to 5.7 ms on high, 2.4 to 4.0 on medium, 0.5 to 1.5 on low; at most 329 draw calls and 1,840,000
 triangles (last section). Loading was measured in turn with the version before it, on a laptop that had become slower: 8.8 s
-against 8.6 and 8.8 on high, 3.6 against 3.7 and 3.3 on low, so no slower. Contrast: 0 misses at 1440x900 and 390x844. 14 web tests, 210 Python tests (2 skipped).
+against 8.6 and 8.8 on high, 3.6 against 3.7 and 3.3 on low, so no slower. Contrast: 0 misses at 1440x900 and 390x844.
+
+After the third review: text contrast at 1440x900 has 0 misses in all nine themes (908 lines each; the light green `--st-ok` is a
+little darker for it). Loading, in turn with the version before: phones the same (2.8 to 3.0 s); high 0.1 to 0.8 s slower in
+five pairs, but the new one always ran first, and the reversed order was too noisy to settle it. 14 web tests, 210 Python tests (2 skipped).
 
 - **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
   it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.
@@ -338,6 +349,9 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   event starts from nothing and is complete while its text can be read.
 - Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.
 - `?plan` holds the opening drawing, for its still.
+- A theme colour in the 3D goes through `v3(c.name)`, never `vec3(c.name.r, ...)`; what copies a colour (a light, a canvas) must be
+  renewed in `retint()`. Check new things in two or three themes.
+- What is not dissolved by the X-ray must not carry its glowing edge (`agentGlow`).
 - **Watch the loading time of new shaders:** two calculated noises in one paint material cost a second; the same from a texture
   cost nothing. Merge what shares a material: every mesh and material of its own costs too.
 - **The high tier has 0.7 MB left** of its 6 MB. New models should replace or shrink something.

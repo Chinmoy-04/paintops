@@ -6,6 +6,7 @@ import { bloom } from "three/addons/tsl/display/BloomNode.js"
 import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
 import { ao } from "three/addons/tsl/display/GTAONode.js"
+import { currentLook, onLook } from "@/lib/look"
 import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models } from "./build"
 import { colors, u, v3 } from "./paint"
@@ -138,17 +139,24 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       const env = pmrem.fromScene(room, 0.03)
       scene.environment = env.texture
       scene.environmentIntensity = 0.5
-      room.traverse((o) => {
-        if (o instanceof Mesh) {
-          o.geometry.dispose()
-          ;(o.material as MeshBasicNodeMaterial).dispose()
-        }
+      if (plant.look !== currentLook()) plant.retint() // the theme changed while the plant was being built
+      const offLook = onLook(() => {
+        plant.retint()
+        pmrem.fromScene(room, 0.03, 0.1, 100, { renderTarget: env })
+        invalidate()
       })
       // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
       // seconds, and again each time a new part of the plant comes into view.
       plant.pose(goalState(), 0, 0, null, world.narrow)
       const undo = plant.showAll()
       clear = () => {
+        offLook()
+        room.traverse((o) => {
+          if (o instanceof Mesh) {
+            o.geometry.dispose()
+            ;(o.material as MeshBasicNodeMaterial).dispose()
+          }
+        })
         scene.remove(plant.root)
         scene.environment = null
         env.dispose()

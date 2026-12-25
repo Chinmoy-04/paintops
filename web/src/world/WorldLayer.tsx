@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
+import { DEFAULT_LOOK, useLook } from "@/lib/look"
 import { cn } from "@/lib/utils"
 import { onWorld, setWorld, world } from "./store"
 import { detectTier, type Tier } from "./tier"
@@ -53,6 +54,7 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
 
   const fail = useCallback(() => setTier("still"), [])
   const show = useCallback(() => setReady(true), [])
+  const look = useLook() // the stills are in the default colours: another theme shows them without colour
   const live = tier !== null && tier !== "still"
   useEffect(() => {
     document.documentElement.dataset.world = live && ready ? "live" : "still"
@@ -62,8 +64,8 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
   const file = plan ? "plan" : still
   return (
     <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" data-tone={plan ? "light" : undefined} aria-hidden>
-      {!(live && covered) && !document.documentElement.dataset.look && (
-        <picture key={file} className={cn(plan && "plan-draws")}>
+      {!(live && covered) && (
+        <picture key={file} className={cn(plan && "plan-draws", look !== DEFAULT_LOOK && "grayscale")}>
           <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${file}-m.webp`} />
           <img src={`${import.meta.env.BASE_URL}world/${file}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
         </picture>

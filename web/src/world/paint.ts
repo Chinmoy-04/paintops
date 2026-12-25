@@ -114,7 +114,7 @@ export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(1.6) as F
 
   const white = vec3(1, 0.985, 0.97)
-  const tint = mix(vec3(c.flop.r, c.flop.g, c.flop.b), vec3(c.glow.r, c.glow.g, c.glow.b), step(0.5, fract(floor(wx.add(5).div(BAY)).mul(0.5))))
+  const tint = mix(v3(c.flop), v3(c.glow), step(0.5, fract(floor(wx.add(5).div(BAY)).mul(0.5))))
   const wallColor = mix(vec3(0.95, 0.97, 1), tint, 0.2)
   return white.mul(ceiling.add(sweep).add(arches).add(archW)).add(wallColor.mul(wall)) as unknown as V3
 }
@@ -273,4 +273,9 @@ export function carPaint(web: DataTexture, skin: DataTexture, only: F = float(1)
   return m
 }
 
-export const v3 = (c: Color) => vec3(c.r, c.g, c.b)
+/** A theme colour as a live value: when the theme changes, the shaders follow without being built again. */
+const live = new WeakMap<Color, V3>()
+export function v3(c: Color): V3 {
+  if (!live.has(c)) live.set(c, vec3(uniform(c) as unknown as V3))
+  return live.get(c)!
+}

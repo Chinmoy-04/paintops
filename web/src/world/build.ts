@@ -11,6 +11,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { NUMBERS } from "@/content/story"
+import { currentLook } from "@/lib/look"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
 import { BAY, carPaint, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
 import { causticTexture, caustics, detail, detailTexture, fresnel, skinTexture, softShadow, toView } from "./surface"
@@ -107,6 +108,7 @@ const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new BoxGeo
 
 export function buildWorld(models: Models, opt: BuildOptions) {
   const c = colors()
+  const look = currentLook()
   const root = new Group()
   const disposables: { dispose(): void }[] = []
   const own = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x)
@@ -276,7 +278,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   glassMat.emissiveNode = mirrored.mul(0.3)
   glassMat.opacityNode = fresnel(normalWorldGeometry as unknown as V3, 3).mul(0.5).add(0.1)
   glassMat.maskNode = solid
-  const pitWater = surface(vec3(0.03, 0.1, 0.11), 0.08, 0, mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.4).mul(caustics(web, positionWorld.xz as never, 0.6)).mul(u.key).mul(0.5))
+  const pitShine = mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.4).mul(caustics(web, positionWorld.xz as never, 0.6)).mul(u.key).mul(0.5)
+  const pitWater = surface(vec3(0.03, 0.1, 0.11), 0.08, 0)
   // paint lines: what the process specialist looks at. Paint runs through them in pulses, each line in its own time
   const lineNo = positionWorld.y.sub(2.86).div(0.12).round().clamp(0, 2)
   const beat = fract(positionWorld.x.mul(0.45).sub(u.time.mul(0.5)).add(lineNo.mul(0.33)))
@@ -305,6 +308,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const pitMat = modelled(0.07)
   pitMat.maskNode = pitWater.maskNode = null
   pitMat.emissiveNode = mirrored.mul(0.07)
+  pitWater.emissiveNode = pitShine // without the X-ray's glowing edge: what never dissolves would glow all over
   if (realPit) build(root, ["Grating", "Pit", "PitWater"], pitMat, wallTube, ["PitWater"]) // the bars' own lines would merge into a white slab
 
   // ------------------------------------------------------------------ conveyors, in lengths of 6 m
@@ -557,13 +561,18 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const pen = page.getContext("2d")!
   pen.textBaseline = "alphabetic"
   const words: BufferGeometry[] = []
+  const written: (() => void)[] = [] // to write it again in another theme's colours
   /** Writes one line and returns its width in metres; `height` is that of its capitals. */
   const letter = (text: string, height: number, color: Color, font: string, x: number, y: number) => {
     const row = words.length
-    pen.font = font
-    pen.fontStretch = font === LETTERING ? "expanded" : "normal"
-    pen.fillStyle = `#${color.getHexString()}`
-    pen.fillText(text, 8, row * LINE + 73)
+    const write = () => {
+      pen.font = font
+      pen.fontStretch = font === LETTERING ? "expanded" : "normal"
+      pen.fillStyle = `#${color.getHexString()}`
+      pen.fillText(text, 8, row * LINE + 73)
+    }
+    write()
+    written.push(write)
     const w = Math.min(page.width, Math.ceil(pen.measureText(text).width) + 16)
     const k = height / 51 // the capitals are about 51 of the 96 pixels
     const g = new PlaneGeometry(w * k, LINE * k).translate(x + (w / 2 - 8) * k, y, -1.6)
@@ -736,10 +745,11 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   inspected.rotation.set(-0.62, 0.12, 0, "YXZ")
   inspected.scale.setScalar(0.82)
 
+  let redraw = () => {}
   // everything written on them is one picture: the log, the gauge's face and the chutes' names
   {
     const SCREEN = [1456, 752]
-    const faces = own(canvasTexture([1536, 1080], (x) => {
+    const draw = (x: CanvasRenderingContext2D) => {
       const ink = (col: Color, a = 1) => `rgba(${[col.r, col.g, col.b].map((v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))).join()},${a})`
       const write = (text: string, px: number, py: number, font: string, fill: string) => {
         x.font = `${font} 'Geist Variable', sans-serif`
@@ -804,7 +814,15 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       write("confidence", gx, gy + 82, "600 30px", ink(c.ground))
       // the chutes
       ;["Monitor", "Action"].forEach((name, i) => write(name, 560 + i * 460, 880, "650 96px", ink(c.ground)))
-    }))
+    }
+    const faces = own(canvasTexture([1536, 1080], draw))
+    redraw = () => {
+      const x = (faces.image as HTMLCanvasElement).getContext("2d")!
+      x.clearRect(0, 0, 1536, 1080)
+      x.textAlign = "start"
+      draw(x)
+      faces.needsUpdate = true
+    }
     const cut = (px: number, py: number, w: number, h: number, wide: number, cx: number, cy: number, z: number) => {
       const g = new PlaneGeometry(wide, (wide * h) / w).translate(cx, cy, z)
       const uv = g.getAttribute("uv")
@@ -1080,8 +1098,20 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return () => undo.forEach((f) => f())
   }
 
+  /** The theme has changed. The shaders follow by themselves (v3 in paint.ts); lamps and lettering hold copies. */
+  const retint = () => {
+    magenta.color.copy(c.face)
+    violet.color.copy(c.glow)
+    pen.clearRect(0, 0, page.width, page.height)
+    for (const write of written) write()
+    script.needsUpdate = true
+    redraw()
+  }
+
   return {
     root,
+    look,
+    retint,
     haze: grain,
     pose,
     tagAt,

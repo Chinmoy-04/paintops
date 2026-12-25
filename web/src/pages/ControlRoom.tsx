@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api } from "@/lib/api"
 import { ago, clock, shortId, words } from "@/lib/format"
 import { nodeLabel } from "@/lib/graph"
+import { useLook } from "@/lib/look"
 import { navigate } from "@/lib/router"
 import { usePlantFeed } from "@/lib/sse"
 import type { Booth, FeedItem } from "@/lib/types"
@@ -147,6 +148,7 @@ function StatStrip() {
 }
 
 function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onSelect: (id: string | null) => void; feed: FeedItem[] }) {
+  const look = useLook()
   const booths = useQuery({ queryKey: ["booths"], queryFn: api.booths, refetchInterval: 15_000 })
   const list = useQuery({ queryKey: ["investigations"], queryFn: () => api.investigations(), refetchInterval: 10_000 })
   const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 10_000 })
@@ -183,6 +185,7 @@ function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onS
         <>
         <Suspense fallback={<Skeleton className="h-[460px]" />}>
           <PlantFloor3D
+            key={look}
             booths={booths.data}
             investigations={list.data ?? []}
             activeRuns={stats.data?.active_runs ?? 0}
