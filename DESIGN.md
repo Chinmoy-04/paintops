@@ -38,6 +38,7 @@ scene, or the other way round, look broken.
   `App.tsx`).
 - The 3D hall has the same switch (`day` in `stations.ts`): background, fog, floor and light move together. The colour
   of the lit hall on screen is `--day-hall`; measure it again if the light in the scene changes.
+- Nothing in the 3D scene appears or disappears in sight: it comes out of the haze, or was there before the camera turned.
 - One fixed haze (`.story-haze`) in the hall's own colour sits behind the story's text. No section has its own ground.
 - Between chapters the old text fades out before the new text fades in, and tone, light and haze change in the gap
   (`place()` in `Home.tsx`).

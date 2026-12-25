@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { luminance, mix, pass, screenSize, smoothstep, vec2, vec3, vec4 } from "three/tsl"
-import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, Vector3, type Node } from "three/webgpu"
+import { abs, densityFogFactor, fog, luminance, max, mix, pass, positionWorld, screenSize, smoothstep, step, vec2, vec3, vec4 } from "three/tsl"
+import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, Vector3, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
 import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
@@ -109,7 +109,12 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       const c = colors()
       hall.current = c
       scene.background = new Color().copy(c.ground)
-      scene.fog = new FogExp2(c.ground, 0.012)
+      // Haze, thicker with distance. It also hides the other lines and booths until the story needs them (u.veil), so nothing
+      // is switched on or off in sight. The floor stays, and only fades far behind.
+      const { x, y, z } = positionWorld
+      // (the booths further up the middle line are not drawn at all at full veil, when chapter 7 lifts the bodies to their height)
+      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.996))).mul(smoothstep(0.01, 0.05, y)).max(smoothstep(-6, -17, z))
+      ;(scene as Scene & { fogNode: unknown }).fogNode = fog(u.fogColor, max(densityFogFactor(u.fog), elsewhere.mul(u.veil)))
       scene.add(plant.root)
       // a small light-box room, blurred: soft tinted reflections for metal and paint
       const room = new Scene()
@@ -215,12 +220,12 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
-    const { background, fog } = hallScene as unknown as { background: Color; fog: FogExp2 }
+    const background = hallScene.background as Color
     background.lerpColors(c.ground, c.day, s.day)
-    fog.color.copy(background)
+    ;(u.fogColor.value as Color).copy(background)
     // thinner for the wide views, so their subject stays crisp
     const far = Math.hypot(s.px - s.tx, s.py - s.ty, s.pz - s.tz)
-    fog.density = 0.012 + (Math.min(0.022, 0.14 / far) - 0.012) * s.day
+    u.fog.value = 0.012 + (Math.min(0.022, 0.14 / far) - 0.012) * s.day
     hallScene.environmentIntensity = 0.5 + 0.35 * s.day
     if (story) setDay(s.day)
     camera.position.set(s.px + l.x * 0.22, s.py + l.y * 0.1, s.pz)

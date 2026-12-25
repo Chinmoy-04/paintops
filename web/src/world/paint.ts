@@ -38,6 +38,11 @@ export const u = {
   dust: uniform(0),
   run: uniform(0),
   shade: uniform(0),
+  scan: uniform(-20), // where the measuring frame of the neighbour booth stands
+  fog: uniform(0.012), // the hall's haze: how dense, its colour, and how far it hides the rest of the plant
+  fogColor: uniform(new Color()),
+  veil: uniform(1),
+  open: uniform(0), // the booths' ceilings dissolve, so that you look in from above
   env: uniform(0),
   equip: uniform(0),
   proc: uniform(0),
@@ -249,6 +254,11 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const flakes = glint(-1.05).add(glint(1.05)).mul(u.key).mul(base).mul(smoothstep(24, 5, positionWorld.distance(cameraPosition)))
   const flash = mix(v3(c.glow), vec3(1, 1, 1), 0.45).mul(flakes).mul(clear.mul(0.75).add(0.25)).mul(0.3)
 
+  // ---- the neighbour's body is being measured: a line of light, and a fine grid on what it has passed
+  const side = X.sub(u.scan) as F
+  const mesh = (v: F) => smoothstep(0.0045, 0.002, abs(fract(v.div(0.14)).sub(0.5)).mul(0.14))
+  const measured = smoothstep(0.022, 0.006, abs(side)).mul(1.6).add(max(mesh(p.x as F), max(mesh(p.y as F), mesh(p.z as F))).mul(smoothstep(0, -0.05, side)).mul(0.5)).mul(step(positionWorld.z, -5.5)).mul(step(0, X)) as F
+
   // ---- gloss: the lamps as the clear mirrors them, and wide and tinted as the metallic coat does
   const { solid, edge } = solidMask()
   m.maskNode = solid
@@ -257,7 +267,7 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const mirror = pow(facing.oneMinus(), 4).mul(0.9).add(0.085) as F
   const gloss = stripLight(P, R, rough.mul(0.028).add(0.008) as F).mul(mirror).mul(clear).mul(inHole.oneMinus())
   const sheen = stripLight(P, reflect(V.negate(), normalWorld) as unknown as V3, 0.16).mul(body).mul(base).mul(0.3)
-  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).mul(rings.oneMinus()).add(vec3(0.55, 0.02, 0.012).mul(rings)).add(mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6))
+  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).mul(rings.oneMinus()).add(vec3(0.55, 0.02, 0.012).mul(rings)).add(vec3(1, 0.985, 0.97).mul(measured)).add(mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6))
   return m
 }
 

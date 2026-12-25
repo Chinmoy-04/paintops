@@ -75,7 +75,7 @@ test("each chapter's event starts from nothing and is complete while its text ca
   for (const narrow of [false, true]) {
     const at = (p: number) => storyState(p, narrow)
     assert.ok(at(1.05).lap < 0.01 && at(1.55).lap > 1.99 && at(1.4).spot > 0.99, "the defect comes back twice")
-    assert.ok(at(4.95).chart < 0.05 && at(5.2).chart > 0.99 && at(5.6).chart > 0.99, "the results")
+    assert.ok(at(5.1).chart < 0.05 && at(5.32).chart > 0.99 && at(5.6).chart > 0.99, "the results")
     assert.ok(at(6.05).mend < 0.01 && at(6.65).mend > 0.99, "the repaired panel")
     assert.ok(at(7).explode < 0.01 && at(7.6).explode > 0.99, "the layers")
   }
@@ -126,4 +126,19 @@ test("the governor lowers quality for steady slowness, not for one long frame", 
   assert.equal(g.push(40), "lower")
   assert.equal(lowerTier("high"), "medium")
   assert.equal(lowerTier("low"), null)
+})
+
+test("the inspection tunnel is in the picture from the last window of chapter 4 until its lights become the results", () => {
+  for (const narrow of [false, true])
+    for (let p = 4.83; p <= 5.2; p += 0.005) {
+      const s = storyState(p, narrow)
+      const len = (v: number[]) => Math.hypot(...v)
+      const look = [s.tx - s.px, s.ty - s.py, s.tz - s.pz]
+      // the angle to the nearest of its eight arches, against half the picture's height (it is at least as wide as that is high, or a phone)
+      const best = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const to = [10.5 + i * 1.5 - s.px, 1.5 - s.py, -s.pz]
+        return Math.acos((to[0] * look[0] + to[1] * look[1] + to[2] * look[2]) / len(to) / len(look))
+      }))
+      assert.ok((best * 180) / Math.PI < s.fov / 2, `nothing to see at ${p.toFixed(3)}`)
+    }
 })

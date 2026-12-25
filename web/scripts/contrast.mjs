@@ -30,7 +30,7 @@ const collect = `(() => {
   return JSON.stringify(out) })()`
 const go = (p) => `(() => { document.getElementById("nt")?.remove(); const t = [...document.querySelectorAll("[data-chapter]")].map((e) => e.getBoundingClientRect().top + scrollY);
   const i = ${Math.floor(p)}; scrollTo({ top: i < ${LAST} ? t[i] + (t[i + 1] - t[i]) * ${p % 1} : t[i], behavior: "instant" }) })()`
-const views = CHAPTERS.map((_, i) => i + (i < LAST ? 0.12 : 0)).concat(2.3, 2.5, 2.7, 3.35, 4.22, 4.4, 4.57, 5.4, 6.35, 6.5, 7.35, 7.6)
+const views = CHAPTERS.map((_, i) => i + (i < LAST ? 0.12 : 0)).concat(2.3, 2.5, 2.7, 3.35, 4.25, 4.45, 4.65, 5.05, 5.4, 6.35, 6.5, 7.35, 7.6)
 const pages = ["control", "review", "tickets", "workflows", "observability", "retrieval", "graph", ...(process.env.EXTRA?.split(",") ?? [])]
 const story = views.map((p) => [{ eval: go(p), settle: 900 }, { eval: collect, settle: 150, out: join(dir, `ch${p}.png`) }])
 // a fresh browser freezes for some seconds while it compiles the shaders, and the text's fade with it: wait that out

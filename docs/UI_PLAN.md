@@ -87,7 +87,7 @@ All text and numbers come from `PORTFOLIO.md`; nothing is invented. "Synthetic d
 |---|---|---|---|
 | 0 | Opening | A wet-paint car in a dark booth; light strips sweep over it, robots wake | Name, "Agents that investigate, a person who decides", two buttons: *Watch it work*, *See the story* |
 | 1 | The problem | Camera dives to the hood until orange peel is visible in the clearcoat | One defect is noise; the same one returning is not |
-| 2 | Four investigators | **X-ray turns on** and shows each one: airflow lights up (environment), a robot nozzle opens (equipment), paint lines glow (process), ghost cars pass (history) | What each specialist checks |
+| 2 | Four investigators | **X-ray turns on** and shows each one: airflow lights up (environment), a robot nozzle opens (equipment), paint lines glow (process), past cars line up behind (history) | What each specialist checks |
 | 3 | The critic and the person | The line stops and a yellow light comes on; after approval the car turns solid and moves again | Critic, Python policy, human approval |
 | 4 | Decisions I would defend | Camera passes four booth windows | The four decisions, as a stacked card sequence |
 | 5 | The numbers | White inspection tunnel; light bars become the before/after bars | The results table and its caveat |

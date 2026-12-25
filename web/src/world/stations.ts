@@ -18,6 +18,8 @@ export const CHANNELS = [
   "env", "equip", "proc", "hist", // what each specialist looks at
   "wait", // yellow: a person is needed
   "ok", // green: approved
+  "log", // the tool log of the second window fills
+  "doubt", // the gauge of the fourth window rises, and stops too low
   "lap", // how many more bodies have come through since the first defect
   "spot", // the returning defect: one patch on the hood
   "peel", // defects in the clearcoat: orange peel,
@@ -44,11 +46,14 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, day: 1,
 }
 
 /** In the aisle, in front of one of the neighbour's four windows. */
-const WINDOW = (i: number): Partial<State> => ({ px: -4.6 + i * 3, py: 1.75, pz: -2.9, tx: -3.3 + i * 3, ty: 1.45, tz: -7.6, fov: 46, sx: 0.2 })
+const WINDOW = (i: number): Partial<State> => ({ px: -4.2 + i * 3, py: 1.75, pz: -3.0, tx: -3.5 + i * 3, ty: 1.66, tz: -7.25, fov: 38, sx: 0.215 })
+
+/** On a phone the same window fills the width, above the text. */
+const PHONE_WINDOW: Partial<State> = { fov: 64, sy: -0.285 }
 
 /** The results and the booth in layers are taller than a phone's picture: seen from further away there. */
 const CHART: Partial<State> = { px: 14.9, py: 2.6, pz: 17, tx: 14.75, ty: 2.75, fov: 44, sy: -0.29 }
@@ -77,8 +82,9 @@ const STORY_KEYS: Key[] = [
   { at: 2.36, px: 1.6, pz: 4.9, equip: 1 },
   { at: 2.45, px: 5.2, py: 1.7, pz: 3.3, tx: 0.6, ty: 2.55, tz: -2.3, fov: 42, equip: 0, proc: 1 },
   { at: 2.56, px: 4.4, proc: 1 },
-  { at: 2.65, px: 3.4, py: 3.4, pz: 10.6, tx: 1.4, ty: 1.2, tz: 0, fov: 38, proc: 0, hist: 1 },
-  { at: 2.84, px: 2.4, hist: 1, xray: 1 },
+  { at: 2.65, px: 9.4, py: 5.6, pz: 6.8, tx: 3.4, ty: 0.6, tz: -4.2, fov: 40, sx: 0.15, proc: 0, hist: 0.12 },
+  { at: 2.8, px: 9.2, hist: 1, xray: 1 },
+  { at: 2.86, hist: 1 },
   // 3: low in front of the gate. It closes when a person is needed; after the approval the car is solid and moves on
   { at: 3.0, px: 10.4, py: 1.35, pz: 3.5, tx: 4.6, ty: 1.4, fov: 36, sx: -0.18, hist: 0, xray: 0.92, wait: 0, key: 0.45, wall: 0.35 },
   { at: 3.17, wait: 0 },
@@ -90,22 +96,23 @@ const STORY_KEYS: Key[] = [
   { at: 3.7, day: 0, key: 0.22, wall: 0.2 },
   // 4: over the booth into the aisle, past the neighbour's four windows
   { at: 3.84, px: 4, py: 8.2, pz: 0.5, tx: 1, ty: 1.2, tz: -5, fov: 40, sx: 0, ok: 0, dist: 4, plant: 1, day: 0.75, key: 1, wall: 1 },
-  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 5.2, day: 1 },
-  { at: 4.0, ...WINDOW(0), dist: 6, plant: 1, phone: { fov: 62 } },
-  { at: 4.1, ...WINDOW(0) },
-  { at: 4.18, ...WINDOW(1) },
-  { at: 4.27, ...WINDOW(1) },
-  { at: 4.35, ...WINDOW(2) },
-  { at: 4.44, ...WINDOW(2) },
-  { at: 4.52, ...WINDOW(3) },
-  { at: 4.7, ...WINDOW(3), dist: 7.5 },
-  // 5: the inspection tunnel
-  { at: 4.8, px: 8.5, py: 5.5, pz: -2.95, fov: 42, tx: 13, ty: 1, tz: -0.6, dist: 9 },
-  { at: 4.88, px: 13, py: 6.5, pz: 1, tx: 14, ty: 1, tz: 0, fov: 42, sx: 0, tunnel: 0.6, dist: 10.5, plant: 0 },
-  { at: 4.96, px: 21.2, py: 1.75, pz: 1.45, tx: 14.8, ty: 1.25, tz: -0.1, fov: 40, sx: 0.2, dist: 12, tunnel: 1, chart: 0, key: 0.6, wall: 0.4 },
+  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 6.8, day: 1 },
+  { at: 4.0, ...WINDOW(0), dist: 7.7, plant: 1, key: 0.62, wall: 0.55, phone: PHONE_WINDOW },
+  { at: 4.11, ...WINDOW(0), log: 0, phone: PHONE_WINDOW },
+  { at: 4.19, ...WINDOW(1), phone: PHONE_WINDOW },
+  { at: 4.31, ...WINDOW(1), log: 1, phone: PHONE_WINDOW },
+  { at: 4.39, ...WINDOW(2), phone: PHONE_WINDOW },
+  { at: 4.5, ...WINDOW(2), doubt: 0, phone: PHONE_WINDOW },
+  { at: 4.58, ...WINDOW(3), phone: PHONE_WINDOW },
+  { at: 4.68, ...WINDOW(3), doubt: 1, phone: PHONE_WINDOW },
+  { at: 4.75, ...WINDOW(3), dist: 7.7, phone: PHONE_WINDOW },
+  { at: 4.86, px: 8.4, py: 2.2, pz: -4.6, tx: 14, ty: 1.5, tz: -0.8, fov: 44, sx: 0.12, dist: 8.6, tunnel: 0.7, plant: 1, phone: { tx: 11 } },
+  { at: 4.95, px: 16, py: 2.3, pz: -6.9, tx: 16.4, ty: 1.4, tz: 0, sx: 0.1, dist: 10.6, tunnel: 1, plant: 0.6, key: 0.8, wall: 0.7, phone: { pz: -6.9 } },
+  { at: 5.04, px: 24, py: 1.95, pz: -3.6, tx: 15.8, ty: 1.3, fov: 40, sx: 0.2, dist: 12, plant: 0, key: 0.6, wall: 0.4 },
+  { at: 5.12, px: 22.8, py: 1.9, pz: 3.6, tx: 15, ty: 1.4, chart: 0, doubt: 0, log: 0 },
   // the arches open and their light bars lie down as the results, over the car
-  { at: 5.16, px: 15.9, py: 2.2, pz: 13, tx: 15.5, ty: 2.5, tz: 0, fov: 29, sx: 0.185, tunnel: 0.4, chart: 1, phone: CHART },
-  { at: 5.6, px: 15.1, chart: 1, phone: CHART },
+  { at: 5.28, px: 15.9, py: 2.2, pz: 13, tx: 15.5, ty: 2.5, tz: 0, fov: 29, sx: 0.185, tunnel: 0.4, chart: 1, phone: CHART },
+  { at: 5.66, px: 15.1, chart: 1, phone: CHART },
   // 6: the rework bay, in sight before the results have gone
   { at: 5.8, px: 26.5, py: 2.3, pz: 10.5, tx: 30.5, ty: 1.5, fov: 34, sx: 0, chart: 1, dist: 13.5, phone: { px: 29, tx: 33, sy: -0.24 } },
   { at: 6.0, px: 36.5, py: 1.85, pz: 5, tx: 33.75, ty: 1.35, tz: 0, fov: 34, sx: -0.17, crater: 1, dust: 1, mend: 0, dist: 15, tunnel: 0.35, chart: 0, phone: { sy: -0.28 } },
@@ -118,7 +125,8 @@ const STORY_KEYS: Key[] = [
   { at: 7.02, explode: 0, phone: APART },
   { at: 7.55, px: 8.6, pz: 17, explode: 1, phone: APART },
   { at: 7.68, explode: 1, phone: APART },
-  // 8: over all nine booths
+  // 8: over all nine booths. The others come out of the haze once the camera is above the front row, which would hide the booth
+  { at: 7.82, px: 21, py: 14.7, pz: 13.8, tx: -2.4, ty: 2.2, tz: -0.2, fov: 36.4, sx: 0.206, dist: 20.5, explode: 0.55, plant: 0, phone: { sy: -0.24 } },
   { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1 },
 ]
 

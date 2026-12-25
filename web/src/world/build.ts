@@ -4,7 +4,7 @@ import {
 } from "three/tsl"
 import {
   AdditiveBlending, BoxGeometry, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry,
-  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, LinearFilter, Matrix4, Mesh, MeshBasicNodeMaterial, MeshSSSNodeMaterial, MeshStandardNodeMaterial,
+  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, LinearFilter, RingGeometry, Matrix4, Mesh, MeshBasicNodeMaterial, MeshSSSNodeMaterial, MeshStandardNodeMaterial,
   PlaneGeometry, PointLight, RepeatWrapping, SpotLight, SRGBColorSpace, Vector3, HemisphereLight, type Material, type Node, type Object3D,
 } from "three/webgpu"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -12,7 +12,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { NUMBERS } from "@/content/story"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
-import { BAY, carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, stripLight, u, v3, type F, type V3 } from "./paint"
+import { BAY, carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
 import { causticTexture, caustics, detail, detailTexture, fresnel, skinTexture, softShadow, toView } from "./surface"
 import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
@@ -36,7 +36,7 @@ const RATE = phaseRate(P.nominal) * 0.55 // the guns' strokes per second, calmer
 export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number; mist: number; points: number }
 type Solids = Map<string, BufferGeometry>
 type Level = "high" | "medium" | "low"
-export type Models = { car: Group; carFar: Group; booth: Group; boothFar: Group; robot: Group; robotFar: Group; level: Level }
+export type Models = { car: Group; carFar: Group; booth: Group; boothFar: Group; robot: Group; robotFar: Group; aisle: Group; level: Level }
 
 /**
  * Every mesh under a node, one plain float geometry per material, in the axes of `base` (the files are quantised, which
@@ -75,10 +75,12 @@ export async function loadModels(level: Level): Promise<Models> {
   const NAMES = ["booth", "robot", "car"]
   const far = NAMES.map((n) => load(`models/world/${n}-low`))
   const own = level === "low" ? far : NAMES.map((n) => load(`models/world/${n}-${level}`))
+  const front = load(`models/world/aisle-${level === "low" ? "low" : "medium"}`) // the finest version looks the same from the aisle
   const lettering = document.fonts.load(LETTERING).catch(() => null) // the light bars' values are drawn in the display face
   const [booth, robot, car, boothFar, robotFar, carFar] = await Promise.all([...own, ...far])
+  const aisle = await front
   await lettering
-  return { booth, robot, car, boothFar, robotFar, carFar, level }
+  return { booth, robot, car, aisle, boothFar, robotFar, carFar, level }
 }
 
 function canvasTexture(size: [number, number], draw: (x: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
@@ -145,6 +147,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const lineShare = smoothstep(0.1, -0.7, positionWorld.x.sub(front))
     .mul(sin(positionWorld.x.mul(1.7).sub(u.time.mul(1.6))).mul(0.09).add(0.24))
     .mul(smoothstep(0, 0.04, u.xray)).mul(u.plan.mul(2.2).add(1))
+    .mul(mix(float(1), smoothstep(1.3, 1.1, abs(positionWorld.z)).mul(smoothstep(2.2, 2, positionWorld.y)).mul(0.65).add(0.2), u.hist)) // the past cars come forward
   xrayLine.colorNode = mix(v3(c.agent), v3(c.face).mul(0.45), u.plan).mul(lineShare)
   xrayLine.opacityNode = lineShare.mul(u.plan)
   const xrayViews: Object3D[] = []
@@ -177,8 +180,9 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const floorMat = own(new MeshStandardNodeMaterial({ metalness: 0 }))
   const laneZ = positionWorld.z.sub(positionWorld.z.div(LINE_Z).round().mul(LINE_Z))
   // a grating runs under the conveyor; the rest of the booth floor is pale, sealed and polished
-  const inBooth = smoothstep(2.5, 2.46, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)).mul(smoothstep(12.5, 12, abs(positionWorld.z))) as F
-  const inBay = smoothstep(12.5, 12, abs(positionWorld.z)).mul(smoothstep(1.27, 1.25, abs(laneZ))).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
+  const here = smoothstep(5, 5.5, abs(positionWorld.z)).mul(u.veil).oneMinus() // no floor markings where a booth is hidden
+  const inBooth = here.mul(smoothstep(2.5, 2.46, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)).mul(smoothstep(12.5, 12, abs(positionWorld.z)))) as F
+  const inBay = smoothstep(12.5, 12, abs(positionWorld.z)).mul(here).mul(smoothstep(1.27, 1.25, abs(laneZ))).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
   const holes = texture(grate, positionWorld.xz.mul(vec2(1.6, 1.6))).r.oneMinus().mul(inBay) as F
   const worn = mx_noise_float(positionWorld.mul(vec3(0.7, 1, 2.3))).mul(0.5).add(0.5) as F
   const eye = cameraPosition.sub(positionWorld).normalize()
@@ -264,7 +268,9 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const fromLamp = laneZ.sub(1.05).abs().min(laneZ.add(1.05).abs()) as F
   const clothGlow = vec3(1, 0.95, 0.89).mul(fromLamp.mul(-2.4).exp()).add(0.35).mul(detail(grain, 1.3, 0).cavity.mul(0.08).add(0.92)).mul(u.key).mul(0.5)
   const cloth = surface(vertexColor().rgb.mul(0.55) as unknown as V3, 0.9, 0, clothGlow, grain, 0.08)
-  const glassMat = own(new MeshStandardNodeMaterial({ transparent: true, depthWrite: false, metalness: 0, roughness: 0.06 }))
+  const overhead = modelled(0.07)
+  overhead.maskNode = cloth.maskNode = solid.and(fract(sin(floor(positionWorld.mul(24)).dot(vec3(12.99, 78.23, 37.72))).mul(43758.5)).greaterThan(u.open.mul(1.02).sub(0.01)))
+  const glassMat = own(new MeshStandardNodeMaterial({ transparent: true, depthWrite: false, metalness: 0, roughness: 0.35 }))
   glassMat.colorNode = vec3(0.7, 0.78, 0.8)
   glassMat.emissiveNode = mirrored.mul(0.3)
   glassMat.opacityNode = fresnel(normalWorldGeometry as unknown as V3, 3).mul(0.5).add(0.1)
@@ -276,18 +282,23 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const flow = smoothstep(0.35, 0.5, beat).mul(smoothstep(0.72, 0.5, beat))
   const pipeMat = modelled(0.12, v3(c.agent).mul(flow.mul(2.6).add(0.3)).mul(u.proc) as unknown as V3)
 
+  type Built = [string, BufferGeometry]
   const build = (into: Group, names: string[], solidParts: Material = solidMat, lamp: Material = wallTube, outlined = names, cloud = 0) => {
     const mats: Record<string, Material> = { Solid: solidParts, Lamp: lamp, LampBox: trayMat, Strip: lowStrip, FilterCloth: cloth, Glass: glassMat, Water: pitWater }
-    for (const [name, g] of gather(names.map((n) => node(n)))) mesh(g, mats[name], into).receiveShadow = name === "Solid" || name === "Water"
+    const parts: Built[] = [...gather(names.map((n) => node(n)))]
+    for (const [name, g] of parts) mesh(g, mats[name], into).receiveShadow = name === "Solid" || name === "Water"
     for (const [name, g] of gather(outlined.map((n) => node(n, true)))) {
       edges(g, 35, into)
       if (name === "Solid" && cloud) points(g, cloud, into)
     }
+    return parts.map(([name, g]): [string, BufferGeometry, Material] => [name, g, mats[name]])
   }
-  build(walls, ["Walls", "WallSteel", "WallGlass", "Signs"], solidMat, wallTube, undefined, 1)
-  build(ceiling, ["CeilingFrame", "FilterCushions"], solidMat, wallTube, undefined, 0.5)
-  build(lights, ["CeilingLamps", "LowStrip"], solidMat, ceilingLamp)
-  build(pipes, ["Pipes"], pipeMat, wallTube, undefined, 0.4)
+  // the neighbour booth of chapter 4 is the same model
+  const wallParts = build(walls, ["Walls", "WallSteel", "WallGlass"], solidMat, wallTube, undefined, 1)
+  build(walls, ["Signs"])
+  const ceilingParts = build(ceiling, ["CeilingFrame", "FilterCushions"], overhead, wallTube, undefined, 0.5)
+  const lightParts = build(lights, ["CeilingLamps", "LowStrip"], solidMat, ceilingLamp)
+  const pipeParts = build(pipes, ["Pipes"], pipeMat, wallTube, undefined, 0.4)
   build(pipes, ["CableTray"])
   // the floor and what is under it stay solid in the X-ray
   const pitMat = modelled(0.07)
@@ -347,6 +358,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const carMats: Record<string, Material> = { Solid: solidMat, Paint: paint, Glass: carGlass, Lamp: glow(vec3(1, 0.98, 0.95), 1.6), Tail: glow(vec3(0.75, 0.02, 0.015), 1.2) }
   const finish = [...gather([carPart("Trim"), carPart("Panes")])].map(([name, g]) => repeat(g, carMats[name], 4))
   const moving = [cars, farCars, carShadows, skids, farSkids, ...finish]
+  const hoodShape = gather([carPart("Hood")]).get("Paint")!
   const carEdges = own(new EdgesGeometry(gather([carPart("Lines", true)]).get("Paint")!, 32))
   const carShape = gather([carPart("BodyFar", true)]).get("Paint")!
   const carLines = [0, 1, 2].map(() => {
@@ -357,15 +369,25 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return l
   })
 
-  // ghosts: past cars, for the history specialist
-  const ghostMat = own(new LineBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending }))
+  // the past: earlier cars stand in a row behind this one, each with the same defect in the same place. They come one
+  // after the other with the scroll and never move, so nothing passes through the car that stands in the booth.
+  const PAST = [1, 2, 3, 4].map((i) => -3.5 * i)
+  const pastNo = positionWorld.z.div(-3.5).round().clamp(0, 4)
+  const come = smoothstep(pastNo.sub(1), pastNo, u.hist.mul(4)) as F
+  const ghostMat = own(new LineBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: AdditiveBlending }))
   ghostMat.colorNode = v3(c.agent)
-  ghostMat.opacityNode = u.hist.mul(0.16).mul(smoothstep(8, 3, abs(positionWorld.x.sub(1.2))))
-  const ghosts = [0, 1, 2, 3].map(() => {
+  ghostMat.opacityNode = come.mul(pastNo.mul(-0.045).add(0.42))
+  const ghosts = PAST.map((z) => {
     const g = new LineSegments(carEdges, ghostMat)
+    g.position.z = z
     root.add(g)
     return g
   })
+  const HOOD_Y = 0.98
+  const markMat = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false }))
+  markMat.colorNode = vec3(1, 0.05, 0.035).mul(1.5)
+  markMat.opacityNode = come.mul(u.hist.mul(6).min(1))
+  const pastMarks = mesh(mergeGeometries([0, ...PAST].map((z) => new RingGeometry(0.15, 0.185, 48).rotateX(-Math.PI / 2).translate(SPOT[0], HOOD_Y, z + SPOT[1]))), markMat)
 
   // ------------------------------------------------------------------ robots
   const robotMat = (() => {
@@ -482,10 +504,17 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   gate.position.set(5.75, 0, 0)
   root.add(gate)
   mesh(box(0.14, 1.25, 0.14, 0, 0.62, -1.35), steelMat, gate)
-  const barrier = mesh(box(0.07, 0.1, 2.7, 0, 0, 1.35), glow(signal.add(vec3(0.03)), 1.9), gate)
+  /** Seen when it is lit; unlit it goes with the X-ray, like everything else. */
+  const signalled = (dark: number, strength: number) => {
+    const m = glow(signal.add(vec3(dark)), strength)
+    m.transparent = true
+    m.opacityNode = max(max(wait, ok), u.xray.oneMinus())
+    return m
+  }
+  const barrier = mesh(box(0.07, 0.1, 2.7, 0, 0, 1.35), signalled(0.03, 1.9), gate)
   barrier.position.set(0, 1.12, -1.35)
   mesh(new CylinderGeometry(0.03, 0.03, 1.6, 10).translate(0, 2.05, -1.35), steelMat, gate)
-  mesh(new CylinderGeometry(0.12, 0.12, 0.3, 24).translate(0, 2.95, -1.35), glow(signal.add(vec3(0.02)), 3.4), gate)
+  mesh(new CylinderGeometry(0.12, 0.12, 0.3, 24).translate(0, 2.95, -1.35), signalled(0.02, 3.4), gate)
   const beacon = new PointLight(c.wait, 0, 14, 1.6)
   beacon.position.set(6, 2.7, -0.6)
   root.add(beacon)
@@ -559,7 +588,6 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const rework = new Group()
   rework.position.set(34, 0, 0)
   root.add(rework)
-  const hood = gather([carPart("Hood")]).get("Paint")!
   const hoodMat = own(carPaint(web, wetSkin))
   const uCover = uniform(0) // how far the respray has come
   {
@@ -577,7 +605,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     hoodMat.clearcoatNode = bare.oneMinus()
     hoodMat.roughnessNode = mix(float(0.34), float(0.85), bare)
   }
-  const panel = mesh(hood, hoodMat, rework)
+  const panel = mesh(hoodShape, hoodMat, rework)
   panel.position.set(0, 1.35, 0)
   panel.rotation.set(-0.5, 0.42, 0, "YXZ")
   panel.castShadow = true
@@ -602,55 +630,169 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   // ------------------------------------------------------------------ the other eight booths
   const plant = new Group()
-  let scanner: (time: number) => void = () => {}
   root.add(plant)
   const spots: { x: number; z: number; id: string; main: boolean }[] = []
   LINES.forEach((z, li) => BOOTH_X.forEach((x, bi) => spots.push({ x, z, id: `BOOTH-0${li * 3 + bi + 1}`, main: z === 0 && bi === 2 })))
   const others = spots.filter((s) => !s.main)
-  // The booth behind the main one is seen from the aisle in chapter 4: its near wall has four windows.
-  const shellFor = (windows: boolean) => {
-    const parts = [box(L, 3.6, 0.1, 0, 1.8, -HALF_W), ...[-1, 1].flatMap((s) => [box(0.1, 3.6, 1.2, (s * L) / 2, 1.8, -1.9), box(0.1, 3.6, 1.2, (s * L) / 2, 1.8, 1.9), box(0.1, 1.3, 2.6, (s * L) / 2, 2.95, 0)])]
-    if (windows) {
-      parts.push(box(L, 0.7, 0.1, 0, 0.35, HALF_W), box(L, 1.15, 0.1, 0, 3.03, HALF_W))
-      for (let i = 0; i <= 4; i++) parts.push(box(i % 4 ? 0.5 : 0.25, 1.8, 0.1, -L / 2 + (i * L) / 4, 1.55, HALF_W))
-    } else parts.push(box(L, 0.9, 0.1, 0, 0.45, HALF_W))
-    return mergeGeometries(parts)
-  }
-  const lampFor = () => mergeGeometries([-1.05, 1.05].map((z) => box(L - 0.8, 0.06, 0.2, 0, CEILING, z)))
+  const shell = mergeGeometries([box(L, 3.6, 0.1, 0, 1.8, -HALF_W), box(L, 0.9, 0.1, 0, 0.45, HALF_W), ...[-1, 1].flatMap((s) => [box(0.1, 3.6, 1.2, (s * L) / 2, 1.8, -1.9), box(0.1, 3.6, 1.2, (s * L) / 2, 1.8, 1.9), box(0.1, 1.3, 2.6, (s * L) / 2, 2.95, 0)])])
+  const lampPair = mergeGeometries([-1.05, 1.05].map((z) => box(L - 0.8, 0.06, 0.2, 0, CEILING, z)))
   const plantWall = surface(vec3(0.56, 0.57, 0.58), 0.35, 0)
   const boothLit = others.map(() => uniform(0))
+  /** The booth behind the main one, seen from the aisle in chapter 4: the same model, with a window wall on the near side. */
+  const next = new Group()
+  next.position.z = -LINE_Z
+  plant.add(next)
+  const nextCeiling = new Group()
+  next.add(nextCeiling)
   others.forEach((s, i) => {
+    const lamps = glow(mix(vec3(1, 0.985, 0.97), v3(c.face), boothLit[i]), boothLit[i].mul(1.4).add(1.5) as F)
+    if (s.z < 0 && s.x === 1) {
+      const place = (parts: [string, BufferGeometry, Material][], into: Group) => parts.forEach(([, g, m]) => into.add(new Mesh(g, m)))
+      place([...wallParts, ...pipeParts, ...lightParts.map(([n, g, m]): [string, BufferGeometry, Material] => [n, g, n === "Lamp" ? lamps : m])], next)
+      place(ceilingParts, nextCeiling)
+      return
+    }
     const g = new Group()
     g.position.set(s.x, 0, s.z)
-    const seen = s.z < 0 && s.x === 1
-    mesh(shellFor(seen), plantWall, g)
-    mesh(lampFor(), glow(mix(vec3(1, 0.985, 0.97), v3(c.face), boothLit[i]), boothLit[i].mul(1.4).add(1.5) as F), g)
+    mesh(shell, plantWall, g)
+    mesh(lampPair, lamps, g)
     mesh(box(L - 1, 0.3, 0.03, 0, 2.15, -HALF_W + 0.07), glow(mix(v3(c.flop), v3(c.face), boothLit[i]), 1.5), g)
     plant.add(g)
   })
-  // what the four windows of chapter 4 show: a signal, a log, a measuring frame, a lamp that asks for a person
+
+  // ------------------------------------------------------------------ what the four windows show (blender/aisle.py)
+  const WINDOWS = [-3.5, -0.5, 2.5, 5.5]
+  const uLamp = uniform(0) // the signal lamp: a person is asked
+  const uLog = uniform(0)
+  const signalMat = glow(mix(v3(c.wait).mul(0.35), v3(c.wait).mul(1.9), uLamp) as unknown as V3, 1)
+  const aisleNode = (name: string) => models.aisle.getObjectByName(name)!
+  const stand = (names: string[], pivot = "") => {
+    const g = new Group()
+    const base = pivot ? aisleNode(`${pivot}Pivot`) : undefined
+    if (base) g.position.copy(base.position)
+    const mats: Record<string, Material> = { Solid: solidMat, Lamp: wallTube, Glass: glassMat, Signal: signalMat }
+    for (const [name, geo] of gather(names.map(aisleNode), base)) mesh(geo, mats[name], g)
+    next.add(g)
+    return g
+  }
+  stand(["Front", "FrontSteel", "FrontGlass", "Sorter", "Terminal", "GantryRails", "Station", "Signal"])
+  const flap = stand(["Flap"], "Flap")
+  const pucks = [stand(["PuckLow"], "PuckLow"), stand(["PuckHigh"], "PuckHigh")]
+  const gantry = stand(["Gantry"], "Gantry")
+  const needle = stand(["Needle"], "Needle")
+  const inspected = mesh(hoodShape, paint, next)
+  inspected.position.set(WINDOWS[3] - 0.5, 1.3, 1.42)
+  inspected.rotation.set(-0.62, 0.12, 0, "YXZ")
+  inspected.scale.setScalar(0.82)
+
+  // everything written on them is one picture: the log, the gauge's face and the chutes' names
   {
-    const at = (i: number) => -2.6 + i * 3
-    const Z = -7.25
-    const post = (x: number, h: number) => box(0.05, h, 0.05, x, h / 2, Z)
-    mesh(mergeGeometries([post(at(0), 1.4), box(0.3, 0.86, 0.12, at(0), 1.75, Z - 0.02), post(at(1), 1.3), box(1.0, 0.76, 0.06, at(1), 1.7, Z - 0.05), post(at(3), 1.75)]), darkMat, plant)
-    // plain rules: one lamp at a time, always in the same order
-    ;[c.ok, c.wait, c.agent].forEach((color, k) => {
-      const lit = step(0.5, fract(u.time.mul(0.16).add(k / 3)).mul(3).oneMinus().add(0.5)) as F
-      mesh(new CylinderGeometry(0.09, 0.09, 0.03, 32).rotateX(Math.PI / 2).translate(at(0), 2.02 - k * 0.27, Z + 0.05), glow(mix(vec3(0.05, 0.055, 0.06), v3(color).mul(1.5), lit), 1), plant)
+    const SCREEN = [1456, 752]
+    const faces = own(canvasTexture([1536, 1080], (x) => {
+      const ink = (col: Color, a = 1) => `rgba(${[col.r, col.g, col.b].map((v) => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055))).join()},${a})`
+      const write = (text: string, px: number, py: number, font: string, fill: string) => {
+        x.font = `${font} 'Geist Variable', sans-serif`
+        x.fillStyle = fill
+        x.fillText(text, px, py)
+        return x.measureText(text).width
+      }
+      x.fillStyle = ink(c.ground)
+      x.fillRect(0, 0, SCREEN[0], SCREEN[1])
+      write("Equipment specialist, tool log", 64, 100, "600 50px", ink(c.light, 0.8))
+      ;["get_maintenance_history", "get_booth_defect_mix"].forEach((name, i) => {
+        const y = 150 + i * 150
+        x.fillStyle = ink(c.agent, 0.14)
+        x.beginPath()
+        x.roundRect(56, y, SCREEN[0] - 112, 126, 20)
+        x.fill()
+        write(name, 170, y + 83, "600 62px", ink(c.light))
+        write("valid", SCREEN[0] - 260, y + 82, "600 54px", ink(c.agent))
+        x.strokeStyle = ink(c.agent)
+        x.lineWidth = 12
+        x.lineCap = x.lineJoin = "round"
+        x.beginPath()
+        x.moveTo(92, y + 66)
+        x.lineTo(110, y + 84)
+        x.lineTo(142, y + 44)
+        x.stroke()
+      })
+      const w = write("\u201cIn my opinion the atomiser\u2026\u201d", 92, 560, "500 58px", ink(c.light, 0.62))
+      x.strokeStyle = ink(c.light, 0.9)
+      x.lineWidth = 5
+      x.beginPath()
+      x.moveTo(80, 541)
+      x.lineTo(104 + w, 541)
+      x.stroke()
+      write("not used", SCREEN[0] - 320, 560, "600 54px", ink(c.light, 0.8))
+      // the gauge
+      const [gx, gy, r] = [150, 922, 148]
+      x.fillStyle = "#f3f4f4"
+      x.beginPath()
+      x.arc(gx, gy, r, 0, 7)
+      x.fill()
+      const angle = (v: number) => (Math.PI / 180) * (150 + v * 240)
+      x.lineCap = "butt"
+      for (const [a, b, wide, col] of [[0, 0.9, 6, ink(c.ground, 0.55)], [0.9, 1, 26, ink(c.face)]] as const) {
+        x.strokeStyle = col
+        x.lineWidth = wide
+        x.beginPath()
+        x.arc(gx, gy, r - 22, angle(a), angle(b))
+        x.stroke()
+      }
+      x.strokeStyle = ink(c.ground)
+      for (let i = 0; i <= 20; i++) {
+        const [q, long] = [angle(i / 20), i % 2 ? 10 : 20]
+        x.lineWidth = i % 2 ? 2 : 4
+        x.beginPath()
+        x.moveTo(gx + Math.cos(q) * (r - 18), gy + Math.sin(q) * (r - 18))
+        x.lineTo(gx + Math.cos(q) * (r - 18 - long), gy + Math.sin(q) * (r - 18 - long))
+        x.stroke()
+      }
+      x.textAlign = "center"
+      write("0.9", gx + 74, gy + 36, "700 38px", ink(c.ground))
+      write("confidence", gx, gy + 82, "600 30px", ink(c.ground))
+      // the chutes
+      ;["Monitor", "Action"].forEach((name, i) => write(name, 560 + i * 460, 880, "650 96px", ink(c.ground)))
+    }))
+    const cut = (px: number, py: number, w: number, h: number, wide: number, cx: number, cy: number, z: number) => {
+      const g = new PlaneGeometry(wide, (wide * h) / w).translate(cx, cy, z)
+      const uv = g.getAttribute("uv")
+      for (let n = 0; n < uv.count; n++) uv.setXY(n, (px + uv.getX(n) * w) / 1536, 1 - (py + (1 - uv.getY(n)) * h) / 1080)
+      return g
+    }
+    const m = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }))
+    const t = texture(faces)
+    // the log fills line by line, from the top
+    const lineAt = smoothstep(2.6, 2.56, positionLocal.y.add(uLog.mul(1.25)).sub(-0.35)) as F
+    const onScreen = step(abs(positionLocal.x.sub(WINDOWS[1])), 1) as F
+    m.colorNode = mix(t.rgb, v3(c.ground), onScreen.mul(lineAt))
+    m.opacityNode = t.a
+    mesh(mergeGeometries([
+      cut(0, 0, SCREEN[0], SCREEN[1], 1.82, WINDOWS[1], 1.815, 1.829),
+      cut(2, 774, 296, 296, 0.56, WINDOWS[3] + 0.72, 1.7, 1.814),
+      cut(360, 790, 400, 125, 0.56, WINDOWS[0] - 0.39, 1.08, 1.928),
+      cut(820, 790, 400, 125, 0.56, WINDOWS[0] + 0.39, 1.08, 1.928),
+    ]), m, next)
+  }
+  // The sorter: a piece leaves the hopper, the flap is already set for its kind, and it rolls to its chute. No model is asked.
+  const KINDS = [0, 1, 0, 0, 1]
+  const WAY = [[0, 2.47], [0, 2.2], [0.055, 1.98], [0.115, 1.86], [0.235, 1.68], [0.4, 1.5], [0.46, 1.36], [0.46, 1.07]]
+  const sorterAt = (time: number) => {
+    const k = Math.floor(time / 2.8)
+    const t = time / 2.8 - k
+    const kind = KINDS[k % KINDS.length]
+    const before = KINDS[(k + KINDS.length - 1) % KINDS.length]
+    const tilt = [-0.42, 0.42]
+    flap.rotation.z = lerp(tilt[before], tilt[kind], smooth(t / 0.2))
+    const way = clamp01((t - 0.22) / 0.62) ** 1.5 * (WAY.length - 1)
+    const i = Math.min(WAY.length - 2, Math.floor(way))
+    const side = kind ? 1 : -1
+    pucks.forEach((p, n) => {
+      p.visible = n === kind
+      p.position.x = WINDOWS[0] + side * lerp(WAY[i][0], WAY[i + 1][0], way - i)
+      p.position.y = lerp(WAY[i][1], WAY[i + 1][1], way - i)
+      p.rotation.z = -side * way * 1.3
     })
-    // a log: lines of different lengths move up
-    const q = positionWorld.y.mul(11).sub(u.time.mul(0.5)) as F
-    const row = floor(q)
-    const len = fract(sin(row.mul(91.7)).mul(4375.5)).mul(0.55).add(0.25)
-    const along = positionWorld.x.sub(at(1) - 0.44).div(0.88) as F
-    const line = smoothstep(0.3, 0.36, fract(q)).mul(smoothstep(0.72, 0.66, fract(q))).mul(step(along, len))
-    mesh(new PlaneGeometry(0.92, 0.68).translate(at(1), 1.7, Z), glow(mix(vec3(0.012, 0.018, 0.022), v3(c.agent).mul(0.95), line), 1), plant)
-    // a frame of light passes over whatever stands there
-    const scan = glow(vec3(1, 0.985, 0.97), 2.4)
-    const frame = mesh(mergeGeometries([box(0.05, 0.05, 2.9, 0, 2.6, -LINE_Z), box(0.05, 2.1, 0.05, 0, 1.55, -LINE_Z + 1.45), box(0.05, 2.1, 0.05, 0, 1.55, -LINE_Z - 1.45)]), scan, plant)
-    scanner = (time) => (frame.position.x = at(2) + Math.sin(time * 0.7) * 0.75)
-    mesh(new CylinderGeometry(0.13, 0.13, 0.3, 28).translate(at(3), 1.9, Z), glow(v3(c.wait), sin(u.time.mul(2.2)).mul(0.5).add(1.5) as F), plant)
   }
   const high = uniform(0) // the names read from above only
   // booth names over the conveyor after each booth, read from the line's end
@@ -733,12 +875,13 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       carX[i] = from + (((x % span) + span) % span)
     }
     const out = layers(s.explode)
-    const showLines = s.plant > 0.02
+    const showLines = s.plant > 0.004
+    u.veil.value = 1 - s.plant
     for (const o of moving) o.count = 0
     for (let li = 0; li < 3; li++) {
       if (li !== 1 && !showLines) continue
       for (let i = 0; i < perLine; i++) {
-        const x = carX[i] + (li === 1 ? 0 : li === 0 ? 2.2 : -1.6)
+        const x = carX[i] + (li === 1 ? 0 : li === 0 ? 2.2 : -2)
         // the place ahead of the story's car stays empty, so nothing stands between it and the camera
         const inside = x > LINE_START + 2 && x < LINE_END - 2.6 && !(li === 1 && i === 1)
         const close = li === 1 && Math.abs(x - 1) < NEAR
@@ -760,10 +903,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     carLines.forEach((l, i) => l.position.set(near[i], SHELL_Y, 0))
     const seeThrough = s.xray > 0.002
     for (const v of xrayViews) v.visible = seeThrough
-    ghosts.forEach((g, i) => {
+    pastMarks.visible = s.hist > 0.01
+    pastMarks.position.set(near[0], SHELL_Y, 0)
+    for (const g of ghosts) {
       g.visible = s.hist > 0.01
-      g.position.set((((time * 1.5 + i * 4) % 16) + 16) % 16 - 7, SHELL_Y + 0.02, -0.9 + (i % 2) * 1.8)
-    })
+      g.position.set(near[0], SHELL_Y, g.position.z)
+    }
 
     // robots: always breathing; the guns fire while a body is passing them
     phase += dt * RATE
@@ -791,12 +936,13 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     pipes.position.set(0, out[2] * 2, out[2] * -0.8)
     machines.position.set(0, out[3] * 1.2, out[3] * 1.6)
     walls.position.z = out[4] * -3
-    ceiling.visible = s.py < 14 // from high above you look into every booth
+    u.open.value = smooth((s.py - 9) / 6) // from high above you look into every booth
+    ceiling.visible = u.open.value < 0.999
     mistCloud.object.visible = u.spray.value > 0.01
     air.visible = s.plant < 0.6 && s.tunnel < 0.6
 
-    barrier.rotation.x = (s.wait - 1) * 1.25 // up unless a person is needed
-    beacon.color.copy(s.wait >= s.ok ? c.wait : c.ok)
+    barrier.rotation.x = (s.wait - 1) * 0.95 // up unless a person is needed; under the ceiling
+    beacon.color.lerpColors(c.wait, c.ok, s.ok / Math.max(s.wait + s.ok, 1e-3))
     beacon.intensity = Math.max(s.wait, s.ok) * 26
     uKey.value = 1.3 * s.key * (1 - 0.75 * s.xray)
     uPlant.value = 0.35 * s.plant
@@ -804,7 +950,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     hemi.intensity = (0.25 + 0.65 * s.wall * s.key) * (1 - 0.85 * s.xray) + 0.55 * s.day
     magenta.intensity = 7 * s.wall * (1 - 0.6 * s.xray)
     violet.intensity = 3 * s.wall * (1 - 0.6 * s.xray)
-    neighbour.intensity = 16 * s.plant
+    neighbour.intensity = 5 * s.plant
 
     // the tunnel opens: posts sink, tops rise, and each back tube lies down as a bar
     posts.position.y = smooth(s.chart * 1.6) * -3.3
@@ -820,9 +966,18 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       b.o.scale.set(lerp(0.36, 0.13, t), lerp(2.7, len, t), 1)
     }
     plant.visible = showLines
-    if (showLines) scanner(time)
-    tunnel.visible = s.tunnel > 0.01
-    rework.visible = s.dist > 11 && s.explode < 0.9
+    nextCeiling.visible = ceiling.visible
+    if (showLines) {
+      sorterAt(time)
+      gantry.position.x = WINDOWS[2] + 0.35 + Math.sin(time * 0.55) * 0.95
+      u.scan.value = gantry.position.x
+      uLog.value = s.log
+      needle.rotation.z = (Math.PI / 180) * (120 - 240 * (0.58 * s.doubt + Math.sin(time * 5) * 0.004 * s.doubt)) // it stops far under the 0.9
+      uLamp.value = smooth((s.doubt - 0.85) / 0.15) * (0.8 + 0.2 * Math.sin(time * 2.2))
+    }
+    // the tunnel and the bay are there before the camera turns to them
+    tunnel.visible = s.tunnel > 0.01 || s.dist > 5.5 || s.py > 10
+    rework.visible = s.dist > 11 || s.py > 10
     reworkLight.intensity = rework.visible ? 22 : 0
     if (highlight !== marked) marked = highlight
     others.forEach((o, i) => (boothLit[i].value += ((o.id === marked ? 1 : 0) - boothLit[i].value) * Math.min(1, dt * 7)))

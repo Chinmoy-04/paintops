@@ -83,6 +83,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-25, U4: "type and 3D overlapping" is done with lettering in the scene (values at the bars, names on the layers) and
   headings over the picture. Headings stay real page text, never hidden behind the car.
 - 2026-12-25, U4: fresh references looked at: lusion.co and Apple's AirPods Pro page (one object, one event per screen).
+- 2026-12-25, U4 review by the user, three faults, all fixed on the same branch: past cars drove through the standing car in
+  "History"; the four decisions were poorly illustrated and their objects (bare boxes) did not match the other models; after
+  the decisions the floor was empty for a moment and the tunnel then popped in. New rule from it: **nothing is switched on or
+  off in sight**, and every object in the scene comes from the Blender scripts with the booth's own materials.
 
 ## U4: what was built
 
@@ -94,11 +98,20 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | The problem | two more bodies come through with the same defect in the same place; a ring for each find | `lap`, `spot` |
 | Four investigators | a view of its own for each specialist | `env`, `equip`, `proc`, `hist` |
 | The person | the barrier closes only at the person's step | `wait`, `ok` |
-| Decisions | a stack of cards; the camera stops at one of four windows, each with its own object | `WINDOW()` |
+| Decisions | a stack of cards; the camera stops at one of four windows, each with an instrument that shows the decision | `WINDOW()`, `log`, `doubt` |
 | The numbers | the tunnel opens and its eight light bars lie down as the eight results | `chart` |
 | What went wrong | the panel is sanded, resprayed by a robot, and whole again | `mend` |
 | How it is built | six layers leave one at a time | `explode`, `layers()` |
 
+- **The four windows** (`blender/aisle.py`): the neighbour booth is now the real booth model with a window wall. Behind it: a
+  mechanical switch with the two real routes (monitor, action); an operator panel with the equipment agent's two real tools
+  marked valid and a line of prose struck out; a frame that measures a body; a camera over a hood with a gauge that stops
+  under 0.9 and a yellow lamp. The switch and the frame run by themselves, the panel and the gauge follow the scroll.
+- **History:** the earlier cars stand in a row behind the present one and come one by one, each with the defect ringed in the
+  same place. Nothing in that view moves by itself except the robots.
+- **No popping:** `u.veil` hides the other lines and booths in the haze (the scene's `fogNode` in `World.tsx`), `u.open`
+  dissolves the ceilings on the way up, and the tunnel and the rework bay are there before the camera turns to them. From the
+  last window the camera goes along the tunnel and round its exit, so it is always in the picture (tested).
 - **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
   in the picture and a table below; on wide screens the table is there for screen readers, and visible without the live world.
 - **Windows squarer than 1.55 to 1** see as much from side to side as wide ones; a large upright tablet has the results' text
@@ -106,7 +119,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - **Reload** returns to the same place in the story. The browser's own way often lost it.
 - The light-to-dark flash when the live world replaced the still is gone (`covered` in `WorldLayer.tsx`).
 - Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
-  [`ui/u4-opening.webp`](ui/u4-opening.webp).
+  [`ui/u4-opening.webp`](ui/u4-opening.webp); after the review [`ui/u4-windows.webp`](ui/u4-windows.webp) and
+  [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp) (these replace chapters 3 to 6 of the first two).
 
 ## U4: measurements
 
@@ -120,6 +134,12 @@ Frame rate cap off, production build, RTX 5060 laptop, eleven moments of the sto
 | Triangles, most | 1,285,000 | 910,000 | 250,000 |
 
 Medium and low were measured before the lettering was merged into one mesh; high after it.
+
+After the review (same laptop, development build, nine moments): 3.8 to 5.6 ms on high, 2.6 to 3.9 on medium, 0.5 to 1.0 on
+low; at most 275 draw calls and 1,530,000 triangles. **First load on high: live after 5.9 to 6.1 s, longest gap 0.92 to 0.95 s,
+5.3 MB** (limit 6); low 2.8 s, 0.51 s, 2.1 MB. Text contrast: 0 misses at 1440x900 (894 lines), 768x1024 (819), 390x844 (599).
+Every frame of the story was compared with the one before it, in both directions on a wide screen and forward on a phone, to
+find sudden jumps: none is left. 14 web tests, 210 Python tests (2 skipped).
 
 - **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
   it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.
@@ -301,6 +321,10 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   event starts from nothing and is complete while its text can be read.
 - Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.
 - `?plan` holds the opening drawing, for its still.
+- **The high tier has 0.7 MB left** of its 6 MB. New models should replace or shrink something.
+- Something new outside the middle line is hidden by `u.veil` until `plant` rises. Hide a thing only when it is out of the
+  picture or fully in the haze; a hidden thing in front still covers what is behind it.
+- A part that moves needs its own pivot in Blender (`moving()` in `aisle.py`): compression changes the mesh's own axes.
 - `node scripts/stills.mjs` has a list of where each chapter's picture is complete; change it with the keys.
 
 

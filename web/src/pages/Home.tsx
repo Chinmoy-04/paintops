@@ -168,12 +168,12 @@ function Story({ route }: { route: Route }) {
           <Steps items={PERSON.steps} active={stepOf(3, [0.15, 0.3])} tone="wait" onGo={(i) => goTo(3, [0.06, 0.22, 0.36][i])} />
         </Chapter>
 
-        <Chapter index={4} side="left" className="h-[400svh]">
+        <Chapter index={4} side="left" className="h-[460svh]">
           <Painted text={DECISIONS.title} className={H2} />
-          <Cards items={DECISIONS.steps} active={stepOf(4, [0.15, 0.3, 0.5])} onGo={(i) => goTo(4, [0.06, 0.22, 0.4, 0.57][i])} />
+          <Cards items={DECISIONS.steps} active={stepOf(4, [0.15, 0.35, 0.55])} onGo={(i) => goTo(4, [0.06, 0.28, 0.45, 0.69][i])} />
         </Chapter>
 
-        <Chapter index={5} side="left" className="h-[260svh]" slim>
+        <Chapter index={5} side="left" className="h-[300svh]" slim>
           <Painted text={NUMBERS.title} className={H2} />
           <Numbers />
         </Chapter>
