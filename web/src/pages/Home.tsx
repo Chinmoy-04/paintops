@@ -58,7 +58,7 @@ function Story({ route }: { route: Route }) {
   const [step, setStep] = useState(0) // the fraction inside the chapter, in twentieths: enough for the step lists
   const [layer, setLayer] = useState(-1) // which layer of the booth is being taken off (chapter 7)
   const lenis = useLenis(ScrollTrigger.update)
-  const loading = useLoading().up
+  const { up: loading, gone } = useLoading()
   useEffect(() => {
     if (loading) lenis?.stop()
     else lenis?.start()
@@ -140,9 +140,9 @@ function Story({ route }: { route: Route }) {
       <ChapterRail chapter={chapter} onGo={goTo} />
       <main>
         <Chapter index={0} side="left" className="h-[170svh]">
-          <Painted as="h1" text={OPENING.title} className="max-w-[12ch] text-[clamp(2.35rem,4.7vw,5.2rem)]" />
+          <Painted as="h1" hold={loading} text={OPENING.title} className="max-w-[12ch] text-[clamp(2.35rem,4.7vw,5.2rem)]" />
           <p className="max-w-[46ch] text-lg text-pretty">{OPENING.lead}</p>
-          <div className={cn("flex flex-wrap items-center gap-3 transition-opacity duration-700", loading && "invisible opacity-0")}>
+          <div className={cn("flex flex-wrap items-center gap-3", loading && "invisible")}>
             <a href={href({ name: "demo" })} className={buttonVariants({ size: "xl" })}>
               <PlayIcon data-icon="inline-start" />
               Watch it work
@@ -153,7 +153,7 @@ function Story({ route }: { route: Route }) {
             </button>
           </div>
           <SyntheticStamp className={cn("self-start", loading && "invisible")} />
-          {loading && createPortal(<Loading />, document.body)}
+          {!gone && createPortal(<Loading />, document.body)}
         </Chapter>
 
         <Chapter index={1} side="right" className="h-[260svh]">

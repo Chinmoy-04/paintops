@@ -1,7 +1,7 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 import { DEFAULT_LOOK, useLook } from "@/lib/look"
 import { cn } from "@/lib/utils"
-import { letIn, useLoading } from "./loading"
+import { letIn } from "./loading"
 import { onWorld, setWorld, world } from "./store"
 import { detectTier, type Tier } from "./tier"
 
@@ -58,22 +58,21 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
     setReady(true)
     letIn()
   }, [])
-  const load = useLoading()
   useEffect(() => {
-    if (tier === "still") letIn()
+    if (tier === "still") letIn(true)
   }, [tier])
   const look = useLook() // the stills are in the default colours: another theme shows them without colour
   const live = tier !== null && tier !== "still"
   useEffect(() => {
     document.documentElement.dataset.world = live && ready ? "live" : "still"
   }, [live, ready])
-  // While the live world loads, the opening is a drawing that draws itself; the world then starts from the same drawing.
+  // While the live world loads, the opening is a drawing; the world then starts from the same drawing.
   const plan = still === "story-0" && !reduced && tier !== "still"
   const file = plan ? "plan" : still
   return (
     <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" data-tone={plan ? "light" : undefined} aria-hidden>
       {!(live && covered) && (
-        <picture key={file} className={cn(plan && "plan-draws", look !== DEFAULT_LOOK && "grayscale")} style={plan ? { "--drawn": load.share } as CSSProperties : undefined}>
+        <picture key={file} className={cn(look !== DEFAULT_LOOK && "grayscale")}>
           <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${file}-m.webp`} />
           <img src={`${import.meta.env.BASE_URL}world/${file}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
         </picture>

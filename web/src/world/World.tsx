@@ -9,7 +9,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { currentLook, onLook } from "@/lib/look"
 import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models } from "./build"
-import { report } from "./loading"
+import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
 import { damp, storyState, type State } from "./stations"
 import { goalState, onWorld, setDay, world } from "./store"
@@ -249,7 +249,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     u.sweep.value = l.sweep
 
     // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
-    if (l.plan > 0 && !HOLD_PLAN && l.frames > 8) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
+    if (l.plan > 0 && !HOLD_PLAN && l.frames > 8 && !covered()) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
     u.plan.value = l.plan > 0 ? 1 : 0
     plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, world.highlight, world.narrow)
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text

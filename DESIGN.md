@@ -100,6 +100,8 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - Lettering in the scene only where it belongs to an object (a bar's value, a layer's name), one name at a time. No numbered
   marks. The page always says the same in real text.
 - In charts "before" is dark grey and "after" is the signature paint: copper light bars in the scene.
+- The loading screen paints the car: ink, primer, then the theme's paint under a lamp. The lamp stands where the real progress
+  stands; never add a bar or a spinner beside it.
 - The opening is drawn in petrol ink on the pale hall, then becomes solid. The X-ray uses the same lines as cyan light in the
   dark; keep the two apart: ink means a plan, light means agents at work.
 

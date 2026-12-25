@@ -95,6 +95,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-25, U4 fourth review by the user: **Home gets a loading screen** (a change to the plan, noted there); a car popped up at
   the line's end between chapters 6 and 7; the car mirrored too many light bars in "The numbers" (wanted: as shiny, less
   mirror); wheels appeared on the middle line in the last section only.
+- 2026-12-25, U4 fifth review by the user: the loading screen looked bad. Replaced by a car that is painted as the page loads.
 
 ## U4: what was built
 
@@ -129,10 +130,16 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   metal, then a new coat that arrives as droplets.
 - **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
   camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
-- **Loading screen** (`world/loading.ts`, `components/site/Loading.tsx`): the opening alone, without header, buttons or scrolling.
-  Its drawing fills in with the real progress: files, building, and shaders (three's own progress of `compileAsync`). It ends when
-  the world is ready or cannot run, or with "Skip". Not for a reload in the middle of the story, `#/demo`, the work pages, reduced
-  motion or `?tier=still`.
+- **Loading screen** (`world/loading.ts`, `components/site/Loading.tsx`, `.load` in `index.css`): an ink drawing of the car gets
+  its primer as mist and its paint under a lamp that stands where the loading stands, with the percentage behind the car.
+  Then the car drives off and draws the screen away; only now does the booth's drawing turn solid (`covered()`) and the title
+  get painted. Upright screens show the car from above, and it drives upward. The progress is real: files, building, and shaders
+  (three's own progress of `compileAsync`). It ends when the world is ready or cannot run, or with "Skip"; in the last two cases the
+  car leaves unfinished. Not for a reload in the middle of the story, `#/demo`, the work pages, reduced motion or `?tier=still`.
+  - The car is rendered with Blender from the same model, without perspective, so every front lines up: `node
+    scripts/models/loader.mjs` (lines, shape, primer, one paint per theme, read from `index.css`). Run it after a change to the car
+    or to a theme's paint. A visit loads four pictures, 0.25 to 0.3 MB.
+  - Everything moves by `translate` alone: a frame moves one way and its content back (`Cut`), so it needs no main thread.
 - **Finished car:** only the story's car in the tunnel chapter has wheels, glass and lamps (`complete` in `pose()`), put on and
   taken off out of sight. Every other car is a bare body.
 - **Paint in "The numbers":** when the arches open (`u.studio`), one wide soft light replaces their eight reflections. The
@@ -150,7 +157,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
   [`ui/u4-opening.webp`](ui/u4-opening.webp); after the review [`ui/u4-windows.webp`](ui/u4-windows.webp) and
   [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp), after the second one
-  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp), themes [`ui/u4-themes.webp`](ui/u4-themes.webp) (these replace chapters 3 to 6 of the first two).
+  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp), themes [`ui/u4-themes.webp`](ui/u4-themes.webp), loading screen [`ui/u4-loading.webp`](ui/u4-loading.webp) (these replace chapters 3 to 6 of the first two).
 
 ## U4: measurements
 
@@ -179,6 +186,13 @@ against 8.6 and 8.8 on high, 3.6 against 3.7 and 3.3 on low, so no slower. Contr
 After the third review: text contrast at 1440x900 has 0 misses in all nine themes (908 lines each; the light green `--st-ok` is a
 little darker for it). Loading, in turn with the version before: phones the same (2.8 to 3.0 s); high 0.1 to 0.8 s slower in
 five pairs, but the new one always ran first, and the reversed order was too noisy to settle it. 14 web tests, 210 Python tests (2 skipped).
+
+After the fifth review (production build, headless Chrome): the exit and the phone version run without a gap over 0.12 s once the car is
+there. On high the lamp stops for up to 0.8 s at a time while the graphics card prepares shaders (longer when something else uses the card);
+it then glides on. Ready after 6.1 and 6.7 s on high, as before; on low, in turn with the version before, not slower. Then a game on the
+same laptop made high impossible to compare. Contrast on Home: 0 misses at
+1440x900 and 390x844. With the API off, the red error box of the work pages ("Could not load this") has only 1.9 to 2.9:1 on the light
+ground; not touched here, it belongs to the phase for error states.
 
 - **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
   it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.

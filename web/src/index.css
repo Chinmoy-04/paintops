@@ -279,14 +279,42 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
             linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 96%)) 20%, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 80%)) 33%, transparent 42%);
     }
 }
-/* The opening's drawing fills in from left to right with what has loaded (--drawn, 0 to 1). */
-@property --drawn { syntax: "<number>"; inherits: true; initial-value: 1; }
-.plan-draws { transition: --drawn 0.8s var(--curve-sweep); }
-.plan-draws > img { mask-image: linear-gradient(to right, #000 calc(20% + var(--drawn) * 80%), transparent calc(45% + var(--drawn) * 80%)); }
 /* The loading screen (world/loading.ts): the opening alone, without anything to use yet. */
 html[data-loading] { overflow: hidden; scrollbar-gutter: stable; }
 .site-header, .chapter-rail { transition: opacity 0.7s, visibility 0.7s; }
 [data-loading] :is(.site-header, .chapter-rail) { opacity: 0; visibility: hidden; }
+/* A cut moves its frame one way and what is in it back by the same, so an edge passes over a picture that stands still.
+   Along the car: to the right, and upward on an upright screen. */
+.load { --go: 1.4s cubic-bezier(0.25, 0.6, 0.35, 1); --x: 100%; --y: 0%; }
+.load[data-upright] { --x: 0%; --y: -100%; }
+.load[data-leaving] { --go: 0.5s ease-out; --wait: 0.5s; pointer-events: none; }
+.load[data-leaving="early"] { --wait: 0s; }
+.load-cut, .load-cut > div { position: absolute; inset: 0; transition: translate var(--go); }
+.load-cut { overflow: hidden; }
+.load-cut, .load-lamp { translate: calc(var(--from) * var(--x)) calc(var(--from) * var(--y)); }
+.load-cut > div { translate: calc(var(--from) * -1 * var(--x)) calc(var(--from) * -1 * var(--y)); }
+/* The primer goes on as mist. The masks stand still in their frames, so they cost nothing while those move. */
+.load-mist { mask-image: linear-gradient(to right, transparent, #000 9%); }
+.load-mist-end { mask-image: linear-gradient(to left, transparent, #000 9%); }
+.load[data-upright] .load-mist { mask-image: linear-gradient(to top, transparent, #000 9%); }
+.load[data-upright] .load-mist-end { mask-image: linear-gradient(to bottom, transparent, #000 9%); }
+/* The way out: the paint is finished (0.5 s), then the car leaves and the screen's edge follows it (1.25 s, loading.ts). */
+.load[data-leaving] > .load-screen, .load[data-leaving] > .load-screen > div { transition: translate 1.25s cubic-bezier(0.75, 0, 0.2, 1) var(--wait); }
+.load-screen::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #fff; box-shadow: 0 0 60px 20px oklch(1 0 0 / 60%); opacity: 0; }
+.load[data-upright] .load-screen::after { top: auto; right: 0; width: auto; height: 6px; }
+.load[data-leaving] .load-screen::after { opacity: 1; transition: opacity 0.2s var(--wait); }
+.load-car { position: absolute; left: 50%; top: 57%; width: min(94vw, 165svh); aspect-ratio: 2240 / 800; margin-left: calc(min(94vw, 165svh) / -2); transform: translateY(-50%); }
+.load[data-upright] .load-car { top: 53%; width: min(37svh, 88vw); aspect-ratio: 1 / 2; margin-left: calc(min(37svh, 88vw) / -2); }
+.load[data-leaving] .load-car { translate: 100vw 0; transition: translate 1.25s cubic-bezier(0.75, 0, 0.2, 1) var(--wait); }
+.load[data-upright][data-leaving] .load-car { translate: 0 -100svh; }
+/* The lamp: a white tube where the paint goes on. */
+.load-lamp { position: absolute; inset: 0; transition: translate var(--go), opacity 0.3s 0.4s; }
+.load-lamp::before { content: ""; position: absolute; left: -3px; top: -6%; bottom: 2%; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px oklch(from var(--paint) l c h / 25%), 0 0 24px 6px oklch(1 0 0 / 85%), 0 0 70px 24px oklch(1 0 0 / 45%); }
+.load[data-upright] .load-lamp::before { top: auto; bottom: -3px; left: -6%; right: -6%; width: auto; height: 6px; }
+.load[data-leaving] .load-lamp { opacity: 0; }
+/* The counter stands behind the car. */
+.load-number { position: absolute; right: 6vw; bottom: calc(43% + min(94vw, 165svh) * 0.045); font-size: min(27vw, 46svh); line-height: 1; color: var(--paint); }
+.load[data-upright] .load-number { right: auto; left: 0; width: 100%; text-align: center; bottom: auto; top: 5rem; font-size: 40vw; }
 
 /* No live world, nothing to name. */
 [data-world="still"] .layer-names { display: none; }

@@ -20,8 +20,8 @@ const hash = { investigation: "#/investigations/x", compare: "#/compare/x/y" }
 const jobs = []
 for (const [suffix, w, h, quality] of [["", 1600, 900, 74], ["-m", 430, 932, 70]]) {
   const story = CHAPTERS.map((_, i) => ({ eval: at(i), settle: 500, quality, out: `public/world/story-${i}${suffix}.webp` }))
-  for (const part of [story.slice(0, 3), story.slice(3, 6), story.slice(6)]) jobs.push({ url: `${BASE}?tier=high#/`, w, h, dpr: suffix ? 1.5 : 1, after: 2500, steps: [{ eval: hide, settle: 50 }, ...part] })
-  jobs.push({ url: `${BASE}?tier=high&plan#/`, w, h, dpr: suffix ? 1.5 : 1, after: 2500, quality, eval: hide, settle: 300, out: `public/world/plan${suffix}.webp` })
+  for (const part of [story.slice(0, 3), story.slice(3, 6), story.slice(6)]) jobs.push({ url: `${BASE}?tier=high#/`, w, h, dpr: suffix ? 1.5 : 1, after: 4200, steps: [{ eval: hide, settle: 50 }, ...part] })
+  jobs.push({ url: `${BASE}?tier=high&plan#/`, w, h, dpr: suffix ? 1.5 : 1, after: 4200, quality, eval: hide, settle: 300, out: `public/world/plan${suffix}.webp` })
   for (const p of Object.keys(PLACES)) jobs.push({ url: `${BASE}?tier=high${hash[p] ?? `#/${p}`}`, w, h, dpr: suffix ? 1.5 : 1, quality, eval: hide, settle: 300, out: `public/world/${p}${suffix}.webp` })
 }
 const file = join(tmpdir(), "paintops-stills.json")

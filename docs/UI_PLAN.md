@@ -62,7 +62,7 @@ I opened these sites in the browser and checked their page structure and downloa
 | threeui.com, vgpu.sh, details.so (yours) | Full-screen lit scenes, one striking object on black, restraint | Overall quality bar, shader work, few elements per screen |
 
 **What we avoid:** igloo.inc and hubtown.co.in still showed loaders after 10 to 20 seconds here, and neither uses normal page scrolling. We show readable text at once and keep the real scrollbar.
-*Changed on 2026-12-25 (U4 review, agreed with the user):* a visit that starts at the top of Home now has a loading screen. The title and lead stay readable, the progress is real, it opens by itself, and "Skip" appears after three seconds.
+*Changed on 2026-12-25 (U4 review, agreed with the user):* a visit that starts at the top of Home now has a loading screen: a car is painted at the pace of the real progress, then drives off and draws the screen away. It opens by itself, and "Skip" appears after three seconds. The title comes when it opens (the first version kept it readable, and the user found it looked bad).
 
 ### Reused from your SubspaceAD site
 
