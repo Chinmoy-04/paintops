@@ -194,8 +194,19 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Investigation page redesigned: the X-ray booth reacting to real steps, the photo → heatmap → answer panel, clearer agent graph, findings, replay control
 - Review decision as the big moment: the line restarts on approval; a rejection or revision has its own response
 - Recorded run for offline and read-only use
-- **Skills:** `impeccable`, `build-threejs-scroll-worlds`, `shadcn`, `design:ux-copy`
-- **Done when:** a newcomer gets from Home to an approved ticket without instructions, live and recorded
+- **Easy to understand, easy to use, technically correct, very good looking** (*added on 2026-12-25, asked for by the user*). These four weigh as much as the features above:
+  1. **Correct terms, explained where they stand.** The real term is always shown (orange peel, filter differential pressure, critic, checkpoint, human in the loop), with a few plain words beside it the first time it appears on a page, and a short explanation on hover, keyboard focus or tap. All explanations live in one file, start from `NODE_INFO` in `lib/graph.ts`, and are checked against the code and docs; U6 and U7 reuse them
+  2. **Plain first, detail on request.** One sentence at the top always says what is happening now and why. The summary comes first; tool calls, raw values and the full agent graph are one click away, and nothing the page shows today is lost
+  3. **Always clear where you are and what is next.** A short progress line in plain words (for example: report received, evidence gathered, conclusion challenged, your decision, ticket), one main yellow button at a time, and a visible way back to the scenarios. When a person is needed, the evidence and the decision are on screen together, and each choice says what it will do before it is clicked
+  4. **Easy to use everywhere.** Everything in the 3D can also be done with a normal button; it works with a keyboard and on a phone; loading, waiting, failed and offline states say what happened and what to do
+  5. **Looks as good as Home.** Same colours, type, light and three movements; one strong picture leads each screen, long text stays on calm panels. Movement shows what the agents do and never delays or hides a control
+- Before building in depth, the stills show four moments: choosing a scenario, agents at work, the decision, and after approval; each on desktop and phone
+- **Skills:** `impeccable`, `build-threejs-scroll-worlds`, `shadcn`, `design:ux-copy`, `design:design-critique` (check of the finished page)
+- **Done when:**
+  - a newcomer gets from Home to an approved ticket without instructions, live and recorded. The user tries this, ideally with someone who has never seen PaintOps
+  - that person can say afterwards what the defect was, what the agents found, and why a person had to decide
+  - every technical term on these pages has its explanation, and each explanation is correct
+  - the whole path works with the keyboard alone and at 390×844
 
 ### U6. Control room, review and tickets · branch `ui/06-control-room`
 - Plant floor rebuilt in the shared world: nine detailed booths, live states, fly into any booth
