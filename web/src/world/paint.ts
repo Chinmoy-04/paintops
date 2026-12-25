@@ -4,6 +4,7 @@ import {
 } from "three/tsl"
 import { Color, DoubleSide, MeshPhysicalNodeMaterial, type DataTexture, type Node } from "three/webgpu"
 import { tokenColor } from "@/lib/three-colors"
+import { LINE_Z } from "./stations"
 import { caustics, fresnel } from "./surface"
 
 // The shared shader values, and the materials that read them. Colours come from the CSS tokens (index.css), so the
@@ -58,13 +59,13 @@ export const colors = () => ({
   agent: tokenColor("--st-run"),
   wait: tokenColor("--st-wait"),
   ok: tokenColor("--st-ok"),
+  fail: tokenColor("--st-fail"),
   ground: tokenColor("--background"),
   light: tokenColor("--foreground"),
   day: new Color(0.6, 0.615, 0.625), // the daylit hall, before tone mapping; --day-hall in index.css is its colour on screen
 })
 
 export const GUN_X = -0.4 // the clearcoat guns (kin.js, P.side.x)
-export const LINE_Z = 9 // metres between paint lines
 export const CEILING = 3.45
 export const HALF_W = 2.5
 export const SPOT = [1.45, 0.34] // the returning defect: x along the body, z across it

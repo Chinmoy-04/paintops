@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { ErrorNote } from "@/components/page"
+import { Term } from "@/components/Term"
 import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api"
 import { words } from "@/lib/format"
@@ -9,12 +10,12 @@ import { cn } from "@/lib/utils"
 
 const label = (name: string) => nodeLabel(`${name}_agent`)
 
-/** Phase 10: what the agents remembered, how the supervisor planned, what the critic said. */
-export function AgentPanel({ id, refreshKey }: { id: string; refreshKey: unknown }) {
-  const agent = useQuery({ queryKey: ["agent", id, refreshKey], queryFn: () => api.agent(id) })
-  if (agent.isError) return <ErrorNote error={agent.error} />
-  if (!agent.data) return <Skeleton className="h-60" />
-  const a = agent.data
+/** `known`: a recorded run brings its own. Phase 10: what the agents remembered, how the supervisor planned, what the critic said. */
+export function AgentPanel({ id, refreshKey, known }: { id: string; refreshKey: unknown; known?: AgentState }) {
+  const agent = useQuery({ queryKey: ["agent", id, refreshKey], queryFn: () => api.agent(id), enabled: !known })
+  const a = known ?? agent.data
+  if (!known && agent.isError) return <ErrorNote error={agent.error} />
+  if (!a) return <Skeleton className="h-60" />
   return (
     <div className="flex flex-col gap-6">
       <Memory a={a} />
@@ -24,7 +25,7 @@ export function AgentPanel({ id, refreshKey }: { id: string; refreshKey: unknown
   )
 }
 
-function Section({ title, hint, children }: { title: string; hint: string; children: React.ReactNode }) {
+function Section({ title, hint, children }: { title: React.ReactNode; hint: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <div>
@@ -40,7 +41,7 @@ function Memory({ a }: { a: AgentState }) {
   const cases = a.memories?.similar_cases ?? []
   const issues = a.memories?.known_issues ?? []
   return (
-    <Section title="Memory" hint="Recalled at the start from past investigations (semantic search). Context, not proof.">
+    <Section title={<Term id="recall_memory">Memory</Term>} hint="Recalled at the start from past investigations (semantic search). Context, not proof.">
       {!a.memories ? (
         <p className="text-sm text-muted-foreground">Not recalled yet.</p>
       ) : cases.length === 0 && issues.length === 0 ? (
@@ -93,7 +94,7 @@ function Outcome({ outcome }: { outcome: string }) {
 function Plan({ a }: { a: AgentState }) {
   const p = a.plan
   return (
-    <Section title="Plan" hint="The fixed defect map always runs. The supervisor may add specialists or a second round; it never removes one.">
+    <Section title={<Term id="plan_investigation">Plan</Term>} hint="The fixed defect map always runs. The supervisor may add specialists or a second round; it never removes one.">
       {!p ? (
         <p className="text-sm text-muted-foreground">Not planned yet.</p>
       ) : (
@@ -127,7 +128,7 @@ function Critic({ a }: { a: AgentState }) {
   const c = a.critique
   const sentBack = a.critique_round && a.critique_round > 1
   return (
-    <Section title="Critic" hint="Checks for missing checks and unsupported claims. Can lower confidence and send back once; never raises severity.">
+    <Section title={<Term id="critique">Critic</Term>} hint="Checks for missing checks and unsupported claims. Can lower confidence and send back once; never raises severity.">
       {!c ? (
         <p className="text-sm text-muted-foreground">The critic has not run yet.</p>
       ) : (

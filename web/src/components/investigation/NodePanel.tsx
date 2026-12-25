@@ -26,13 +26,13 @@ export function NodePanel({ run, selected, steps, upto }: { run: RunView; select
             <EmptyMedia variant="icon">
               <MousePointerClickIcon />
             </EmptyMedia>
-            <EmptyTitle>Select a node</EmptyTitle>
-            <EmptyDescription>Click a zone on the graph to see its steps, tool calls and outputs at the replay position.</EmptyDescription>
+            <EmptyTitle>Choose a step</EmptyTitle>
+            <EmptyDescription>See what it did: its tool calls, their results and its raw output.</EmptyDescription>
           </EmptyHeader>
         </Empty>
         {current && (
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">Step at the replay position</h3>
+            <h3 className="text-sm font-semibold">The newest step shown</h3>
             <StepItem step={current} open />
           </div>
         )}

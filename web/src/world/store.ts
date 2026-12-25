@@ -1,4 +1,5 @@
-import { PLACES, placeState, storyState, type Place, type State } from "./stations"
+import { flushSync } from "react-dom"
+import { caseLit, caseState, LAST, PLACES, placeState, plantState, storyState, type CaseView, type Place, type State } from "./stations"
 
 // What the pages tell the 3D world, outside React: the canvas reads it every frame, and scrolling must not re-render.
 
@@ -12,6 +13,14 @@ export const world = {
   live: false,
   /** Booth id a scenario card points at (chapter 8). */
   highlight: null as string | null,
+  /** The booth the camera flies into, from the moment an investigation is started until its page opens. */
+  dive: null as string | null,
+  /** The investigation on screen; the booth shows where it stands. */
+  case: null as CaseView | null,
+  /** Something is happening in the booth right now (a run, a replay): keep drawing. */
+  busy: false,
+  /** Buttons laid over the booths that can be chosen (data-booth), kept in place by the world. */
+  booths: [] as HTMLElement[],
   /** The names of the booth's layers in chapter 7: the world keeps them on their layers. */
   tags: [] as HTMLElement[],
   /** Pointer in -1..1, for the light sweep and a little parallax. */
@@ -35,6 +44,24 @@ export function setDay(day: number) {
 }
 
 export function goalState(): State {
-  return world.view.kind === "story" ? storyState(world.view.progress, world.narrow) : placeState(world.view.place, world.narrow)
+  if (world.dive) return plantState(world.dive, true, world.narrow)
+  if (world.view.kind === "story") return world.highlight && world.view.progress >= LAST - 0.02 ? plantState(world.highlight, false, world.narrow) : storyState(world.view.progress, world.narrow)
+  return world.view.place === "investigation" && world.case ? caseState(world.case, world.narrow) : placeState(world.view.place, world.narrow)
 }
 export const isPlace = (name: string): name is Place => name in PLACES
+
+/** The page of an investigation tells the booth where the case stands. When that turns the page from dark to light, both change softly. */
+export function showCase(next: CaseView | null, busy: boolean) {
+  const before = world.case
+  const turns = before && next && caseLit(before.moment) !== caseLit(next.moment)
+  const change = () => setWorld({ case: next, busy })
+  if (turns && document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => flushSync(change)).ready.catch(() => {}) // cut short by the next one: the change itself is made
+  else change()
+}
+/** The light of the case on screen, for the page's tone. */
+export const caseIsLit = () => (world.case ? caseLit(world.case.moment) : false)
+
+let started: string | null = null
+/** Remembers the run the reader has just started, so that its page tells it from the beginning. */
+export const markStarted = (id: string) => void (started = id)
+export const takeStarted = (id: string) => started === id

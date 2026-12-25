@@ -1,3 +1,5 @@
+import { Term } from "@/components/Term"
+import { isTerm } from "@/content/terms"
 import { clean, words } from "@/lib/format"
 import { nodeLabel } from "@/lib/graph"
 import type { InvestigationDetail } from "@/lib/types"
@@ -16,7 +18,7 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
     <div className="flex flex-col gap-5">
       {detail.suspected_cause && (
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">Suspected cause (hypothesis)</h3>
+          <h3 className="text-sm font-semibold">Suspected cause (<Term id="hypothesis">hypothesis</Term>)</h3>
           <p className="text-sm text-muted-foreground">{detail.suspected_cause}</p>
         </div>
       )}
@@ -24,12 +26,12 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
         {detail.findings.map((f) => (
           <li key={f.specialist} className={cn("flex flex-col gap-2 panel p-3", f.status === "failed" ? "border-st-fail/50" : "border-border")}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium">{nodeLabel(`${f.specialist}_agent`)}</span>
+              <span className="text-sm font-medium"><Named id={`${f.specialist}_agent`} /></span>
               {f.status === "failed" ? (
                 <span className="text-xs font-medium text-st-fail">Failed, not checked</span>
               ) : (
                 <span className="tabular text-xs text-muted-foreground">
-                  confidence <span className="text-foreground">{f.confidence.toFixed(2)}</span>
+                  <Term id="confidence">confidence</Term> <span className="text-foreground">{f.confidence.toFixed(2)}</span>
                 </span>
               )}
             </div>
@@ -48,7 +50,7 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
             )}
             {f.tool_calls && f.tool_calls.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                Tools: <span className="font-mono">{f.tool_calls.map((t) => t.name).join(", ")}</span>
+                <Term id="tool_call">Tools</Term>: <span className="font-mono">{f.tool_calls.map((t) => t.name).join(", ")}</span>
               </p>
             )}
           </li>
@@ -56,7 +58,7 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
       </ul>
       {detail.sop_references && detail.sop_references.length > 0 && (
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">SOP references</h3>
+          <h3 className="text-sm font-semibold"><Term id="sop" /> references</h3>
           <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
             {[...new Map(detail.sop_references.map((r) => [r.chunk_id ?? r.doc_id, r])).values()].map((r) => (
               <li key={r.chunk_id ?? r.doc_id}>
@@ -66,7 +68,12 @@ export function FindingsPanel({ detail }: { detail: InvestigationDetail }) {
           </ul>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">Analysis provider: {words(detail.analysis_provider) || "-"}</p>
+      <p className="text-xs text-muted-foreground">Written by: {detail.analysis_provider === "demo_scripted" ? <Term id="demo_scripted">scripted agents (demo mode)</Term> : words(detail.analysis_provider) || "-"}</p>
     </div>
   )
+}
+
+/** A step's name, with its explanation when there is one. */
+function Named({ id }: { id: string }) {
+  return isTerm(id) ? <Term id={id} /> : nodeLabel(id)
 }

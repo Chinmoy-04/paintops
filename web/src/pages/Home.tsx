@@ -200,7 +200,7 @@ function Story({ route }: { route: Route }) {
         <Chapter index={8} side="left" pinned={false} className="min-h-svh">
           <Painted text={DEMO.title} className={H2} />
           <p className="max-w-[52ch] text-lg">{DEMO.lead}</p>
-          <ScenarioList />
+          <ScenarioList inPlant />
           <p className="text-sm">
             Or go straight to the{" "}
             <a href={href({ name: "control" })} className="inline-flex items-center gap-1 font-medium underline underline-offset-4">

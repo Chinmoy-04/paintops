@@ -1,219 +1,242 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, ExternalLinkIcon, GitForkIcon, OctagonXIcon, SearchCheckIcon } from "lucide-react"
-import { useMemo, useState } from "react"
-import { AgentPanel } from "@/components/investigation/AgentPanel"
-import { DecisionPanel } from "@/components/investigation/DecisionPanel"
-import { FindingsPanel } from "@/components/investigation/FindingsPanel"
-import { NodePanel } from "@/components/investigation/NodePanel"
-import { Scrubber } from "@/components/investigation/Scrubber"
-import { TimeTravelPanel } from "@/components/investigation/TimeTravelPanel"
-import { FlowGraph } from "@/components/graph/FlowGraph"
-import { ImagePanel } from "@/components/vision/ImagePanel"
-import { ErrorNote, PageHeader } from "@/components/page"
-import { WriteControls } from "@/components/read-only"
-import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
+import { ArrowLeftIcon, FastForwardIcon, GitForkIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Decision } from "@/components/case/Decision"
+import { Evidence } from "@/components/case/Evidence"
+import { Inside } from "@/components/case/Inside"
+import { Outcome } from "@/components/case/Outcome"
+import { Specimen } from "@/components/case/Specimen"
+import { StageLine } from "@/components/case/StageLine"
+import { Term } from "@/components/Term"
+import { StatusBadge, SyntheticStamp } from "@/components/status"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { api } from "@/lib/api"
+import { isTerm, TERMS } from "@/content/terms"
+import { defectOf, endOfStage, readCase, sayNow, stagesOf, statusOf, viewOf } from "@/lib/case"
 import { words } from "@/lib/format"
-import { deriveRun } from "@/lib/graph"
-import { useInvestigationStream, type StreamState } from "@/lib/sse"
+import { usePlayback } from "@/lib/playback"
+import { useLiveRun, useRecordedRun, type RunSource } from "@/lib/run-source"
 import { cn } from "@/lib/utils"
+import type { Focus } from "@/world/stations"
+import { showCase, takeStarted } from "@/world/store"
 
-type Panel = "node" | "image" | "findings" | "agents" | "review" | "time"
+const reduced = matchMedia("(prefers-reduced-motion: reduce)")
 
 export function Investigation({ id }: { id: string }) {
-  const qc = useQueryClient()
-  const graph = useQuery({ queryKey: ["graph"], queryFn: api.graph, staleTime: Infinity })
-  const detail = useQuery({ queryKey: ["investigation", id], queryFn: () => api.investigation(id) })
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["investigation", id] })
-    for (const key of ["stats", "investigations", "tickets", "booths"]) qc.invalidateQueries({ queryKey: [key] })
-  }
-  const stream = useInvestigationStream(id, refresh)
+  return <CasePage run={useLiveRun(id)} name={id} />
+}
+export function RecordedRun({ scenario }: { scenario: string }) {
+  return <CasePage run={useRecordedRun(scenario)} name={scenario} />
+}
 
-  // null = follow the live end of the run; a number = replaying up to that step.
-  const [cursor, setCursor] = useState<number | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
-  // null = automatic: the review tab while a draft waits for a human, the image tab while
-  // the image waits for a label, else the node tab.
-  const [chosenPanel, setPanel] = useState<Panel | null>(null)
-  const upto = cursor ?? stream.steps.length
-  const run = useMemo(
-    () => (graph.data ? deriveRun(graph.data, stream.steps, upto) : undefined),
-    [graph.data, stream.steps, upto],
-  )
+/** One case from report to result. Everything on the page is read from the steps shown so far, so a replay changes all of it. */
+function CasePage({ run, name }: { run: RunSource; name: string }) {
+  // a run the reader has just started, and every recording, is told from its beginning
+  const [fromStart] = useState(() => takeStarted(name) || window.location.hash.includes("recorded"))
+  const live = run.state === "live" || run.state === "connecting"
+  const playback = usePlayback(run.steps, live, fromStart)
+  const c = useMemo(() => readCase(run.steps, playback.at), [run.steps, playback.at])
+  const [focus, setFocus] = useState<Focus | null>(null)
+  const [deciding, setDeciding] = useState(false)
+  const d = run.detail
 
-  const status = detail.data?.status
-  const panel: Panel = chosenPanel ?? (status === "awaiting_approval" ? "review" : status === "awaiting_label" ? "image" : "node")
+  const busy = playback.playing || (run.state === "live" && !c.waitsFor)
+  useEffect(() => showCase(run.steps.length ? viewOf(c, focus) : null, busy), [c, focus, busy, run.steps.length])
+  useEffect(() => () => showCase(null, false), [])
 
-  if (detail.isError) {
+  // The button that was pressed is gone, so a keyboard goes on from here and not from the top of the menu.
+  const title = useRef<HTMLHeadingElement>(null)
+  const status = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
+  }, [])
+
+  const { now, why } = sayNow(c)
+  const stages = stagesOf(c)
+  const event = c.event ?? d?.event
+  const defect = defectOf(event)
+  const term = defect && isTerm(defect) ? defect : null
+  // the decision belongs to the newest state of the run only, and a what-if copy cannot be approved
+  const older = playback.replaying && !playback.playing && !deciding
+  const canDecide = c.waitsFor === "decision" && !d?.fork_of && (!older || playback.at === run.steps.length)
+
+  if (run.error)
     return (
-      <div className="p-8">
-        <ErrorNote error={detail.error} />
+      <div className="flex max-w-2xl flex-col gap-5 px-5 pt-32 pb-10 lg:px-8">
+        <Alert variant="destructive" className="panel">
+          <AlertTitle>This investigation could not be loaded</AlertTitle>
+          <AlertDescription className="text-foreground">{run.error instanceof Error ? run.error.message : String(run.error)} You can still watch a recorded run.</AlertDescription>
+        </Alert>
+        <div className="flex flex-wrap gap-2">
+          <a href="#/recorded/booth03_orange_peel" className={buttonVariants({ size: "lg" })}>
+            <PlayIcon data-icon="inline-start" />
+            Watch a recorded run
+          </a>
+          <a href="#/demo" className={buttonVariants({ size: "lg", variant: "outline" })}>
+            All scenarios
+          </a>
+        </div>
       </div>
     )
-  }
-  const d = detail.data
-  const title = d?.event ? `${words(d.event.defect_type)} at ${d.event.booth_id}` : "Investigation"
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <PageHeader
-        title={title.charAt(0).toUpperCase() + title.slice(1)}
-        meta={
-          d ? (
-            <>
-              <a href="#/review" className="flex items-center gap-1 hover:text-foreground">
-                <ArrowLeftIcon className="size-3.5" aria-hidden />
-                Inbox
-              </a>
-              <StatusBadge status={d.status} />
-              <SeverityBadge severity={d.severity} />
-              {d.fork_of && (
-                <a href={`#/compare/${d.fork_of}/${id}`} className="flex items-center gap-1 text-st-wait hover:text-foreground">
-                  <GitForkIcon className="size-3.5" aria-hidden />
-                  Fork of {d.fork_of.slice(0, 8)}
-                </a>
-              )}
-              {d.event && (
-                <span className="tabular">
-                  {d.event.event_id}, body {d.event.body_id}, model confidence {d.event.model_confidence.toFixed(2)}, recurrence {d.recurrence_count ?? "-"}
-                </span>
-              )}
-              {d.trace_url && (
-                <a href={d.trace_url} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:text-foreground">
-                  Trace
-                  <ExternalLinkIcon className="size-3" aria-hidden />
-                </a>
-              )}
-              <a href={`#/retrieval/${id}`} className="flex items-center gap-1 hover:text-foreground">
-                <SearchCheckIcon className="size-3.5" aria-hidden />
-                Retrieval
-              </a>
-              <SyntheticStamp />
-            </>
-          ) : (
-            <Skeleton className="h-5 w-80" />
-          )
-        }
-        actions={<StreamIndicator state={stream.state} />}
-      />
-
-      <div className="mx-5 grid flex-1 gap-4 lg:mx-8 xl:grid-cols-[minmax(0,1fr)_420px]">
-        <div className="panel flex min-h-[560px] min-w-0 flex-col overflow-hidden">
-          {run?.failed && (
-            <Alert variant="destructive" className="m-4 mb-0 w-auto">
-              <OctagonXIcon />
-              <AlertTitle>The run failed</AlertTitle>
-              <AlertDescription>{run.failed}</AlertDescription>
-            </Alert>
+      <header className="case-hero flex flex-col gap-4 px-5 pt-5 pb-4 lg:px-8 lg:pt-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <a href="#/demo" className="flex min-h-8 items-center gap-1 rounded-full bg-background/80 pr-3 pl-2 underline-offset-4 hover:underline pointer-coarse:min-h-11">
+            <ArrowLeftIcon className="size-4" aria-hidden />
+            All scenarios
+          </a>
+          {run.steps.length > 0 && (
+            <span className="flex rounded-full bg-background">
+              <StatusBadge status={statusOf(c)} />
+            </span>
           )}
-          {graph.isError ? (
-            <div className="p-6">
-              <ErrorNote error={graph.error} />
-            </div>
-          ) : graph.data && run ? (
-            <FlowGraph
-              shape={graph.data}
-              run={run}
-              selected={selected}
-              onSelect={(nodeId) => {
-                setSelected(nodeId)
-                if (nodeId) setPanel("node")
-              }}
-              className="min-h-[520px] flex-1"
-            />
-          ) : (
-            <Skeleton className="m-6 flex-1" />
+          {run.state !== "connecting" && run.recorded && (
+            <span className="inline-flex h-5 items-center rounded-full border border-foreground/45 bg-background px-2 text-xs font-semibold">Recorded run</span>
           )}
-          <Scrubber steps={stream.steps} cursor={cursor} onCursor={setCursor} live={stream.state === "live"} />
+          {d?.fork_of && (
+            <a href={`#/compare/${d.fork_of}/${run.id}`} className="flex items-center gap-1 underline underline-offset-4">
+              <GitForkIcon className="size-3.5" aria-hidden />
+              What-if copy: compare it
+            </a>
+          )}
+          <SyntheticStamp className="bg-background" />
         </div>
-
-        <aside className="panel flex min-w-0 flex-col overflow-hidden">
-          <Tabs value={panel} onValueChange={(v) => setPanel(v as Panel)} className="flex-1 gap-0">
-            <div className="border-b border-border px-4 py-3">
-              <TabsList>
-                <TabsTrigger value="node">Node</TabsTrigger>
-                {d?.image && (
-                  <TabsTrigger value="image" className={cn(status === "awaiting_label" && "text-st-wait")}>
-                    Image
-                  </TabsTrigger>
-                )}
-                <TabsTrigger value="findings">
-                  Findings{d?.findings.length ? <span className="tabular text-muted-foreground">{d.findings.length}</span> : null}
-                </TabsTrigger>
-                <TabsTrigger value="agents">Agents</TabsTrigger>
-                <TabsTrigger value="review" className={cn(status === "awaiting_approval" && !d?.fork_of && "text-st-wait")}>
-                  Review
-                </TabsTrigger>
-                <TabsTrigger value="time">Time travel</TabsTrigger>
-              </TabsList>
+        <div className="case-title flex max-w-[40rem] flex-col gap-1.5">
+          <h1 ref={title} tabIndex={-1} className="display outline-none text-[clamp(1.9rem,3.4vw,3.25rem)] text-paint">
+            {event ? (
+              <>
+                {term ? <Term id={term} /> : words(defect).replace(/^./, (x) => x.toUpperCase()) || "New report"} at {event.booth_id}
+              </>
+            ) : (
+              "Investigation"
+            )}
+          </h1>
+          {term && <p className="text-sm">{TERMS[term].plain.replace(/^./, (x) => x.toUpperCase())}</p>}
+        </div>
+        {run.steps.length ? (
+          <>
+            <div className="flex max-w-[36rem] flex-col gap-1 sm:min-h-[5.5rem]">
+              <p ref={status} tabIndex={-1} className={cn("text-xl leading-snug outline-none font-semibold text-balance md:text-2xl", c.waitsFor && "text-st-wait")} role="status">
+                {now}
+              </p>
+              <p className="text-pretty">{why}</p>
+              {canDecide && (
+                <button type="button" onClick={() => document.querySelector<HTMLElement>("#decision input, #decision button")?.focus()} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start not-focus:sr-only")}>
+                  Go to your decision
+                </button>
+              )}
             </div>
-            <TabsContent value="node" className="p-4">
-              {run && <NodePanel run={run} selected={selected} steps={stream.steps} upto={upto} />}
-            </TabsContent>
-            <TabsContent value="image" className="p-4">
-              {d ? (
-                <ImagePanel
-                  detail={d}
-                  onLabelled={async () => {
-                    // The label endpoint waits for the resumed run, like a decision.
-                    await stream.catchUp()
-                    setCursor(null)
-                    refresh()
-                  }}
-                />
-              ) : (
-                <Skeleton className="h-60" />
-              )}
-            </TabsContent>
-            <TabsContent value="findings" className="p-4">
-              {d ? <FindingsPanel detail={d} /> : <Skeleton className="h-60" />}
-            </TabsContent>
-            <TabsContent value="agents" className="p-4">
-              <AgentPanel id={id} refreshKey={`${d?.updated_at}-${stream.steps.length}`} />
-            </TabsContent>
-            <TabsContent value="time" className="p-4">
-              {d ? <WriteControls><TimeTravelPanel detail={d} running={stream.state === "live"} /></WriteControls> : <Skeleton className="h-60" />}
-            </TabsContent>
-            <TabsContent value="review" className="p-4">
-              {d ? (
-                <WriteControls><DecisionPanel
-                  detail={d}
-                  onDecided={async () => {
-                    // The decision endpoint waits for the short resumed run, so its
-                    // steps are already stored: fetch them, then refresh the detail.
-                    await stream.catchUp()
-                    setCursor(null)
-                    setPanel("review")
-                    refresh()
-                  }}
-                /></WriteControls>
-              ) : (
-                <Skeleton className="h-60" />
-              )}
-            </TabsContent>
-          </Tabs>
-        </aside>
-      </div>
+            <div className="flex max-w-[48rem] flex-col gap-2">
+              <StageLine stages={stages} waiting={c.waitsFor === "decision"} onGo={(id) => playback.seek(endOfStage(run.steps, id))} />
+              <PlaybackBar playback={{ ...playback, toEnd: () => (playback.toEnd(), status.current?.focus({ preventScroll: true })) }} total={run.steps.length} live={run.state === "live"} deciding={deciding} />
+            </div>
+          </>
+        ) : (
+          <div className="flex max-w-[36rem] flex-col gap-3" role="status" aria-label="Loading the run">
+            <Skeleton className="h-8 w-80 max-w-full" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+        )}
+      </header>
+
+      {run.steps.length > 0 && (
+        <div className="grid gap-4 px-5 lg:px-8 xl:grid-cols-[minmax(0,1fr)_27rem]">
+          {/* On a phone the decision comes first, with its reason; the evidence follows it. */}
+          <div className={cn("flex min-w-0 flex-col gap-4", (canDecide || c.moment === "approved" || c.moment === "rejected") && "max-xl:order-2")}>
+            {d?.image && (
+              <Specimen
+                detail={d}
+                asking={c.waitsFor === "label" && !older}
+                onLabelled={async () => {
+                  playback.pause()
+                  await run.refresh()
+                  playback.resume()
+                }}
+              />
+            )}
+            <Evidence c={c} detail={d} focus={focus} onFocus={setFocus} />
+          </div>
+          <div className="min-w-0">
+            {canDecide ? (
+              <Decision
+                key={c.revisions}
+                c={c}
+                recorded={!!run.recorded}
+                onDecide={async (choice) => {
+                  // what the decision causes is shown step by step, from here
+                  setDeciding(true)
+                  setFocus(null)
+                  playback.pause()
+                  try {
+                    await run.decide(choice)
+                    playback.resume()
+                    status.current?.focus({ preventScroll: true })
+                    if (window.innerWidth < 1280) window.scrollTo({ top: 0, behavior: reduced.matches ? "instant" : "smooth" })
+                  } catch (e) {
+                    playback.toEnd()
+                    throw e
+                  } finally {
+                    setDeciding(false)
+                  }
+                }}
+              />
+            ) : (
+              <Outcome c={c} detail={d} recorded={!!run.recorded} />
+            )}
+          </div>
+          <div className="min-w-0 max-xl:order-3 xl:col-span-2">
+            <Inside run={run} playback={playback} />
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
-function StreamIndicator({ state }: { state: StreamState }) {
-  const text = { connecting: "Connecting", live: "Live", idle: "Run idle", error: "Stream lost" }[state]
+/** Says when the page does not show the newest state, and leads back to it. */
+function PlaybackBar({ playback, total, live, deciding }: { playback: ReturnType<typeof usePlayback>; total: number; live: boolean; deciding: boolean }) {
+  const { at, playing, replaying, play, pause, toEnd } = playback
+  const button = "pointer-coarse:h-11"
   return (
-    <span
-      className={cn(
-        "flex items-center gap-1.5 rounded-full bg-background/90 px-3 py-1.5 text-xs",
-        state === "live" ? "text-st-run" : state === "error" ? "text-st-fail" : "text-muted-foreground",
+    <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
+      {playing ? (
+        <>
+          <Button variant="outline" size="sm" className={button} onClick={pause}>
+            <PauseIcon data-icon="inline-start" />
+            Pause
+          </Button>
+          <Button variant="outline" size="sm" className={button} onClick={toEnd}>
+            <FastForwardIcon data-icon="inline-start" />
+            Skip ahead
+          </Button>
+          {/* with a real model the steps can come slower than they are shown: then this would not be true */}
+          {(at < total - 2 || !live) && <span className="text-muted-foreground">Shown slower than it ran, so that you can follow.</span>}
+        </>
+      ) : replaying && !deciding ? (
+        <>
+          <Button variant="outline" size="sm" className={button} onClick={play}>
+            <PlayIcon data-icon="inline-start" />
+            Go on
+          </Button>
+          <Button variant="outline" size="sm" className={button} onClick={toEnd}>
+            <FastForwardIcon data-icon="inline-start" />
+            Back to now
+          </Button>
+          <span className="tabular text-muted-foreground">
+            You see the run as it was at step {at} of {total}.
+          </span>
+        </>
+      ) : (
+        !live && !deciding && (
+          <Button variant="ghost" size="sm" className={cn("-ml-2.5", button)} onClick={play}>
+            <RotateCcwIcon data-icon="inline-start" />
+            Watch it again
+          </Button>
+        )
       )}
-      aria-live="polite"
-    >
-      <span className={cn("size-1.5 rounded-full bg-current", state === "live" && "motion-safe:animate-pulse")} aria-hidden />
-      {text}
-    </span>
+    </div>
   )
 }

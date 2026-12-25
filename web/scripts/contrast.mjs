@@ -38,7 +38,7 @@ const jobs = [0, 1, 2].map((k) => ({ url: `${BASE}#/`, w, h, after: 9000, steps:
 // one page load for all app pages: only the hash changes
 jobs.push({ url: `${BASE}#/control`, w, h, steps: pages.flatMap((p) => [
   { eval: `(() => { document.getElementById("nt")?.remove(); location.hash = "#/${p}" })()`, settle: 1100 },
-  { eval: collect, settle: 150, out: join(dir, `${p.split("/")[0]}.png`) },
+  { eval: collect, settle: 150, out: join(dir, `${p.replaceAll("/", "_")}.png`) },
 ]) })
 writeFileSync(join(dir, "jobs.json"), JSON.stringify(jobs))
 const r = spawnSync(process.execPath, ["scripts/shoot.mjs", join(dir, "jobs.json")], { encoding: "utf8", maxBuffer: 1e8 })

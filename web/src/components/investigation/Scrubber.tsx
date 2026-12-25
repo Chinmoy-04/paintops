@@ -1,48 +1,29 @@
 import { PauseIcon, PlayIcon, RadioIcon, SkipBackIcon } from "lucide-react"
-import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { clock } from "@/lib/format"
+import type { Playback } from "@/lib/playback"
 import { describeStep, KIND_COLOR } from "@/lib/steps"
 import type { Step } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Props = { steps: Step[]; cursor: number | null; onCursor: (c: number | null) => void; live: boolean }
+type Props = { steps: Step[]; playback: Playback; live: boolean }
 
-/**
- * Replay: the graph is redrawn from the first N stored steps. Every step is a tick;
- * null means "follow the live end".
- */
-export function Scrubber({ steps, cursor, onCursor, live }: Props) {
-  const [playing, setPlaying] = useState(false)
+/** Replay: the whole page is redrawn from the first N stored steps. Every step is a tick. */
+export function Scrubber({ steps, playback, live }: Props) {
+  const { at, playing, play, pause, seek, toEnd } = playback
   const total = steps.length
-  const at = cursor ?? total
-
-  useEffect(() => {
-    if (!playing) return
-    const t = setTimeout(() => {
-      if (at + 1 >= total) {
-        setPlaying(false)
-        onCursor(null) // reached the end: follow live again
-      } else onCursor(at + 1)
-    }, 260)
-    return () => clearTimeout(t)
-  }, [playing, at, total, onCursor])
-
   const current = at > 0 ? steps[at - 1] : undefined
-  const following = cursor === null
+  const following = !playback.replaying
 
   return (
-    <div className="flex flex-col gap-2 border-t border-border bg-sidebar px-4 py-3">
+    <div className="flex flex-col gap-2 border-y border-border bg-sidebar px-5 py-3">
       <div className="flex items-center gap-2">
         <Button
           variant="outline"
           size="icon-sm"
           aria-label="Back to the first step"
-          onClick={() => {
-            setPlaying(false)
-            onCursor(0)
-          }}
+          onClick={() => seek(0)}
           disabled={total === 0}
         >
           <SkipBackIcon />
@@ -51,10 +32,7 @@ export function Scrubber({ steps, cursor, onCursor, live }: Props) {
           variant="outline"
           size="icon-sm"
           aria-label={playing ? "Pause replay" : "Replay from here"}
-          onClick={() => {
-            if (!playing && at >= total) onCursor(0)
-            setPlaying(!playing)
-          }}
+          onClick={playing ? pause : play}
           disabled={total === 0}
         >
           {playing ? <PauseIcon /> : <PlayIcon />}
@@ -72,11 +50,7 @@ export function Scrubber({ steps, cursor, onCursor, live }: Props) {
             max={Math.max(total, 1)}
             step={1}
             value={[at]}
-            onValueChange={(v) => {
-              setPlaying(false)
-              const n = Array.isArray(v) ? v[0] : v
-              onCursor(n >= total ? null : n)
-            }}
+            onValueChange={(v) => seek(Array.isArray(v) ? v[0] : v)}
             className="relative [&_[data-slot=slider-range]]:bg-transparent [&_[data-slot=slider-track]]:bg-transparent"
             disabled={total === 0}
           />
@@ -84,14 +58,11 @@ export function Scrubber({ steps, cursor, onCursor, live }: Props) {
         <Button
           variant={following ? "secondary" : "outline"}
           size="sm"
-          onClick={() => {
-            setPlaying(false)
-            onCursor(null)
-          }}
+          onClick={toEnd}
           aria-pressed={following}
         >
           <RadioIcon data-icon="inline-start" className={cn(following && live && "text-st-run")} />
-          Live
+          Newest
         </Button>
       </div>
       <p className="tabular truncate text-xs text-muted-foreground" aria-live="polite">

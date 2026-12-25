@@ -13,19 +13,17 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { NUMBERS } from "@/content/story"
 import { currentLook } from "@/lib/look"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
-import { BAY, carPaint, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
+import { BAY, carPaint, colors, GUN_X, HALF_W, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
 import { caustics, detail, fresnel, makeSurfaces, softShadow, surfaceMap, toView } from "./surface"
 import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
-import { layers, type State } from "./stations"
+import { BOOTH_X, layers, LINE_Z, LINES, type State } from "./stations"
 
 // Builds the plant once: the clearcoat booth of the middle line in detail, its two neighbours and the other six booths
 // simply, the inspection tunnel and the rework bay. pose() moves it to a state; nothing here reads the page.
 
 const X0 = -5
 const X1 = 7
-const BOOTH_X = [-31, -15, 1] // primer, base, clearcoat
-const LINES = [LINE_Z, 0, -LINE_Z] // PAINT-LINE-01 is nearest the high camera
 const LINE_START = -40
 const LINE_END = 26
 const PITCH = P.pitch
@@ -524,7 +522,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // ------------------------------------------------------------------ the stop: gate and beacon at the booth's exit
   const wait = uniform(0)
   const ok = uniform(0)
-  const signal = v3(c.wait).mul(wait).add(v3(c.ok).mul(ok))
+  const fail = uniform(0)
+  const signal = v3(c.wait).mul(wait).add(v3(c.ok).mul(ok)).add(v3(c.fail).mul(fail))
   const gate = new Group()
   gate.position.set(5.75, 0, 0)
   root.add(gate)
@@ -533,7 +532,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const signalled = (dark: number, strength: number) => {
     const m = glow(signal.add(vec3(dark)), strength)
     m.transparent = true
-    m.opacityNode = max(max(wait, ok), u.xray.oneMinus())
+    m.opacityNode = max(max(max(wait, ok), fail), u.xray.oneMinus())
     return m
   }
   const barrier = mesh(box(0.07, 0.1, 2.7, 0, 0, 1.35), signalled(0.03, 1.9), gate)
@@ -949,6 +948,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.calm.value = Math.max(s.hist, s.wait * 0.85)
     wait.value = s.wait
     ok.value = s.ok
+    fail.value = s.fail
 
     // a whole lap looks like none (the row repeats), so only its fraction moves the cars
     // In the last chapter the lines run by themselves. On the way back they stop at a whole number of places, which looks the
@@ -1043,8 +1043,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     air.visible = s.plant < 0.6 && s.tunnel < 0.6
 
     barrier.rotation.x = (s.wait - 1) * 0.95 // up unless a person is needed; under the ceiling
-    beacon.color.lerpColors(c.wait, c.ok, s.ok / Math.max(s.wait + s.ok, 1e-3))
-    beacon.intensity = Math.max(s.wait, s.ok) * 26
+    beacon.color.lerpColors(c.wait, c.ok, s.ok / Math.max(s.wait + s.ok, 1e-3)).lerp(c.fail, s.fail)
+    beacon.intensity = Math.max(s.wait, s.ok, s.fail) * 26
     uKey.value = 1.3 * s.key * (1 - 0.75 * s.xray)
     uPlant.value = 0.35 * s.plant
     uCar.value = STORY_CAR + line

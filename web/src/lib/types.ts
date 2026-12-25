@@ -101,8 +101,9 @@ export type InvestigationDetail = {
     production_line: string
     booth_id: string
     body_id: string
-    defect_type: string
-    model_confidence: number
+    /** Null (or "unclassified") while a photo waits for its label. */
+    defect_type: string | null
+    model_confidence: number | null
     telemetry: Record<string, number> | null
     source: string | null
   } | null

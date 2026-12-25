@@ -11,7 +11,7 @@ import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models, type Reflection } from "./build"
 import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
-import { damp, storyState, type State } from "./stations"
+import { boothPlace, damp, LAST, storyState, type State } from "./stations"
 import { goalState, onWorld, setDay, world } from "./store"
 import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
 
@@ -25,6 +25,27 @@ declare global {
 }
 
 const tag = new Vector3()
+/** How long the page transition needs until it covers the screen (`paint-pass` in index.css): the camera changes booths behind it. */
+const COVERED_AFTER = 0.4
+
+/** Lays each booth's button over that booth in the picture: as large as the booth looks from here. */
+function placeBooths(camera: PerspectiveCamera, width: number, height: number) {
+  for (const el of world.booths) {
+    const b = boothPlace(el.dataset.booth!)
+    if (!b) continue
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (const dx of [-5, 5]) for (const y of [0.4, 3]) for (const dz of [-1.8, 1.8]) {
+      tag.set(b.x + dx, y, b.z + dz).project(camera)
+      x0 = Math.min(x0, ((tag.x + 1) / 2) * width)
+      x1 = Math.max(x1, ((tag.x + 1) / 2) * width)
+      y0 = Math.min(y0, ((1 - tag.y) / 2) * height)
+      y1 = Math.max(y1, ((1 - tag.y) / 2) * height)
+    }
+    el.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`
+    el.style.width = `${(x1 - x0).toFixed(1)}px`
+    el.style.height = `${(y1 - y0).toFixed(1)}px`
+  }
+}
 /** `?plan` keeps the drawing, for its still (scripts/stills.mjs). */
 const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
@@ -255,7 +276,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0 })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0, dived: false, covered: 0 })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
@@ -273,14 +294,30 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     }
     l.ease *= Math.exp(-1.6 * dt)
     l.at = Math.abs(aim - l.at) < 1e-4 ? aim : l.at + (aim - l.at) * (1 - Math.exp(-9 * dt))
-    const goal = aim < 0 ? goalState() : storyState(l.at, world.narrow)
+    // over the plant the camera leans toward the chosen booth, and then flies into it (`goalState` knows)
+    const chosen = world.dive || (world.highlight && aim >= LAST - 0.02 && l.at > LAST - 0.02)
+    if (chosen) l.ease = 1
+    let goal = aim < 0 || chosen ? goalState() : storyState(l.at, world.narrow)
+    // Every booth is the same model, and only this one is drawn in full. Behind the page transition the camera moves over to it.
+    if (world.dive) l.dived = true
+    else if (l.dived) {
+      if (aim >= 0) l.dived = false
+      else if (l.covered < COVERED_AFTER && cur.current) {
+        l.covered += dt
+        goal = { ...cur.current }
+      } else {
+        l.dived = false
+        l.covered = 0
+        cur.current = { ...goal, px: goal.px + 3.5, py: goal.py + 2.6, pz: goal.pz + 2.2 }
+      }
+    }
     // first frame: start where the page already is, not at the top of the story
     if (!cur.current) {
       cur.current = { ...goal }
       l.plan = tier === first && world.view.kind === "story" && world.view.progress < 0.3 ? 1 : 0
     }
     const story = world.view.kind === "story"
-    const moving = damp(cur.current, goal, story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim
+    const moving = damp(cur.current, goal, world.dive ? 2.4 : chosen ? 3 : story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim || l.dived
     const s = cur.current
     l.time += dt
     l.x += (world.pointer.x - l.x) * (1 - Math.exp(-3 * dt))
@@ -293,7 +330,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
     if (l.plan > 0 && !HOLD_PLAN && l.frames > 8 && !covered()) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
     u.plan.value = l.plan > 0 ? 1 : 0
-    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, world.highlight, world.narrow)
+    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, !story || l.at > LAST - 0.1 ? world.highlight : null, world.narrow)
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
@@ -322,6 +359,11 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
         el.style.transform = `translate3d(${Math.min(((tag.x + 1) / 2) * size.width, size.width - 210).toFixed(1)}px, ${(((1 - tag.y) / 2) * size.height).toFixed(1)}px, 0)`
       })
     }
+    if (world.booths.length) {
+      const show = story && l.at > LAST - 0.05 && s.plant > 0.9 && !world.dive
+      world.booths[0].parentElement!.toggleAttribute("data-on", show)
+      if (show) placeBooths(camera, size.width, size.height)
+    }
     u.sharpAt.value = far * s.focus
     u.sharpRange.value = far * 0.75
     u.blur.value = s.blur * 3
@@ -348,7 +390,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       moving,
     }
     // Home is alive; behind a work page the world stops once the camera has arrived.
-    if (document.visibilityState === "visible" && (story || moving || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
+    if (document.visibilityState === "visible" && (story || moving || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
   }, 1)
   return null
 }

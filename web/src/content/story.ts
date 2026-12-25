@@ -101,40 +101,45 @@ export const STACK = {
 
 export const DEMO = {
   title: "Your turn: start an investigation",
-  lead: "Each scenario creates a fresh synthetic defect and opens its live graph. A run takes about ten seconds.",
+  lead: "Choose a booth, in the picture or in the list. The agents look for the cause, and then you decide.",
 }
 
-/** Mirrors app/services/scenarios.py (the API has no list endpoint). */
+/** Mirrors app/services/scenarios.py (the API has no list endpoint). `{term|words}` marks a term with an explanation. */
 export const SCENARIOS = [
   {
     name: "booth03_orange_peel",
-    title: "Orange peel at BOOTH-03",
+    title: "Orange peel",
+    defect: "orange_peel",
     booth: "BOOTH-03",
-    story: "Clearcoat booth with rising humidity, falling airflow and overdue nozzle cleaning; the defect keeps coming back.",
-    expect: "Action required, waits for review",
+    story: "In this {clearcoat|clearcoat} booth {humidity_pct|humidity} is rising, {airflow_m_s|airflow} is falling and the {spray_nozzle|spray nozzle} is overdue for cleaning. The defect keeps coming back.",
+    expect: "The agents propose a ticket, and you decide.",
   },
   {
     name: "line02_fisheye",
-    title: "Fisheye craters on line 02",
+    title: "Fisheye craters",
+    defect: "fisheye_craters",
     booth: "BOOTH-05",
-    story: "Basecoat booth right after a new low-viscosity batch; craters cluster on consecutive bodies.",
-    expect: "Monitor only at first; action required once it recurs",
+    story: "This {basecoat|basecoat} booth has just changed to a new {batch|paint batch} with a low {viscosity|viscosity}. Craters appear on one car after another.",
+    expect: "The first time it is only watched. Run it again and it needs your decision.",
   },
   {
     name: "booth07_dust",
-    title: "Dust inclusions at BOOTH-07",
+    title: "Dust inclusion",
+    defect: "dust_inclusion",
     booth: "BOOTH-07",
-    story: "Primer booth with an overdue filter and climbing differential pressure.",
-    expect: "Depends on recurrence",
+    story: "In this {primer|primer} booth the filter is overdue, and the {filter_dp_pa|filter differential pressure} is climbing.",
+    expect: "The first time it is only watched. Run it again and it needs your decision.",
   },
   {
     name: "booth08_minor",
-    title: "One minor run at BOOTH-08",
+    title: "One small run",
+    defect: "runs_sags",
     booth: "BOOTH-08",
-    story: "A single low-confidence defect on a healthy booth.",
-    expect: "Monitor only, no ticket",
+    story: "A single defect in a healthy booth, and the camera was not very sure ({model_confidence|camera confidence} 0.65).",
+    expect: "The first time it is only watched, and no ticket is proposed.",
   },
-]
+] as const satisfies readonly { name: string; title: string; defect: string; booth: string; story: string; expect: string }[]
+export type Scenario = (typeof SCENARIOS)[number]
 
 export const MODEL_CREDITS = [
   { title: "Generic Sport Coupé Car", author: "Márcio Meireles (MMC Works)", url: "https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882" },

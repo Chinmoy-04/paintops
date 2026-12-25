@@ -23,7 +23,7 @@ export const NAV: { group: string; items: { route: Route; label: string }[] }[] 
 ]
 
 /** Pages without a menu entry of their own light up the one they belong to. */
-export const navName = (route: Route) => (route.name === "investigation" || route.name === "compare" ? "review" : route.name)
+export const navName = (route: Route) => (route.name === "investigation" || route.name === "compare" ? "review" : route.name === "recorded" ? "demo" : route.name)
 
 /**
  * "Next stop": Home, Demo, live investigation, review, ticket, how it searched, knowledge graph, observability,
@@ -32,6 +32,7 @@ export const navName = (route: Route) => (route.name === "investigation" || rout
 export const NEXT_STOP: Record<Exclude<Route["name"], "home" | "demo">, { route: Route; label: string; why: string }> = {
   control: { route: { name: "demo" }, label: "Demo", why: "Start a run and watch the agents work." },
   investigation: { route: { name: "review" }, label: "Review inbox", why: "Drafted tickets wait there for a person." },
+  recorded: { route: { name: "workflows" }, label: "Workflows", why: "The same steps as one drawing, with every possible path." },
   review: { route: { name: "tickets" }, label: "Tickets", why: "What an approval creates." },
   tickets: { route: { name: "retrieval" }, label: "Retrieval", why: "How the agents found the procedures a ticket cites." },
   retrieval: { route: { name: "graph" }, label: "Knowledge graph", why: "How booths, batches, defects and documents connect." },
