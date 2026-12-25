@@ -112,6 +112,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - **No popping:** `u.veil` hides the other lines and booths in the haze (the scene's `fogNode` in `World.tsx`), `u.open`
   dissolves the ceilings on the way up, and the tunnel and the rework bay are there before the camera turns to them. From the
   last window the camera goes along the tunnel and round its exit, so it is always in the picture (tested).
+- **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
+  camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
 - **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
   in the picture and a table below; on wide screens the table is there for screen readers, and visible without the live world.
 - **Windows squarer than 1.55 to 1** see as much from side to side as wide ones; a large upright tablet has the results' text
@@ -139,7 +141,8 @@ After the review (same laptop, development build, nine moments): 3.8 to 5.6 ms o
 low; at most 275 draw calls and 1,530,000 triangles. **First load on high: live after 5.9 to 6.1 s, longest gap 0.92 to 0.95 s,
 5.3 MB** (limit 6); low 2.8 s, 0.51 s, 2.1 MB. Text contrast: 0 misses at 1440x900 (894 lines), 768x1024 (819), 390x844 (599).
 Every frame of the story was compared with the one before it, in both directions on a wide screen and forward on a phone, to
-find sudden jumps: none is left. 14 web tests, 210 Python tests (2 skipped).
+find sudden jumps. What the last runs still marked was looked at: camera movement, and the approval turning the car solid
+(now over twice the scroll). 14 web tests, 210 Python tests (2 skipped).
 
 - **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
   it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.

@@ -6,8 +6,6 @@ that shows one decision. Same axes and materials as booth.py; z = +2.5 is the wa
   Gantry    a measuring frame that travels over the body on two floor rails
   Station   an inspection camera over a hood, with a gauge and a signal lamp
 """
-import math
-
 from booth import CX, H, HALF_W, L, X0, framed
 from kit import Part, empty, mat
 

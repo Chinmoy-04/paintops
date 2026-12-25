@@ -334,7 +334,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const restConveyor = repeat(solidOf(track, true), solidMat, beyond.length)
   beyond.forEach((x, i) => restConveyor.setMatrixAt(i, m4.makeTranslation(x, 0, 0)))
   const farConveyor = repeat(solidOf(track, true), solidMat, LENGTHS * 2)
-  starts.forEach((x, i) => [-1, 1].forEach((side, k) => farConveyor.setMatrixAt(i * 2 + k, m4.makeTranslation(x, 0, side * LINE_Z))))
+  starts.forEach((x, i) => [-1, 1].forEach((side, k) => farConveyor.setMatrixAt(k * LENGTHS + i, m4.makeTranslation(x, 0, side * LINE_Z))))
 
   // ------------------------------------------------------------------ cars and skids, on all three lines
   const paint = own(carPaint(web, wetSkin))
@@ -644,6 +644,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   plant.add(next)
   const nextCeiling = new Group()
   next.add(nextCeiling)
+  const inTheWay: Group[] = []
   others.forEach((s, i) => {
     const lamps = glow(mix(vec3(1, 0.985, 0.97), v3(c.face), boothLit[i]), boothLit[i].mul(1.4).add(1.5) as F)
     if (s.z < 0 && s.x === 1) {
@@ -653,6 +654,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       return
     }
     const g = new Group()
+    if (s.z >= 0) inTheWay.push(g)
     g.position.set(s.x, 0, s.z)
     mesh(shell, plantWall, g)
     mesh(lampPair, lamps, g)
@@ -877,9 +879,14 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     const out = layers(s.explode)
     const showLines = s.plant > 0.004
     u.veil.value = 1 - s.plant
+    // From low down, the front row and the booths further up the line would stand in the way, even unseen in thick haze (on a
+    // quick way back from chapter 8 the camera is down before the haze has closed)
+    const clear = s.py > 10 || s.plant > 0.1
+    for (const g of inTheWay) g.visible = clear
+    farConveyor.count = clear ? LENGTHS * 2 : LENGTHS
     for (const o of moving) o.count = 0
     for (let li = 0; li < 3; li++) {
-      if (li !== 1 && !showLines) continue
+      if (li !== 1 && !(showLines && (clear || li === 2))) continue
       for (let i = 0; i < perLine; i++) {
         const x = carX[i] + (li === 1 ? 0 : li === 0 ? 2.2 : -2)
         // the place ahead of the story's car stays empty, so nothing stands between it and the camera

@@ -9,7 +9,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models } from "./build"
 import { colors, u, v3 } from "./paint"
-import { damp, type State } from "./stations"
+import { damp, storyState, type State } from "./stations"
 import { goalState, onWorld, setDay, world } from "./store"
 import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
 
@@ -112,8 +112,8 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       // Haze, thicker with distance. It also hides the other lines and booths until the story needs them (u.veil), so nothing
       // is switched on or off in sight. The floor stays, and only fades far behind.
       const { x, y, z } = positionWorld
-      // (the booths further up the middle line are not drawn at all at full veil, when chapter 7 lifts the bodies to their height)
-      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.996))).mul(smoothstep(0.01, 0.05, y)).max(smoothstep(-6, -17, z))
+      // (the booths further up the middle line are not drawn in thick haze, when chapter 7 lifts the bodies to their height)
+      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.9))).mul(smoothstep(0.01, 0.05, y)).max(smoothstep(-6, -17, z))
       ;(scene as Scene & { fogNode: unknown }).fogNode = fog(u.fogColor, max(densityFogFactor(u.fog), elsewhere.mul(u.veil)))
       scene.add(plant.root)
       // a small light-box room, blurred: soft tinted reflections for metal and paint
@@ -188,7 +188,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0 })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0 })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
@@ -196,14 +196,24 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     const camera = frame.camera as unknown as PerspectiveCamera
     const dt = Math.min(rawDt, 1 / 30)
     const l = look.current
-    const goal = goalState()
+    // In the story the camera glides along its own path: what lags behind the scroll is above all the place in the story, or a
+    // quick scroll would take the camera straight through the walls. After a jump of more than a chapter, or on the way from
+    // another page, it goes there directly and gently (`ease` runs from 1 to 0).
+    const aim = world.view.kind === "story" ? world.view.progress : -1
+    if (aim < 0 || Math.abs(aim - l.at) > 1) {
+      l.at = aim
+      l.ease = 1
+    }
+    l.ease *= Math.exp(-1.6 * dt)
+    l.at = Math.abs(aim - l.at) < 1e-4 ? aim : l.at + (aim - l.at) * (1 - Math.exp(-9 * dt))
+    const goal = aim < 0 ? goalState() : storyState(l.at, world.narrow)
     // first frame: start where the page already is, not at the top of the story
     if (!cur.current) {
       cur.current = { ...goal }
       l.plan = tier === first && world.view.kind === "story" && world.view.progress < 0.3 ? 1 : 0
     }
     const story = world.view.kind === "story"
-    const moving = damp(cur.current, goal, story ? 6 : 3.4, dt)
+    const moving = damp(cur.current, goal, story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim
     const s = cur.current
     l.time += dt
     l.x += (world.pointer.x - l.x) * (1 - Math.exp(-3 * dt))

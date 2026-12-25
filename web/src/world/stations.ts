@@ -90,8 +90,8 @@ const STORY_KEYS: Key[] = [
   { at: 3.17, wait: 0 },
   { at: 3.29, px: 9.8, py: 1.2, pz: 3.1, wait: 1 },
   { at: 3.4, xray: 0.85, wait: 1, ok: 0, dist: 0 },
-  { at: 3.47, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2 },
-  { at: 3.62, ok: 1, dist: 1.2 },
+  { at: 3.55, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2 },
+  { at: 3.64, ok: 1, dist: 1.2 },
   // the approval is given, the text has gone: daylight returns
   { at: 3.7, day: 0, key: 0.22, wall: 0.2 },
   // 4: over the booth into the aisle, past the neighbour's four windows
@@ -100,6 +100,7 @@ const STORY_KEYS: Key[] = [
   { at: 4.0, ...WINDOW(0), dist: 7.7, plant: 1, key: 0.62, wall: 0.55, phone: PHONE_WINDOW },
   { at: 4.11, ...WINDOW(0), log: 0, phone: PHONE_WINDOW },
   { at: 4.19, ...WINDOW(1), phone: PHONE_WINDOW },
+  { at: 4.26, log: 1, phone: PHONE_WINDOW },
   { at: 4.31, ...WINDOW(1), log: 1, phone: PHONE_WINDOW },
   { at: 4.39, ...WINDOW(2), phone: PHONE_WINDOW },
   { at: 4.5, ...WINDOW(2), doubt: 0, phone: PHONE_WINDOW },
