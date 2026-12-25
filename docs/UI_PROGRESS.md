@@ -87,6 +87,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   "History"; the four decisions were poorly illustrated and their objects (bare boxes) did not match the other models; after
   the decisions the floor was empty for a moment and the tunnel then popped in. New rule from it: **nothing is switched on or
   off in sight**, and every object in the scene comes from the Blender scripts with the booth's own materials.
+- 2026-12-25, U4 second review by the user, four faults, fixed on the same branch: an X-ray car stood in front of the barrier; a
+  car vanished at the line's end while the camera turned; the last section stood still; the sanded panel looked wrong.
 
 ## U4: what was built
 
@@ -112,6 +114,13 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - **No popping:** `u.veil` hides the other lines and booths in the haze (the scene's `fogNode` in `World.tsx`), `u.open`
   dissolves the ceilings on the way up, and the tunnel and the rework bay are there before the camera turns to them. From the
   last window the camera goes along the tunnel and round its exit, so it is always in the picture (tested).
+- **The person:** the camera looks at the waiting car over the barrier, and the X-ray of the booth steps back (`u.calm`). The line
+  ahead of the story's car is empty until it has left the tunnel (`lead` in `pose()`), in the X-ray too.
+- **The last section runs** (`flow`): cars move along all three lines, go in bare or primed and come out painted, and each of
+  the other eight booths has robots at work (drawn all at once, `crewAt()`). All nine booths are the same model now. Cars get
+  their glass and wheels as they pass the tunnel's first arch, and leave into the haze.
+- **The repair** (`hoodMat`): one cluster of craters, sanded with soft edges through dull clearcoat, primer and a little bare
+  metal, then a new coat that arrives as droplets.
 - **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
   camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
 - **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
@@ -122,7 +131,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - The light-to-dark flash when the live world replaced the still is gone (`covered` in `WorldLayer.tsx`).
 - Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
   [`ui/u4-opening.webp`](ui/u4-opening.webp); after the review [`ui/u4-windows.webp`](ui/u4-windows.webp) and
-  [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp) (these replace chapters 3 to 6 of the first two).
+  [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp), after the second one
+  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp) (these replace chapters 3 to 6 of the first two).
 
 ## U4: measurements
 
@@ -142,7 +152,11 @@ low; at most 275 draw calls and 1,530,000 triangles. **First load on high: live 
 5.3 MB** (limit 6); low 2.8 s, 0.51 s, 2.1 MB. Text contrast: 0 misses at 1440x900 (894 lines), 768x1024 (819), 390x844 (599).
 Every frame of the story was compared with the one before it, in both directions on a wide screen and forward on a phone, to
 find sudden jumps. What the last runs still marked was looked at: camera movement, and the approval turning the car solid
-(now over twice the scroll). 14 web tests, 210 Python tests (2 skipped).
+(now over twice the scroll).
+
+After the second review: 4.5 to 5.7 ms on high, 2.4 to 4.0 on medium, 0.5 to 1.5 on low; at most 329 draw calls and 1,840,000
+triangles (last section). Loading was measured in turn with the version before it, on a laptop that had become slower: 8.8 s
+against 8.6 and 8.8 on high, 3.6 against 3.7 and 3.3 on low, so no slower. Contrast: 0 misses at 1440x900 and 390x844. 14 web tests, 210 Python tests (2 skipped).
 
 - **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
   it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.
@@ -324,6 +338,8 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   event starts from nothing and is complete while its text can be read.
 - Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.
 - `?plan` holds the opening drawing, for its still.
+- **Watch the loading time of new shaders:** two calculated noises in one paint material cost a second; the same from a texture
+  cost nothing. Merge what shares a material: every mesh and material of its own costs too.
 - **The high tier has 0.7 MB left** of its 6 MB. New models should replace or shrink something.
 - Something new outside the middle line is hidden by `u.veil` until `plant` rises. Hide a thing only when it is out of the
   picture or fully in the haze; a hidden thing in front still covers what is behind it.

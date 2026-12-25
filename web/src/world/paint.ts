@@ -47,6 +47,7 @@ export const u = {
   equip: uniform(0),
   proc: uniform(0),
   hist: uniform(0),
+  calm: uniform(0), // the X-ray of the booth steps back, so that the cars stand out
 }
 
 export const colors = () => ({
@@ -158,7 +159,7 @@ function marks(uv: V2, cellSize: number, radius: number, share: F, seed: number)
   const r = cellRandom(vec3(floor(g), seed) as unknown as V3)
   const d = fract(g).sub(r.xy.mul(0.5).add(0.25)).mul(cellSize)
   const size = r.z.mul(0.7).add(0.5).mul(radius)
-  const here = step(fract(r.z.mul(17.3)), share)
+  const here = step(fract(r.z.mul(17.3)), share).mul(step(0.001, share))
   return { k: length(d).div(size) as F, dir: d.div(max(length(d), 1e-5)) as unknown as V2, here: here as F }
 }
 
@@ -166,9 +167,10 @@ function marks(uv: V2, cellSize: number, radius: number, share: F, seed: number)
  * The car body. Along the line it changes as the real process does: bare metal, grey primer, matt colour coat, wet
  * clearcoat. Each coat arrives as droplets that close to a film where its guns have passed; the clear then flows out
  * and dries on its way to the booth's exit. Metallic flakes and a pearl tone sit in the colour coat, under the clear.
- * The defects (u.peel, crater, dust, run, shade) are shapes in that surface, so they bend the reflections.
+ * The defects (u.peel, crater, dust, run, shade) are shapes in that surface, so they bend the reflections. `only` limits
+ * craters and dust to a part of the shape, `size` makes the craters larger.
  */
-export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeMaterial {
+export function carPaint(web: DataTexture, skin: DataTexture, only: F = float(1) as F, size = 1): MeshPhysicalNodeMaterial {
   const open = vertexColor().r as F // baked shading: dark in the panel gaps and inside the body
   const c = colors()
   const m = new MeshPhysicalNodeMaterial({ side: DoubleSide }) // the window frames are single sheets
@@ -198,12 +200,12 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const swell = texture(skin, plane.uv.mul(0.55).add(vec2(sin(u.time.mul(0.21)).mul(0.02), u.time.mul(0.022)))).rg.sub(0.5)
   tilt = tilt.add(swell.mul(exp(since.mul(-0.95))).mul(clear).mul(0.2)) as unknown as V2
   // craters: the clear drew back from a speck of oil, down to the colour, with a raised rim
-  const hole = marks(plane.uv, 0.055, 0.0075, max(u.crater.mul(0.22), patch.mul(0.75)) as F, 1)
+  const hole = marks(plane.uv, 0.055 * size, 0.0075 * size, max(u.crater.mul(0.22).mul(only), patch.mul(0.75)) as F, 1)
   const inHole = smoothstep(1, 0.72, hole.k).mul(hole.here).mul(clear) as F
   const rim = exp(pow(hole.k.sub(1), 2).mul(-14)).mul(hole.here).mul(clear)
   tilt = tilt.add(hole.dir.mul(rim).mul(sign(hole.k.sub(1.1))).mul(0.5)) as unknown as V2
   // dust: a grain under the clear, which climbs over it
-  const grain = marks(plane.uv, 0.05, 0.0032, u.dust.mul(0.3) as F, 2)
+  const grain = marks(plane.uv, 0.05, 0.0032, u.dust.mul(0.3).mul(only) as F, 2)
   tilt = tilt.add(grain.dir.mul(exp(pow(grain.k.sub(0.8), 2).mul(-3))).mul(grain.here).mul(0.55).mul(clear)) as unknown as V2
   const speck = smoothstep(0.75, 0.35, grain.k).mul(grain.here).mul(clear) as F
   // runs: too much clear on a side wall slides down in threads that end in a drop

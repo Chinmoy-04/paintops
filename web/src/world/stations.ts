@@ -34,6 +34,7 @@ export const CHANNELS = [
   "chart", // the tunnel's light bars: 0 in their arches, 1 as the results
   "explode", // the booth in layers, one after the other
   "plant", // the other eight booths
+  "flow", // the plant runs: cars move along all lines and every booth paints
   "day", // 1: the hall is daylit (production); 0: dark (agents are investigating)
 ] as const
 export type Channel = (typeof CHANNELS)[number]
@@ -46,7 +47,7 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, day: 1,
 }
 
 /** In the aisle, in front of one of the neighbour's four windows. */
@@ -54,6 +55,9 @@ const WINDOW = (i: number): Partial<State> => ({ px: -4.2 + i * 3, py: 1.75, pz:
 
 /** On a phone the same window fills the width, above the text. */
 const PHONE_WINDOW: Partial<State> = { fov: 64, sy: -0.285 }
+
+/** The barrier hangs low in the picture: a little higher on a phone, clear of the text. */
+const GATE: Partial<State> = { sy: -0.27 }
 
 /** The results and the booth in layers are taller than a phone's picture: seen from further away there. */
 const CHART: Partial<State> = { px: 14.9, py: 2.6, pz: 17, tx: 14.75, ty: 2.75, fov: 44, sy: -0.29 }
@@ -85,15 +89,16 @@ const STORY_KEYS: Key[] = [
   { at: 2.65, px: 9.4, py: 5.6, pz: 6.8, tx: 3.4, ty: 0.6, tz: -4.2, fov: 40, sx: 0.15, proc: 0, hist: 0.12 },
   { at: 2.8, px: 9.2, hist: 1, xray: 1 },
   { at: 2.86, hist: 1 },
-  // 3: low in front of the gate. It closes when a person is needed; after the approval the car is solid and moves on
-  { at: 3.0, px: 10.4, py: 1.35, pz: 3.5, tx: 4.6, ty: 1.4, fov: 36, sx: -0.18, hist: 0, xray: 0.92, wait: 0, key: 0.45, wall: 0.35 },
-  { at: 3.17, wait: 0 },
-  { at: 3.29, px: 9.8, py: 1.2, pz: 3.1, wait: 1 },
-  { at: 3.4, xray: 0.85, wait: 1, ok: 0, dist: 0 },
-  { at: 3.55, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2 },
-  { at: 3.64, ok: 1, dist: 1.2 },
+  // 3: low in front of the gate, with the car waiting behind it. It closes when a person is needed; after the approval the car is solid and moves on
+  { at: 3.0, px: 11.4, py: 1.95, pz: 3.1, tx: 3.9, ty: 1.2, tz: 0, fov: 32, sx: -0.2, hist: 0, xray: 0.92, wait: 0, key: 0.45, wall: 0.35, phone: GATE },
+  { at: 3.17, wait: 0, phone: GATE },
+  { at: 3.29, px: 10.9, py: 1.7, pz: 2.7, wait: 1, phone: GATE },
+  { at: 3.4, xray: 0.85, wait: 1, ok: 0, dist: 0, phone: GATE },
+  { at: 3.55, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2, phone: GATE },
+  { at: 3.64, ok: 1, dist: 1.2, phone: GATE },
   // the approval is given, the text has gone: daylight returns
-  { at: 3.7, day: 0, key: 0.22, wall: 0.2 },
+  { at: 3.7, px: 10.6, py: 2.1, pz: 2.5, day: 0, key: 0.22, wall: 0.2, dist: 1.6 },
+  { at: 3.77, px: 9, py: 6, pz: 1.6, tx: 2.8, ty: 1.3, tz: -2.2, fov: 37, sx: -0.09, day: 0.3, dist: 2.8 },
   // 4: over the booth into the aisle, past the neighbour's four windows
   { at: 3.84, px: 4, py: 8.2, pz: 0.5, tx: 1, ty: 1.2, tz: -5, fov: 40, sx: 0, ok: 0, dist: 4, plant: 1, day: 0.75, key: 1, wall: 1 },
   { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 6.8, day: 1 },
@@ -127,8 +132,8 @@ const STORY_KEYS: Key[] = [
   { at: 7.55, px: 8.6, pz: 17, explode: 1, phone: APART },
   { at: 7.68, explode: 1, phone: APART },
   // 8: over all nine booths. The others come out of the haze once the camera is above the front row, which would hide the booth
-  { at: 7.82, px: 21, py: 14.7, pz: 13.8, tx: -2.4, ty: 2.2, tz: -0.2, fov: 36.4, sx: 0.206, dist: 20.5, explode: 0.55, plant: 0, phone: { sy: -0.24 } },
-  { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1 },
+  { at: 7.82, px: 21, py: 14.7, pz: 13.8, tx: -2.4, ty: 2.2, tz: -0.2, fov: 36.4, sx: 0.206, dist: 20.5, explode: 0.55, plant: 0, flow: 0, phone: { sy: -0.24 } },
+  { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1, flow: 1 },
 ]
 
 /** Phones: the subject sits in the upper half and the text below it, so every key is pulled back and lifted. */
