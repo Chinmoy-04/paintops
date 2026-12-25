@@ -11,7 +11,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
 | U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
-| U4 | The home journey | done, waiting for merge | |
+| U4 | The home journey | done, waiting for merge | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | not started | |
 | U6 | Control room, review and tickets | not started | |
 | U7 | Under the hood | not started | |
