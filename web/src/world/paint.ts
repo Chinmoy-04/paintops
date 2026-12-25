@@ -1,6 +1,6 @@
 import {
-  abs, cameraPosition, cameraViewMatrix, dot, float, floor, fract, max, mix, mx_noise_float, mx_noise_vec3, normalWorld, positionGeometry, positionWorld,
-  pow, reflect, round, sign, smoothstep, step, uniform, vec2, vec3, vertexColor,
+  abs, cameraPosition, cameraViewMatrix, dot, exp, float, floor, fract, fwidth, length, log2, max, mix, normalGeometry, normalWorld,
+  positionGeometry, positionWorld, pow, reflect, round, select, sign, sin, smoothstep, step, texture, uniform, vec2, vec3, vertexColor,
 } from "three/tsl"
 import { Color, DoubleSide, MeshPhysicalNodeMaterial, type DataTexture, type Node } from "three/webgpu"
 import { tokenColor } from "@/lib/three-colors"
@@ -10,10 +10,19 @@ import { caustics, fresnel } from "./surface"
 // scene and the interface cannot drift apart.
 
 export type F = Node<"float">
+export type V2 = Node<"vec2">
 export type V3 = Node<"vec3">
 
 export const u = {
   time: uniform(0),
+  phase: uniform(0), // of the guns' stroke, and how fast it runs (cycles per second)
+  rate: uniform(0),
+  stroke: uniform(0), // 0 low, 1 high
+  spray: uniform(0),
+  sharpAt: uniform(5), // the camera's focus: distance and depth in metres, and how soft the rest is
+  sharpRange: uniform(4),
+  blur: uniform(0),
+  shafts: uniform(1), // how far the lamps' light shows in the air
   key: uniform(1),
   wall: uniform(1),
   sweep: uniform(-20),
@@ -21,6 +30,10 @@ export const u = {
   xray: uniform(0),
   day: uniform(1),
   peel: uniform(0),
+  crater: uniform(0),
+  dust: uniform(0),
+  run: uniform(0),
+  shade: uniform(0),
   env: uniform(0),
   equip: uniform(0),
   proc: uniform(0),
@@ -48,7 +61,8 @@ export const BAY = 12 / 7 // width of one wall bay (scripts/models/blender/booth
 /** 1 where the surface is still solid; the X-ray runs along the booth, with a ragged edge. Other lines stay solid. */
 export function solidMask(): { solid: Node<"bool">; edge: F } {
   const front = mix(float(-10), float(15), u.xray) // at rest clear of the wall at x = -9, ragged edge included
-  const ragged = positionWorld.x.add(mx_noise_float(positionWorld.mul(3.2)).mul(0.55))
+  const p = positionWorld
+  const ragged = p.x.add(sin(p.x.mul(5.1).add(sin(p.y.mul(7.3)).mul(1.3))).mul(sin(p.z.mul(6.1).add(p.y.mul(4.7)))).mul(0.4))
   const elsewhere = step(5.5, abs(positionWorld.z)).add(step(15, positionWorld.x)).add(step(positionWorld.x, -9))
   const d = ragged.sub(front).add(elsewhere.mul(100)) as F
   return { solid: d.greaterThan(0), edge: smoothstep(0.35, 0, d).mul(step(0.002, u.xray)).mul(step(u.xray, 0.998)) as F }
@@ -60,7 +74,7 @@ const bar = (v: F, centre: number, half: number, soft: F) => smoothstep(float(ha
  * The booth's lights as a mirror would show them: follow the reflected ray to the ceiling, or to a side wall, and ask
  * whether a light strip is there. Sharp, moving with the camera and nearly free, where a reflection map would blur.
  */
-export function stripLight(P: V3, R: V3, blur: number): V3 {
+export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const c = colors()
   const laneZ = P.z.sub(round(P.z.div(LINE_Z)).mul(LINE_Z)) as F
   const up = smoothstep(0.02, 0.12, R.y) as F
@@ -112,46 +126,127 @@ export function pitLight(web: DataTexture, N: V3): V3 {
   return mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.35).mul(caustics(web, p as never, 0.52)).mul(low).mul(bay).mul(u.key).mul(u.xray.oneMinus()).mul(0.045) as unknown as V3
 }
 
+/** One random vector (0..1) per cell of a grid. */
+const cellRandom = (cell: V3) => fract(sin(vec3(dot(cell, vec3(127.1, 311.7, 74.7)), dot(cell, vec3(269.5, 183.3, 246.1)), dot(cell, vec3(113.5, 271.9, 124.6)))).mul(43758.5453)) as unknown as V3
+
+/** Where the body is flat enough to lay a picture on: its own two axes, and how to turn a tilt in them into a normal. */
+function bodyPlane() {
+  const n = abs(normalGeometry)
+  const flat = n.y.greaterThan(max(n.x, n.z))
+  const front = n.z.greaterThan(n.x)
+  const p = positionGeometry
+  return {
+    flat,
+    uv: select(flat, p.xz, select(front, p.xy, p.zy)) as unknown as V2,
+    tilt: (t: V2) => select(flat, vec3(t.x, 0, t.y), select(front, vec3(t.x, t.y, 0), vec3(0, t.y, t.x))) as unknown as V3,
+  }
+}
+
+/** A round mark in some cells of a grid: how far this point is from its centre (1 = its rim) and in which direction. */
+function marks(uv: V2, cellSize: number, radius: number, share: F, seed: number) {
+  const g = uv.div(cellSize)
+  const r = cellRandom(vec3(floor(g), seed) as unknown as V3)
+  const d = fract(g).sub(r.xy.mul(0.5).add(0.25)).mul(cellSize)
+  const size = r.z.mul(0.7).add(0.5).mul(radius)
+  const here = step(fract(r.z.mul(17.3)), share)
+  return { k: length(d).div(size) as F, dir: d.div(max(length(d), 1e-5)) as unknown as V2, here: here as F }
+}
+
 /**
- * The car body. Along the line it changes as the real process does: bare metal, grey primer, matt colour coat, then
- * wet clearcoat once the guns at GUN_X have passed. The colour coat shifts from its face colour to its flop colour
- * with the viewing angle.
+ * The car body. Along the line it changes as the real process does: bare metal, grey primer, matt colour coat, wet
+ * clearcoat. Each coat arrives as droplets that close to a film where its guns have passed; the clear then flows out
+ * and dries on its way to the booth's exit. Metallic flakes and a pearl tone sit in the colour coat, under the clear.
+ * The defects (u.peel, crater, dust, run, shade) are shapes in that surface, so they bend the reflections.
  */
-export function carPaint(web: DataTexture): MeshPhysicalNodeMaterial {
+export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeMaterial {
   const open = vertexColor().r as F // baked shading: dark in the panel gaps and inside the body
   const c = colors()
   const m = new MeshPhysicalNodeMaterial({ side: DoubleSide }) // the window frames are single sheets
   const V = cameraPosition.sub(positionWorld).normalize()
-  // noise on the body itself, so it travels with the car
-  const wave = mx_noise_vec3(positionGeometry.mul(58)).add(mx_noise_vec3(positionGeometry.mul(120)).mul(0.6))
-  const N = normalWorld.add(wave.mul(u.peel).mul(0.012)).normalize() as unknown as V3
+  const plane = bodyPlane()
+  const s = texture(skin, plane.uv.mul(2.4)) // red, green: the dimples of orange peel; blue: droplets
+  const X = positionWorld.x
+  const p = positionGeometry
+
+  // ---- coats. The guns move up and down while the body moves past, so the edge of the wet film is slanted.
+  const coat = (gun: number) => {
+    const cover = smoothstep(-0.3, 0.34, X.sub(gun).sub(p.y.sub(0.6).mul(0.22))) as F
+    return smoothstep(s.b, s.b.add(0.22), cover.mul(1.24)) as F
+  }
+  const primer = coat(-31.2)
+  const base = coat(-15.2)
+  const clear = coat(GUN_X)
+  const since = max(X.sub(GUN_X), 0) as F // metres since the clear went on
+  const wet = exp(since.mul(-0.55)) as F
+
+  // ---- the surface: orange peel everywhere it is wanted, and a little on clear that has not flowed out yet
+  const rough = u.peel.add(exp(since.mul(-1.7)).mul(0.55)).mul(clear) as F
+  let tilt = s.rg.sub(0.5).mul(rough).mul(0.17) as unknown as V2
+  // just behind the guns the clear is still liquid: slow swells slide down the panel and die away as it sets
+  const swell = texture(skin, plane.uv.mul(0.55).add(vec2(sin(u.time.mul(0.21)).mul(0.02), u.time.mul(0.022)))).rg.sub(0.5)
+  tilt = tilt.add(swell.mul(exp(since.mul(-0.95))).mul(clear).mul(0.2)) as unknown as V2
+  // craters: the clear drew back from a speck of oil, down to the colour, with a raised rim
+  const hole = marks(plane.uv, 0.055, 0.0075, u.crater.mul(0.22) as F, 1)
+  const inHole = smoothstep(1, 0.72, hole.k).mul(hole.here).mul(clear) as F
+  const rim = exp(pow(hole.k.sub(1), 2).mul(-14)).mul(hole.here).mul(clear)
+  tilt = tilt.add(hole.dir.mul(rim).mul(sign(hole.k.sub(1.1))).mul(0.5)) as unknown as V2
+  // dust: a grain under the clear, which climbs over it
+  const grain = marks(plane.uv, 0.05, 0.0032, u.dust.mul(0.3) as F, 2)
+  tilt = tilt.add(grain.dir.mul(exp(pow(grain.k.sub(0.8), 2).mul(-3))).mul(grain.here).mul(0.55).mul(clear)) as unknown as V2
+  const speck = smoothstep(0.75, 0.35, grain.k).mul(grain.here).mul(clear) as F
+  // runs: too much clear on a side wall slides down in threads that end in a drop
+  const lane = p.x.div(0.085)
+  const r = cellRandom(vec3(floor(lane), sign(p.z), 3) as unknown as V3)
+  const across = fract(lane).sub(0.5).mul(0.085).add(sin(p.y.mul(23).add(r.x.mul(40))).mul(0.002)) as F
+  const end = r.x.mul(0.3).add(0.24) as F
+  const width = mix(float(0.004), float(0.0095), smoothstep(0.1, 0, p.y.sub(end))) as F
+  const wall = smoothstep(0.45, 0.7, abs(normalGeometry.z)).mul(step(r.y, u.run.mul(0.7))).mul(smoothstep(end.sub(0.012), end.add(0.004), p.y)).mul(smoothstep(end.add(0.34), end.add(0.05), p.y)) as F
+  const thread = across.div(width) as F
+  const bead = exp(thread.mul(thread).negate()).mul(wall).mul(clear) as F
+  tilt = tilt.add(vec2(thread.mul(bead).mul(1.1), 0)) as unknown as V2
+
+  const N = normalWorld.add(plane.tilt(tilt)).normalize() as unknown as V3
   m.normalNode = N.transformDirection(cameraViewMatrix)
-  const facing = max(dot(N, V), 0) as F
-  const flop = pow(float(1).sub(facing), 1.35) as F
+  const facing = max(dot(normalWorld, V), 0) as F // the colour follows the panel, only the gloss follows the dimples
+  const flop = pow(facing.oneMinus(), 1.35) as F
 
-  const primer = smoothstep(-31.4, -31, positionWorld.x) as F
-  const base = smoothstep(-15.4, -15, positionWorld.x) as F
-  const clear = smoothstep(GUN_X - 0.06, GUN_X + 0.02, positionWorld.x) as F
-
-  const flakes = pow(max(mx_noise_float(positionGeometry.mul(420)), 0), 3).mul(clear).mul(0.9) as F
-  const coat = mix(vec3(c.face.r, c.face.g, c.face.b), vec3(c.flop.r, c.flop.g, c.flop.b), smoothstep(0.12, 0.8, flop)).mul(flakes.add(1))
-  const body = mix(mix(vec3(0.32, 0.33, 0.35), vec3(0.42, 0.42, 0.43), primer), coat, base)
+  // ---- colour: face to flop with the viewing angle, a pearl tone between them
+  const shift = smoothstep(0.12, 0.8, flop.add(u.shade.mul(smoothstep(1.18, 1.2, p.x)).mul(0.3))) as F
+  const pearl = exp(pow(flop.sub(0.34).div(0.16), 2).negate()) as F
+  const pigment = mix(v3(c.face), v3(c.flop), shift).add(v3(c.glow).mul(pearl).mul(0.16)).mul(u.shade.mul(smoothstep(1.18, 1.2, p.x)).mul(0.45).add(1))
+  const body = mix(mix(vec3(0.32, 0.33, 0.35), vec3(0.42, 0.42, 0.43), primer), pigment, base).mul(inHole.mul(0.45).oneMinus()).mul(speck.mul(0.8).oneMinus())
   m.colorNode = body.mul(open)
-  m.metalnessNode = mix(float(0.55).mul(float(1).sub(primer)), float(0.5), base)
+  m.metalnessNode = mix(float(0.55).mul(primer.oneMinus()), float(0.55), base)
   // bare and primed metal is uneven; the clearcoat evens it out
-  const patchy = mx_noise_float(positionGeometry.mul(vec3(3, 7, 5))).mul(0.12) as F
-  m.roughnessNode = mix(float(0.72).add(patchy), float(0.34).add(patchy.mul(0.3)), clear)
-  m.clearcoatNode = clear
-  m.clearcoatRoughness = 0.05
+  const patchy = s.a.sub(0.5).mul(0.2) as F
+  m.roughnessNode = mix(float(0.72).add(patchy), float(0.43), clear)
+  m.clearcoatNode = clear.mul(inHole.oneMinus())
+  m.clearcoatRoughnessNode = mix(float(0.075), float(0.02), wet).add(rough.mul(0.05))
 
+  // ---- flakes: tiny mirrors, each at its own angle, that flash when one lines up a lamp with the eye. They are never
+  // smaller than a pixel: far away, a cell stands for many flakes.
+  const w = fwidth(p)
+  const px = max(max(w.x, max(w.y, w.z)).mul(0.8), 0.0008) as F
+  const flakeCell = pow(float(2), log2(px).ceil()) as F
+  const q = cellRandom(floor(p.div(flakeCell)) as unknown as V3).sub(0.5)
+  const F = normalWorld.add(q.mul(0.5)).normalize() as unknown as V3
+  const lane0 = positionWorld.z.sub(round(positionWorld.z.div(LINE_Z)).mul(LINE_Z))
+  const glint = (z: number) => {
+    const lamp = vec3(q.y.mul(3), float(CEILING).sub(positionWorld.y), float(z).sub(lane0)).normalize()
+    return pow(max(dot(F, lamp.add(V).normalize()), 0), 160)
+  }
+  const flakes = glint(-1.05).add(glint(1.05)).mul(u.key).mul(base).mul(smoothstep(24, 5, positionWorld.distance(cameraPosition)))
+  const flash = mix(v3(c.glow), vec3(1, 1, 1), 0.45).mul(flakes).mul(clear.mul(0.75).add(0.25)).mul(0.3)
+
+  // ---- gloss: the lamps as the clear mirrors them, and wide and tinted as the metallic coat does
   const { solid, edge } = solidMask()
   m.maskNode = solid
+  const P = positionWorld as unknown as V3
   const R = reflect(V.negate(), N) as unknown as V3
-  const mirror = pow(float(1).sub(facing), 4).mul(0.9).add(0.1) as F
-  const wet = stripLight(positionWorld as unknown as V3, R, 0.012).mul(mirror).mul(clear)
-  // the metallic coat under the clear also catches the lights, wide and tinted by the paint
-  const sheen = stripLight(positionWorld as unknown as V3, R, 0.16).mul(body).mul(base).mul(0.34)
-  m.emissiveNode = wet.add(sheen).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).add(vec3(c.agent.r, c.agent.g, c.agent.b).mul(edge).mul(5))
+  const mirror = pow(facing.oneMinus(), 4).mul(0.9).add(0.085) as F
+  const gloss = stripLight(P, R, rough.mul(0.028).add(0.008) as F).mul(mirror).mul(clear).mul(inHole.oneMinus())
+  const sheen = stripLight(P, reflect(V.negate(), normalWorld) as unknown as V3, 0.16).mul(body).mul(base).mul(0.3)
+  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).add(v3(c.agent).mul(edge).mul(2.6))
   return m
 }
 

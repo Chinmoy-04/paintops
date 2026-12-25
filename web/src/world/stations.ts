@@ -18,7 +18,13 @@ export const CHANNELS = [
   "env", "equip", "proc", "hist", // what each specialist looks at
   "wait", // yellow: a person is needed
   "ok", // green: approved
-  "peel", // orange peel in the clearcoat
+  "peel", // defects in the clearcoat: orange peel,
+  "crater", // fisheye craters,
+  "dust", // dust under the clear,
+  "run", // runs down the sides,
+  "shade", // a front end in another shade of the colour
+  "blur", // how much of the picture is out of focus
+  "focus", // where it is sharp, as a share of the way to the target
   "tunnel", // inspection lights
   "explode", // the booth in layers
   "plant", // the other eight booths
@@ -33,21 +39,22 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, peel: 0, tunnel: 0, explode: 0, plant: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, explode: 0, plant: 0, day: 1,
 }
 
 /** Desktop keys. A channel a key leaves out keeps the value of the key before it. */
 const STORY_KEYS: Key[] = [
-  { at: 0 },
-  { at: 0.45, px: 8.7, py: 1.15, pz: 4.9 },
+  // 0: head-on and low; the front of the car is wet, its rear still waits for the guns
+  { at: 0, px: 7.7, py: 0.95, pz: 1.75, tx: 2.3, ty: 1.17, tz: -0.2, fov: 36, sx: 0.2, dist: -0.6, blur: 0.4, focus: 0.68 },
+  { at: 0.45, px: 7.5, py: 1.1, pz: 2.1, dist: -0.45 },
   // 1: down to the hood, until the orange peel shows
-  { at: 0.95, px: 6.6, py: 2.15, pz: 1.7, tx: 4.3, ty: 1.35, tz: 0.15, fov: 26, sx: -0.16, peel: 1 },
+  { at: 0.95, px: 6.6, py: 2.15, pz: 1.7, tx: 4.3, ty: 1.35, tz: 0.15, fov: 26, sx: -0.16, dist: 0, peel: 1, blur: 0.6, focus: 1 },
   { at: 1.5, px: 6.2, py: 2.0, pz: 1.45, peel: 1 },
   // the hall goes dark first, then the X-ray runs: lines of light need a dark room
   { at: 1.6, day: 1, xray: 0 },
   { at: 1.82, day: 0, xray: 0.12 },
   // 2: the X-ray; the camera slides along the booth while each specialist has its turn
-  { at: 1.95, px: 5.6, py: 2.7, pz: 9.0, tx: 2.6, ty: 1.45, tz: 0, fov: 36, sx: 0.18, peel: 0, xray: 0.75, key: 0.6, wall: 0.5 },
+  { at: 1.95, px: 5.6, py: 2.7, pz: 9.0, tx: 2.6, ty: 1.45, tz: 0, fov: 36, sx: 0.18, peel: 0, blur: 0, xray: 0.75, key: 0.6, wall: 0.5 },
   { at: 2.05, xray: 1, env: 1 },
   { at: 2.22, env: 1 },
   { at: 2.28, px: 2.4, pz: 6.6, tx: 0.2, env: 0, equip: 1 },
@@ -74,10 +81,10 @@ const STORY_KEYS: Key[] = [
   { at: 5.0, px: 21.2, py: 1.75, pz: 1.45, tx: 14.8, ty: 1.25, tz: -0.1, fov: 40, sx: 0.23, dist: 12, tunnel: 1, key: 0.6, wall: 0.4 },
   { at: 5.55, px: 20.2, pz: 1.55 },
   // 6: the rework bay
-  { at: 6.0, px: 36, py: 1.75, pz: 3.7, tx: 34, ty: 1.3, tz: 0, fov: 34, sx: -0.17, dist: 15, tunnel: 0.35 },
+  { at: 6.0, px: 36, py: 1.75, pz: 3.7, tx: 34, ty: 1.3, tz: 0, fov: 34, sx: -0.17, crater: 1, dust: 1, dist: 15, tunnel: 0.35 },
   { at: 6.55, px: 35.4, pz: 4 },
   // 7: the booth in layers
-  { at: 7.0, px: 14.5, py: 7.6, pz: 15.5, tx: 1, ty: 3.1, tz: 0, fov: 34, sx: 0.17, dist: 18, tunnel: 0, explode: 1, key: 1, wall: 1 },
+  { at: 7.0, px: 14.5, py: 7.6, pz: 15.5, tx: 1, ty: 3.1, tz: 0, fov: 34, sx: 0.17, crater: 0, dust: 0, dist: 18, tunnel: 0, explode: 1, key: 1, wall: 1 },
   { at: 7.55, px: 12.5, pz: 17, explode: 1 },
   // 8: over all nine booths
   { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1 },

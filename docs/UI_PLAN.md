@@ -178,7 +178,7 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Real-looking defects in the surface: orange peel, craters, dust, runs, colour mismatch
 - The X-ray effect: solid to lines and points and back, driven by one control
 - Paint mist following the guns and airflow, light shafts, floor reflections, depth of field, colour grading
-- `vgpu` liquid-paint test: keep or drop
+- `vgpu` liquid-paint test: keep or drop (tested: dropped; see `UI_PROGRESS.md`)
 - **Skills:** `build-threejs-scroll-worlds`, `light-threejs-backgrounds`, `teardown:teardown`, and the `vgpu` command-line docs
 - **Done when:** the opening shot looks striking as a still, and every tier meets its frame target
 

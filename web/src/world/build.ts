@@ -12,7 +12,8 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
 import { BAY, carPaint, CEILING, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, stripLight, u, v3, type F, type V3 } from "./paint"
-import { causticTexture, caustics, detail, detailTexture, fresnel, softShadow, toView } from "./surface"
+import { causticTexture, caustics, detail, detailTexture, fresnel, skinTexture, softShadow, toView } from "./surface"
+import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
 import type { State } from "./stations"
 
@@ -29,8 +30,9 @@ const PITCH = P.pitch
 const STORY_CAR = 2.8
 const FINISHED = 10.3 // where the inspection tunnel begins
 const SHELL_Y = P.skidTop - 0.07
+const RATE = phaseRate(P.nominal) * 0.55 // the guns' strokes per second, calmer than the real ones
 
-export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number }
+export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number; mist: number; points: number }
 type Solids = Map<string, BufferGeometry>
 type Level = "high" | "medium" | "low"
 export type Models = { car: Group; carFar: Group; booth: Group; boothFar: Group; robot: Group; robotFar: Group; level: Level }
@@ -98,11 +100,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const disposables: { dispose(): void }[] = []
   const own = <T extends { dispose(): void }>(x: T) => (disposables.push(x), x)
   const { solid, edge } = solidMask()
-  const agentGlow = v3(c.agent).mul(edge).mul(5)
+  const agentGlow = v3(c.agent).mul(edge).mul(2.6)
 
   const grain = own(detailTexture("grain"))
   const brushed = own(detailTexture("brushed"))
   const web = own(causticTexture())
+  const wetSkin = own(skinTexture())
 
   /** A solid surface that the X-ray can dissolve, with a normal, roughness and cavity map laid on by position. */
   const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown, map = metalness > 0.6 ? brushed : grain, relief = 0.03, uneven = 0.16) => {
@@ -132,7 +135,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // lines appear just behind the dissolving edge, and shimmer slowly along the booth
   const front = mix(float(-9), float(15), u.xray)
   xrayLine.opacityNode = smoothstep(0.1, -0.7, positionWorld.x.sub(front))
-    .mul(sin(positionWorld.x.mul(1.7).sub(u.time.mul(1.6))).mul(0.12).add(0.34))
+    .mul(sin(positionWorld.x.mul(1.7).sub(u.time.mul(1.6))).mul(0.09).add(0.24))
     .mul(smoothstep(0, 0.04, u.xray))
   const xrayViews: Object3D[] = []
   const edges = (g: BufferGeometry, angle: number, parent: Object3D) => {
@@ -140,6 +143,15 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     parent.add(l)
     xrayViews.push(l)
     return l
+  }
+
+  const sample = pointCloud()
+  /** The X-ray's points on a shape, by share of the tier's number. */
+  const points = (g: BufferGeometry, share: number, parent: Object3D) => {
+    const o = own(sample(g, Math.round(opt.points * share))).object
+    parent.add(o)
+    xrayViews.push(o)
+    return o
   }
 
   // ------------------------------------------------------------------ floor
@@ -252,15 +264,18 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const flow = smoothstep(0.35, 0.5, beat).mul(smoothstep(0.72, 0.5, beat))
   const pipeMat = modelled(0.12, v3(c.agent).mul(flow.mul(2.6).add(0.3)).mul(u.proc) as unknown as V3)
 
-  const build = (into: Group, names: string[], solidParts: Material = solidMat, lamp: Material = wallTube, outlined = names) => {
+  const build = (into: Group, names: string[], solidParts: Material = solidMat, lamp: Material = wallTube, outlined = names, cloud = 0) => {
     const mats: Record<string, Material> = { Solid: solidParts, Lamp: lamp, LampBox: trayMat, Strip: lowStrip, FilterCloth: cloth, Glass: glassMat, Water: pitWater }
     for (const [name, g] of gather(names.map((n) => node(n)))) mesh(g, mats[name], into).receiveShadow = name === "Solid" || name === "Water"
-    for (const g of gather(outlined.map((n) => node(n, true))).values()) edges(g, 35, into)
+    for (const [name, g] of gather(outlined.map((n) => node(n, true)))) {
+      edges(g, 35, into)
+      if (name === "Solid" && cloud) points(g, cloud, into)
+    }
   }
-  build(walls, ["Walls", "WallSteel", "WallGlass", "Signs"])
-  build(ceiling, ["CeilingFrame", "FilterCushions"])
+  build(walls, ["Walls", "WallSteel", "WallGlass", "Signs"], solidMat, wallTube, undefined, 1)
+  build(ceiling, ["CeilingFrame", "FilterCushions"], solidMat, wallTube, undefined, 0.5)
   build(lights, ["CeilingLamps", "LowStrip"], solidMat, ceilingLamp)
-  build(pipes, ["Pipes"], pipeMat)
+  build(pipes, ["Pipes"], pipeMat, wallTube, undefined, 0.4)
   build(pipes, ["CableTray"])
   // the floor and what is under it stay solid in the X-ray
   const pitMat = modelled(0.07)
@@ -299,7 +314,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   starts.forEach((x, i) => [-1, 1].forEach((side, k) => farConveyor.setMatrixAt(i * 2 + k, m4.makeTranslation(x, 0, side * LINE_Z))))
 
   // ------------------------------------------------------------------ cars and skids, on all three lines
-  const paint = own(carPaint(web))
+  const paint = own(carPaint(web, wetSkin))
   const perLine = opt.traffic
   const carPart = (name: string, far = false) => (far ? models.carFar : models.car).getObjectByName(name)!
   const cars = repeat(gather([carPart("Body")]).get("Paint")!, paint, perLine)
@@ -321,10 +336,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const finish = [...gather([carPart("Trim"), carPart("Panes")])].map(([name, g]) => repeat(g, carMats[name], 4))
   const moving = [cars, farCars, carShadows, skids, farSkids, ...finish]
   const carEdges = own(new EdgesGeometry(gather([carPart("Lines", true)]).get("Paint")!, 32))
+  const carShape = gather([carPart("BodyFar", true)]).get("Paint")!
   const carLines = [0, 1, 2].map(() => {
     const l = new LineSegments(carEdges, xrayLine)
     root.add(l)
     xrayViews.push(l)
+    points(carShape, 1, l)
     return l
   })
 
@@ -376,11 +393,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const bodies = ([["Base", ""], ["Link1", "J2"], ["Link2", "J3"], ["Wrist", "J4"], ["Pillar", ""]] as const).map(([name, joint]) => ({ joint, solid: robotPart(name, joint), lines: robotPart(name, joint, true) }))
   const fanMat = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }))
   const fanLen = ROBOT.tipZ - P.body.w / 2 + 0.12
-  const spray = uniform(0)
   const fanK = positionLocal.y.negate().div(fanLen).clamp(0, 1) as F
   const mist = mx_noise_float(positionLocal.mul(vec3(30, 9, 30)).add(vec3(0, u.time.mul(7), 0))).mul(0.5).add(0.6) as F
   fanMat.colorNode = mix(v3(c.face), v3(c.agent), u.equip)
-  fanMat.opacityNode = float(1).sub(fanK).mul(0.55).add(0.06).mul(mist).mul(spray.max(u.equip.mul(0.9)))
+  fanMat.opacityNode = float(1).sub(fanK).mul(0.55).add(0.06).mul(mist).mul(u.spray.max(u.equip.mul(0.9)))
   const arms = [-1, 1].map((s) => {
     const robot = new Group()
     const joints = ["J2", "J3", "J4"].map((name) => {
@@ -402,8 +418,9 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       const o = mesh(b.solid, robotMat, on)
       const l = edges(b.lines, 32, on)
       const shade = mesh(b.lines, unseen, on)
+      const dots = points(b.lines, 0.12, on)
       o.receiveShadow = shade.castShadow = true
-      if (i === 4) o.position.y = l.position.y = shade.position.y = -pedH // the pillar stands on the floor
+      if (i === 4) o.position.y = l.position.y = dots.position.y = shade.position.y = -pedH // the pillar stands on the floor
     })
     const gun = new Group()
     gun.position.set(...flange)
@@ -437,6 +454,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const air = new InstancedMesh(own(box(0.004, 0.1, 0.004)), airMat, opt.air)
   air.frustumCulled = false
   root.add(air)
+  const mistCloud = own(buildMist(opt.mist))
+  root.add(mistCloud.object)
 
   // ------------------------------------------------------------------ the stop: gate and beacon at the booth's exit
   const wait = uniform(0)
@@ -471,7 +490,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   rework.position.set(34, 0, 0)
   root.add(rework)
   const hood = gather([carPart("Hood")]).get("Paint")!
-  const hoodMat = own(carPaint(web))
+  const hoodMat = own(carPaint(web, wetSkin))
   {
     const wetColor = hoodMat.colorNode as V3
     const wetGlow = hoodMat.emissiveNode as V3
@@ -583,6 +602,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.xray.value = s.xray
     u.day.value = s.day
     u.peel.value = s.peel
+    u.crater.value = s.crater
+    u.dust.value = s.dust
+    u.run.value = s.run
+    u.shade.value = s.shade
     u.env.value = s.env
     u.equip.value = s.equip
     u.proc.value = s.proc
@@ -629,16 +652,20 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     })
 
     // robots: always breathing; the guns fire while a body is passing them
-    phase += dt * phaseRate(P.nominal) * 0.55
+    phase += dt * RATE
     const k = stroke01(phase)
     const [a2, a3, a4] = armPose(k, shape)
     const body = carX.some((x) => Math.abs(x - GUN_X) < P.body.l / 2)
-    spray.value += ((body && s.wait < 0.5 && s.xray < 0.5 ? 1 : 0) - spray.value) * Math.min(1, dt * 6)
+    u.phase.value = phase
+    u.rate.value = RATE
+    u.stroke.value = k
+    u.shafts.value = (1 - s.explode) * (1 - 0.7 * s.xray)
+    u.spray.value += ((body && s.wait < 0.5 && s.xray < 0.5 ? 1 : 0) - u.spray.value) * Math.min(1, dt * 6)
     for (const arm of arms) {
       arm.joints[0].rotation.x = a2
       arm.joints[1].rotation.x = a3
       arm.joints[2].rotation.x = a4
-      arm.fan.visible = spray.value > 0.01 || s.equip > 0.01
+      arm.fan.visible = u.spray.value > 0.01 || s.equip > 0.01
     }
     carriage.position.z = P.top.lo + k * P.top.stroke
 
@@ -650,6 +677,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     walls.position.set(0, 0, e * -1.5)
     machines.position.set(e * -0.5, e * 0.5, 0)
     ceiling.visible = s.py < 14 // from high above you look into every booth
+    mistCloud.object.visible = u.spray.value > 0.01
     air.visible = s.plant < 0.6 && s.tunnel < 0.6
 
     barrier.rotation.x = (s.wait - 1) * 1.25 // up unless a person is needed
@@ -689,6 +717,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   return {
     root,
+    haze: grain,
     pose,
     showAll,
     dispose() {

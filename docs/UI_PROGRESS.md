@@ -9,8 +9,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | Phase | Name | Status | PR |
 |---|---|---|---|
 | U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
-| U2 | The realistic booth | done, waiting for merge | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
-| U3 | Paint, light and air | not started | |
+| U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
+| U3 | Paint, light and air | done, waiting for merge | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
 | U4 | The home journey | not started | |
 | U5 | Demo and live investigation | not started | |
 | U6 | Control room, review and tickets | not started | |
@@ -66,6 +66,56 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   no KTX2 files. One material then draws a whole layer of the booth, and nothing extra is downloaded. The plan names UVs
   and KTX2; the paint works from position, so U3 needs them only if it wants painted defect maps.
 - 2026-12-24, U2: the old shell, robot and spray gun stay for `sims/booth.html` until U8.
+
+- 2026-12-24, U3: the user chose the **head-on opening shot** from three stills
+  ([`ui/u3-opening-options.webp`](ui/u3-opening-options.webp)). The line now starts 0.6 m further back, so the car's nose is
+  wet and its rear still matt.
+- 2026-12-24, U3: **`vgpu` dropped.** Version 0.7.1 works and is quick (0.37 ms for a full-screen liquid shader at 1440x900,
+  the same shader in three 0.55 ms), but every `init()` makes its own GPU device, and handing it three's device failed
+  (`device.onObservedLoss is not a function`). Its picture could only lie on top of the page, never on the car, and it adds
+  66 KB compressed. The liquid paint is in our own shader instead: swells that slide down the fresh clear and die away.
+- 2026-12-24, U3: the high tier draws at 1.5 instead of 1.75 pixels per point, which pays for the new effects.
+
+## U3: what was built
+
+- **Paint** (`carPaint()` in `paint.ts`): flakes that flash when one lines up a lamp with the eye, a pearl tone between the
+  two colours, and coats that arrive as droplets and close to a film behind their guns. The clear is liquid at first,
+  flows out and dries toward the exit.
+- **Defects** in the same surface, each one number in `stations.ts`: `peel`, `crater`, `dust`, `run`, `shade` (another shade
+  from the front wheels on). They bend the reflections. Story: peel on the hood (chapter 2), craters and dust on the rework
+  hood (chapter 7). Runs and the shade work but no page shows them yet: that is for U5.
+- **X-ray:** `xray` alone drives it. Points burst off each surface at the moving edge and settle as dust on the lines.
+- **Air** (`air.ts`): mist that leaves each gun where the gun was at that moment, spreads along the body and is drawn down to
+  the grating; light shafts and a haze round the guns, added up along each line of sight as far as the nearest surface.
+- **Picture:** depth of field on high (`blur`, `focus` in `stations.ts`), colour grading on every tier.
+- **Loading:** shaders compile in small steps behind the still (`compileAsync`). Set-ups on one renderer wait for each
+  other (`setUps` in `World.tsx`); two at once broke the picture.
+- Pictures: [`ui/u3-paint.webp`](ui/u3-paint.webp), [`ui/u3-story.webp`](ui/u3-story.webp).
+
+| Effect | High | Medium | Low |
+|---|---|---|---|
+| Paint, defects, X-ray points, mist, grading | all, 420 puffs | fewer points, 180 puffs | fewer points, 60 puffs |
+| Light shafts and haze | 10 steps | 6 steps | no |
+| Depth of field | yes | no | no |
+
+## U3: measurements
+
+Frame rate cap off, production build, RTX 5060 laptop, all nine chapters:
+
+| | High (1440x900, 1.5x) | Medium (1440x900, 1.25x) | Low (390x844, 1.25x) |
+|---|---|---|---|
+| Frame time, median | 5.0 to 10.8 ms | 2.6 to 5.3 ms | 0.7 to 1.9 ms |
+| Frame time, 95th percentile, worst chapter | 13.5 ms | 8.7 ms | 3.4 ms |
+| Draw calls, most | 236 | 225 | 88 |
+| Triangles, most | 1,283,000 | 909,000 | 240,000 |
+
+- **First load, fresh browser, high:** the live scene appears after 4.4 s, longest freeze 0.5 s (U2: about 5 s). Low: 2.3 s
+  and 0.4 s.
+- Memory: 114 geometries and 34 textures after each of three tours of the pages; no growth.
+- Text contrast: 0 misses at 1440x900 (752 lines), 768x1024 (651) and 390x844 (399).
+- Checked in the browser: scenario, live graph, revise, approve, ticket; reduced motion; WebGL off; API stopped; tablet; a
+  forced drop from high to low; `red` and `graphite`. 25 moments of the story in two shapes.
+- `npm run lint`, `npm run build`, 11 web tests, 210 Python tests (2 skipped).
 
 ## U2: what was built
 
@@ -176,18 +226,23 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 ## Known gaps
 
 - **Not tried on a real phone or a weak laptop.** The low tier ran on this laptop's GPU at phone size.
-- **The page freezes for about 5 s in a fresh browser** while the shaders compile (high tier, also in U1). U3 rewrites these
-  materials: compile them in small steps (`compileAsync`) behind the still, and measure with a fresh profile.
 - `THREE.Clock` deprecation warning in the console: it comes from Fiber 9.8.2, not from our code.
 - Draw calls pass the guide value of 160 in the third and the last chapter, and high passes 1.2 million triangles in the last.
   Frame times are far below the limit.
 - The other eight booths are still simple shells; U6 gives them detail.
-- The clearcoat shows ragged white patches where it reflects the light boxes in the orange-peel close-up (as in U1): U3.
 - A car turns from bare to finished as it passes x = 10.3 m; it is outside the picture or far away when that happens.
+- Each drop to a lower tier leaves some textures behind (47, then 64, then 66). It can happen twice per visit at most.
+- Between chapters 5 and 6 a grey wall fills the picture for a moment on narrow screens (at 4.95 in `stations.ts`): U4.
+- All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - Offline, the Demo explains that the API is not running; the recorded run is U5.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U3)
+## Next phase: start here (U4)
+
+- `stations.ts` has new numbers to direct with: `blur` and `focus` (camera focus), and the five defects.
+- The gun's stroke and the mist read `u.phase`, `u.rate`, `u.stroke`; a coat's edge is `coat(gun)` in `paint.ts`.
+- A shader that walks along a ray must stay finite where the ray misses the booth: one such pixel turned black areas on.
+- Do not call `compileAsync` or render while a set-up is running.
 
 - Change shapes in `web/scripts/models/blender/`, then run `node scripts/models/world.mjs`, then `npm run stills`.
 - `web/models-src/` is git-ignored. `car.py` needs `generic_sport_coupe_car/` in it (glTF download from Sketchfab).
