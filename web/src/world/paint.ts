@@ -28,8 +28,12 @@ export const u = {
   sweep: uniform(-20),
   tunnel: uniform(0),
   xray: uniform(0),
+  plan: uniform(0), // 1: the X-ray's lines are ink on the daylit hall, a drawing of the booth
   day: uniform(1),
   peel: uniform(0),
+  spot: uniform(0),
+  mend: uniform(0),
+  found: uniform(0), // how often it has come back
   crater: uniform(0),
   dust: uniform(0),
   run: uniform(0),
@@ -56,15 +60,16 @@ export const GUN_X = -0.4 // the clearcoat guns (kin.js, P.side.x)
 export const LINE_Z = 9 // metres between paint lines
 export const CEILING = 3.45
 export const HALF_W = 2.5
+export const SPOT = [1.45, 0.34] // the returning defect: x along the body, z across it
 export const BAY = 12 / 7 // width of one wall bay (scripts/models/blender/booth.py)
 
 /** 1 where the surface is still solid; the X-ray runs along the booth, with a ragged edge. Other lines stay solid. */
 export function solidMask(): { solid: Node<"bool">; edge: F } {
-  const front = mix(float(-10), float(15), u.xray) // at rest clear of the wall at x = -9, ragged edge included
+  const front = mix(u.plan.mul(-30).sub(10), float(15), u.xray) // at rest clear of the wall at x = -9, ragged edge included
   const p = positionWorld
   const ragged = p.x.add(sin(p.x.mul(5.1).add(sin(p.y.mul(7.3)).mul(1.3))).mul(sin(p.z.mul(6.1).add(p.y.mul(4.7)))).mul(0.4))
   const elsewhere = step(5.5, abs(positionWorld.z)).add(step(15, positionWorld.x)).add(step(positionWorld.x, -9))
-  const d = ragged.sub(front).add(elsewhere.mul(100)) as F
+  const d = ragged.sub(front).add(elsewhere.mul(u.plan.oneMinus()).mul(100)) as F
   return { solid: d.greaterThan(0), edge: smoothstep(0.35, 0, d).mul(step(0.002, u.xray)).mul(step(u.xray, 0.998)) as F }
 }
 
@@ -180,13 +185,15 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const wet = exp(since.mul(-0.55)) as F
 
   // ---- the surface: orange peel everywhere it is wanted, and a little on clear that has not flowed out yet
-  const rough = u.peel.add(exp(since.mul(-1.7)).mul(0.55)).mul(clear) as F
+  // one patch of peel and craters on the hood, in the same place on every body (SPOT)
+  const patch = smoothstep(0.17, 0.09, length(vec2(p.x.sub(SPOT[0]), p.z.sub(SPOT[1]))).add(s.a.sub(0.5).mul(0.06))).mul(smoothstep(0.6, 0.7, p.y)).mul(u.spot) as F
+  const rough = u.peel.add(patch.mul(1.7)).add(exp(since.mul(-1.7)).mul(0.55)).mul(clear) as F
   let tilt = s.rg.sub(0.5).mul(rough).mul(0.17) as unknown as V2
   // just behind the guns the clear is still liquid: slow swells slide down the panel and die away as it sets
   const swell = texture(skin, plane.uv.mul(0.55).add(vec2(sin(u.time.mul(0.21)).mul(0.02), u.time.mul(0.022)))).rg.sub(0.5)
   tilt = tilt.add(swell.mul(exp(since.mul(-0.95))).mul(clear).mul(0.2)) as unknown as V2
   // craters: the clear drew back from a speck of oil, down to the colour, with a raised rim
-  const hole = marks(plane.uv, 0.055, 0.0075, u.crater.mul(0.22) as F, 1)
+  const hole = marks(plane.uv, 0.055, 0.0075, max(u.crater.mul(0.22), patch.mul(0.75)) as F, 1)
   const inHole = smoothstep(1, 0.72, hole.k).mul(hole.here).mul(clear) as F
   const rim = exp(pow(hole.k.sub(1), 2).mul(-14)).mul(hole.here).mul(clear)
   tilt = tilt.add(hole.dir.mul(rim).mul(sign(hole.k.sub(1.1))).mul(0.5)) as unknown as V2
@@ -215,7 +222,11 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const pearl = exp(pow(flop.sub(0.34).div(0.16), 2).negate()) as F
   const pigment = mix(v3(c.face), v3(c.flop), shift).add(v3(c.glow).mul(pearl).mul(0.16)).mul(u.shade.mul(smoothstep(1.18, 1.2, p.x)).mul(0.45).add(1))
   const body = mix(mix(vec3(0.32, 0.33, 0.35), vec3(0.42, 0.42, 0.43), primer), pigment, base).mul(inHole.mul(0.45).oneMinus()).mul(speck.mul(0.8).oneMinus())
-  m.colorNode = body.mul(open)
+  // a red ring for each time the defect was found: fixed in the booth, so the next body slides in under it
+  const from = length(vec2(X.sub(2.8 + SPOT[0]), positionWorld.z.sub(SPOT[1]))) as F
+  const ring = (n: number) => smoothstep(0.009, 0.006, abs(from.sub(0.2 + n * 0.055))).mul(smoothstep(-0.12, 0, u.found.sub(n))) as F
+  const rings = ring(0).add(ring(1)).add(ring(2)).mul(u.spot).mul(step(0.55, normalWorld.y)).mul(step(0.85, p.x)) as F
+  m.colorNode = mix(body.mul(open), vec3(0.8, 0.02, 0.015), rings)
   m.metalnessNode = mix(float(0.55).mul(primer.oneMinus()), float(0.55), base)
   // bare and primed metal is uneven; the clearcoat evens it out
   const patchy = s.a.sub(0.5).mul(0.2) as F
@@ -246,7 +257,7 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const mirror = pow(facing.oneMinus(), 4).mul(0.9).add(0.085) as F
   const gloss = stripLight(P, R, rough.mul(0.028).add(0.008) as F).mul(mirror).mul(clear).mul(inHole.oneMinus())
   const sheen = stripLight(P, reflect(V.negate(), normalWorld) as unknown as V3, 0.16).mul(body).mul(base).mul(0.3)
-  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).add(v3(c.agent).mul(edge).mul(2.6))
+  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).mul(rings.oneMinus()).add(vec3(0.55, 0.02, 0.012).mul(rings)).add(mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6))
   return m
 }
 

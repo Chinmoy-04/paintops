@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CHANNELS, CHAPTERS, damp, LAST, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
+import { CHANNELS, CHAPTERS, damp, LAST, layerNow, layers, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
 import { governor, lowerTier, pickTier } from "../src/world/tier.ts"
 
 const tops = [0, 1000, 2500, 5000, 6000, 7000, 8000, 9000, 10000]
@@ -69,6 +69,27 @@ test("the line never runs backwards, and stands still while a person is needed",
     if (s.wait > 0.99) assert.equal(s.dist, 0)
     prev = s.dist
   }
+})
+
+test("each chapter's event starts from nothing and is complete while its text can be read", () => {
+  for (const narrow of [false, true]) {
+    const at = (p: number) => storyState(p, narrow)
+    assert.ok(at(1.05).lap < 0.01 && at(1.55).lap > 1.99 && at(1.4).spot > 0.99, "the defect comes back twice")
+    assert.ok(at(4.95).chart < 0.05 && at(5.2).chart > 0.99 && at(5.6).chart > 0.99, "the results")
+    assert.ok(at(6.05).mend < 0.01 && at(6.65).mend > 0.99, "the repaired panel")
+    assert.ok(at(7).explode < 0.01 && at(7.6).explode > 0.99, "the layers")
+  }
+})
+
+test("the booth's layers leave one at a time, from the top down, and the named one is the one that moves", () => {
+  for (let i = 0; i <= 600; i++) {
+    const out = layers(i / 600)
+    assert.ok(out.filter((x) => x > 0.001 && x < 0.999).length <= 1)
+    for (let k = 1; k < out.length; k++) assert.ok(out[k] <= out[k - 1])
+    const moving = out.findIndex((x) => x > 0.02 && x < 0.98)
+    if (moving >= 0) assert.equal(layerNow(i / 600), moving)
+  }
+  assert.equal(layerNow(0), -1)
 })
 
 test("yellow and green are never lit together at full strength", () => {

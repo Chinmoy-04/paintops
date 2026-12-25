@@ -10,8 +10,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 |---|---|---|---|
 | U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
-| U3 | Paint, light and air | done, waiting for merge | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
-| U4 | The home journey | not started | |
+| U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
+| U4 | The home journey | done, waiting for merge | |
 | U5 | Demo and live investigation | not started | |
 | U6 | Control room, review and tickets | not started | |
 | U7 | Under the hood | not started | |
@@ -75,6 +75,59 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   (`device.onObservedLoss is not a function`). Its picture could only lie on top of the page, never on the car, and it adds
   66 KB compressed. The liquid paint is in our own shader instead: swells that slide down the fresh clear and die away.
 - 2026-12-24, U3: the high tier draws at 1.5 instead of 1.75 pixels per point, which pays for the new effects.
+
+- 2026-12-25, U4: the user approved three key views (the returning defect, the results as light bars, the booth in layers)
+  and chose **copper for the "after" bars**. They rejected numbered marks on the layers: "does not really make sense with the
+  numbers everywhere". So the layers leave from the top down in the order of the list, and only the moving one has its name
+  in the picture.
+- 2026-12-25, U4: "type and 3D overlapping" is done with lettering in the scene (values at the bars, names on the layers) and
+  headings over the picture. Headings stay real page text, never hidden behind the car.
+- 2026-12-25, U4: fresh references looked at: lusion.co and Apple's AirPods Pro page (one object, one event per screen).
+
+## U4: what was built
+
+- **One event per chapter**, each driven by the scroll alone (new numbers in `stations.ts`):
+
+| Chapter | Event | Number |
+|---|---|---|
+| Opening | a drawing of the booth draws itself while loading, then turns solid | `plan` in `World.tsx`, not scroll |
+| The problem | two more bodies come through with the same defect in the same place; a ring for each find | `lap`, `spot` |
+| Four investigators | a view of its own for each specialist | `env`, `equip`, `proc`, `hist` |
+| The person | the barrier closes only at the person's step | `wait`, `ok` |
+| Decisions | a stack of cards; the camera stops at one of four windows, each with its own object | `WINDOW()` |
+| The numbers | the tunnel opens and its eight light bars lie down as the eight results | `chart` |
+| What went wrong | the panel is sanded, resprayed by a robot, and whole again | `mend` |
+| How it is built | six layers leave one at a time | `explode`, `layers()` |
+
+- **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
+  in the picture and a table below; on wide screens the table is there for screen readers, and visible without the live world.
+- **Windows squarer than 1.55 to 1** see as much from side to side as wide ones; a large upright tablet has the results' text
+  under the bars.
+- **Reload** returns to the same place in the story. The browser's own way often lost it.
+- The light-to-dark flash when the live world replaced the still is gone (`covered` in `WorldLayer.tsx`).
+- Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
+  [`ui/u4-opening.webp`](ui/u4-opening.webp).
+
+## U4: measurements
+
+Frame rate cap off, production build, RTX 5060 laptop, eleven moments of the story:
+
+| | High (1440x900, 1.5x) | Medium (1440x900, 1.25x) | Low (390x844, 1.25x) |
+|---|---|---|---|
+| Frame time, median | 5.1 to 11.2 ms | 2.7 to 6.0 ms | 0.6 to 1.5 ms |
+| Frame time, 95th percentile, worst moment | 12.9 ms | 6.9 ms | 2.5 ms |
+| Draw calls, most | 238 | 227 | 106 |
+| Triangles, most | 1,285,000 | 910,000 | 250,000 |
+
+Medium and low were measured before the lettering was merged into one mesh; high after it.
+
+- **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
+  it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.
+- Memory: 158 geometries and 67 textures after each of three tours (127 and 48 after the lettering was merged); no growth.
+- Text contrast: 0 misses at 1440x900 (873 lines), 768x1024 (787) and 390x844 (565). It does not see lettering inside the 3D.
+- Checked in the browser: scenario, live graph, revise, approve, ticket; reload at three depths, three times; jumps with the
+  chapter marks; `#/demo` and back; reduced motion; WebGL off; API stopped; 1024x1366; `red` and `graphite`.
+- `npm run lint`, `npm run build`, 13 web tests, 210 Python tests (2 skipped).
 
 ## U3: what was built
 
@@ -232,12 +285,24 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - The other eight booths are still simple shells; U6 gives them detail.
 - A car turns from bare to finished as it passes x = 10.3 m; it is outside the picture or far away when that happens.
 - Each drop to a lower tier leaves some textures behind (47, then 64, then 66). It can happen twice per visit at most.
-- Between chapters 5 and 6 a grey wall fills the picture for a moment on narrow screens (at 4.95 in `stations.ts`): U4.
+- High loads about 0.4 s later than U3 and has longer gaps while it does, behind the drawing. A profile shows the page's own
+  code idle then, so it is probably the graphics driver compiling the new shaders. About 0.6 s of the set-up is the noise
+  textures of `surface.ts`; storing them as files would win that back (U8).
+- The small notes beside the light bars are about 11 px high on a 1440 px screen; the numbers and labels are larger.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - Offline, the Demo explains that the API is not running; the recorded run is U5.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U4)
+## Next phase: start here (U5)
+
+- Chapter 8 and the investigation page are untouched so far. `world.highlight` already lights the booth a card points at.
+- `run` and `shade` (two defects) work but no page shows them yet.
+- A new event: add a number to `CHANNELS` and `BASE`, give it keys, use it in `pose()`. `tests/world.test.ts` checks that each
+  event starts from nothing and is complete while its text can be read.
+- Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.
+- `?plan` holds the opening drawing, for its still.
+- `node scripts/stills.mjs` has a list of where each chapter's picture is complete; change it with the keys.
+
 
 - `stations.ts` has new numbers to direct with: `blur` and `focus` (camera focus), and the five defects.
 - The gun's stroke and the mist read `u.phase`, `u.rate`, `u.stroke`; a coat's edge is `coat(gun)` in `paint.ts`.

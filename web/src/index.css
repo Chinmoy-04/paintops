@@ -276,9 +276,22 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
         background:
             linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 96%)) 22%, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 80%)) 38%, transparent 60%),
             linear-gradient(to left, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 96%)) 30%, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 82%)) 46%, transparent 66%),
-            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 97%)) 38%, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 86%)) 52%, transparent 72%);
+            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 96%)) 20%, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 80%)) 33%, transparent 42%);
     }
 }
+/* The opening's drawing appears from left to right while the 3D world loads. */
+@keyframes plan-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.plan-draws > img { animation: plan-draw 2.6s var(--curve-sweep) 0.1s backwards; }
+
+/* No live world, nothing to name. */
+[data-world="still"] .layer-names { display: none; }
+
+/* The light bars carry the results while the live world is drawn beside the text. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    [data-world="live"] .numbers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); display: block; }
+}
+/* A large tablet held upright: the bars are as wide as the picture, so the text goes under them. */
+@media (min-width: 64rem) and (max-aspect-ratio: 1/1) { [data-side="slim"] > .chapter-panel { align-items: flex-end; } }
 /* Reduced motion: chapters scroll past as ordinary sections, each with its own even ground. */
 @media (prefers-reduced-motion: reduce) {
     .story-haze { display: none; }
@@ -287,7 +300,6 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
 @media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
     .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 96%) 40%, transparent 72%); }
     [data-side="right"] > .chapter-panel { background: linear-gradient(to left, oklab(from var(--background) l a b / 96%) 46%, transparent 76%); }
-    [data-side="wide"] > .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 97%) 52%, transparent 78%); }
 }
 
 /* The page transition and the full-screen menu are both made of the signature paint. */

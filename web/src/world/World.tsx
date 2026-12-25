@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { luminance, mix, pass, screenSize, smoothstep, vec2, vec3, vec4 } from "three/tsl"
-import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, type Node } from "three/webgpu"
+import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, Vector3, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
 import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
@@ -22,6 +22,9 @@ declare global {
   }
 }
 
+const tag = new Vector3()
+/** `?plan` keeps the drawing, for its still (scripts/stills.mjs). */
+const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
 
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
@@ -54,12 +57,12 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
       }}
       aria-hidden
     >
-      <Plant key={tier} tier={tier} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
+      <Plant key={tier} tier={tier} first={first} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
     </Canvas>
   )
 }
 
-function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Models; onReady: () => void; onSlow: () => void }) {
+function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first: DrawTier; models: Models; onReady: () => void; onSlow: () => void }) {
   const gl = useThree((s) => s.gl) as unknown as WebGPURenderer
   const scene = useThree((s) => s.scene) as unknown as Scene
   const camera = useThree((s) => s.camera) as unknown as PerspectiveCamera
@@ -137,7 +140,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       })
       // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
       // seconds, and again each time a new part of the plant comes into view.
-      plant.pose(goalState(), 0, 0, null)
+      plant.pose(goalState(), 0, 0, null, world.narrow)
       const undo = plant.showAll()
       clear = () => {
         scene.remove(plant.root)
@@ -180,7 +183,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0 })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0 })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
@@ -190,7 +193,10 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     const l = look.current
     const goal = goalState()
     // first frame: start where the page already is, not at the top of the story
-    if (!cur.current) cur.current = { ...goal }
+    if (!cur.current) {
+      cur.current = { ...goal }
+      l.plan = tier === first && world.view.kind === "story" && world.view.progress < 0.3 ? 1 : 0
+    }
     const story = world.view.kind === "story"
     const moving = damp(cur.current, goal, story ? 6 : 3.4, dt)
     const s = cur.current
@@ -202,7 +208,10 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     l.sweep += (1 + l.x * 5 + wander * (Math.abs(l.x) < 0.02 ? 1 : 0.25) - l.sweep) * (1 - Math.exp(-2.2 * dt))
     u.sweep.value = l.sweep
 
-    plant.pose(s, dt, l.time, world.highlight)
+    // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
+    if (l.plan > 0 && !HOLD_PLAN && l.frames > 8) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
+    u.plan.value = l.plan > 0 ? 1 : 0
+    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, world.highlight, world.narrow)
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
@@ -216,9 +225,21 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     if (story) setDay(s.day)
     camera.position.set(s.px + l.x * 0.22, s.py + l.y * 0.1, s.pz)
     camera.lookAt(s.tx + l.x * 0.05, s.ty, s.tz)
-    camera.fov = s.fov
+    // a squarer window sees as much from side to side as a wide one, so no subject is cut off
+    const aspect = size.width / size.height
+    const widen = world.narrow ? 1 : Math.max(1, 1.55 / aspect)
+    camera.fov = (Math.atan(Math.tan((s.fov * Math.PI) / 360) * widen) * 360) / Math.PI
+    camera.updateMatrixWorld()
     camera.setViewOffset(size.width, size.height, -s.sx * size.width, -s.sy * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
+    if (world.view.kind === "story" && world.tags.length) {
+      world.tags.forEach((el, i) => {
+        const on = el.dataset.on !== undefined
+        if (!on) return
+        plant.tagAt(i, tag).project(camera)
+        el.style.transform = `translate3d(${Math.min(((tag.x + 1) / 2) * size.width, size.width - 210).toFixed(1)}px, ${(((1 - tag.y) / 2) * size.height).toFixed(1)}px, 0)`
+      })
+    }
     u.sharpAt.value = far * s.focus
     u.sharpRange.value = far * 0.75
     u.blur.value = s.blur * 3

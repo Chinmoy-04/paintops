@@ -28,7 +28,9 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { fai
 export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dark" }) {
   const [tier, setTier] = useState<Tier | null>(null)
   const [ready, setReady] = useState(false)
+  const [covered, setCovered] = useState(false) // the live world has faded in completely over the still
   const [still, setStill] = useState(stillName)
+  const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches)
 
   useEffect(() => {
     // After the first paint, so the text is on screen before any 3D is requested.
@@ -52,16 +54,22 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
   const fail = useCallback(() => setTier("still"), [])
   const show = useCallback(() => setReady(true), [])
   const live = tier !== null && tier !== "still"
+  useEffect(() => {
+    document.documentElement.dataset.world = live && ready ? "live" : "still"
+  }, [live, ready])
+  // While the live world loads, the opening is a drawing that draws itself; the world then starts from the same drawing.
+  const plan = still === "story-0" && !reduced && tier !== "still"
+  const file = plan ? "plan" : still
   return (
-    <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" aria-hidden>
-      {!(live && ready) && !document.documentElement.dataset.look && (
-        <picture key={still}>
-          <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${still}-m.webp`} />
-          <img src={`${import.meta.env.BASE_URL}world/${still}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
+    <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" data-tone={plan ? "light" : undefined} aria-hidden>
+      {!(live && covered) && !document.documentElement.dataset.look && (
+        <picture key={file} className={cn(plan && "plan-draws")}>
+          <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${file}-m.webp`} />
+          <img src={`${import.meta.env.BASE_URL}world/${file}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
         </picture>
       )}
       {live && (
-        <div className={cn("absolute inset-0 transition-opacity duration-700", ready ? "opacity-100" : "opacity-0")}>
+        <div onTransitionEnd={() => setCovered(ready)} className={cn("absolute inset-0 transition-opacity duration-700", ready ? "opacity-100" : "opacity-0")}>
           <Guard onFail={fail}>
             <Suspense fallback={null}>
               <World tier={tier} onReady={show} onFail={fail} />

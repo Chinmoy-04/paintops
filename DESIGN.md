@@ -95,6 +95,13 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - Focus is soft only in the first two chapters; behind app pages everything is sharp.
 - The car changes along the line as in a real shop: bare metal, primer, matt colour, wet clearcoat.
 
+- **One event per chapter on Home**, driven by the scroll and nothing else, so it also runs backwards.
+- Lettering in the scene only where it belongs to an object (a bar's value, a layer's name), one name at a time. No numbered
+  marks. The page always says the same in real text.
+- In charts "before" is dark grey and "after" is the signature paint: copper light bars in the scene.
+- The opening is drawn in petrol ink on the pale hall, then becomes solid. The X-ray uses the same lines as cyan light in the
+  dark; keep the two apart: ink means a plan, light means agents at work.
+
 ## Components
 
 shadcn/ui (`base-nova`, Base UI primitives) in `web/src/components/ui/`, restyled through tokens and their
