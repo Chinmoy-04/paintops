@@ -195,9 +195,10 @@ little darker for it). Loading, in turn with the version before: phones the same
 five pairs, but the new one always ran first, and the reversed order was too noisy to settle it. 14 web tests, 210 Python tests (2 skipped).
 
 After the sixth review (production build, headless Chrome, 1440x900 on high, before and now): ready after 5.9 s, now 3.2 to 3.5 s on a
-first visit; the graphics process stood still for 3.9 s in total and up to 0.81 s at once, now 0.4 s in total, nearly all of it before
-the car is on screen. On a second visit 0.5 s in total before, now no gap over 0.05 s. With WebGPU off: not ready within 9 s before, now
-5.2 s. Phone size: about the same time, smoother. The pictures of the story are the same as before in seven places (four on low).
+first visit; the graphics process stood still for 3.9 s in total and up to 0.81 s at once, now 0.4 s in total, of which
+0.27 s at once, about when the car appears: the graphics card waking up. Waking it earlier only made the car appear later. On a second visit 0.5 s in total before, now no gap over 0.05 s. With WebGPU off: not ready within 9 s before, now
+5.2 s. Phone size: 2.4 to 2.6 s,
+as smooth as before, with the same one pause. The pictures of the story are the same as before in seven places (four on low).
 On a first visit the car still takes about 1.2 s to appear.
 
 After the fifth review (before the sixth, production build, headless Chrome): the exit and the phone version run without a gap over 0.12 s once the car is
