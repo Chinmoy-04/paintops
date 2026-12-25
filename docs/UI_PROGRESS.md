@@ -11,7 +11,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
 | U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
-| U4 | The home journey | done, waiting for merge | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
+| U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | not started | |
 | U6 | Control room, review and tickets | not started | |
 | U7 | Under the hood | not started | |
@@ -386,6 +386,8 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 
 ## Next phase: start here (U5)
 
+- **The user's priority for U5 (2026-12-25):** intuitive, correct technical terms, easy to understand, easy to use and
+  navigate, and very good looking. The plan's U5 section now has rules and checks for each; read them before the stills.
 - Chapter 8 and the investigation page are untouched so far. `world.highlight` already lights the booth a card points at.
 - `run` and `shade` (two defects) work but no page shows them yet.
 - A new event: add a number to `CHANNELS` and `BASE`, give it keys, use it in `pose()`. `tests/world.test.ts` checks that each
