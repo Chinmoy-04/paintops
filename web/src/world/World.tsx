@@ -8,7 +8,7 @@ import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
 import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { currentLook, onLook } from "@/lib/look"
 import { boothAir, grade } from "./air"
-import { buildWorld, loadModels, type Models } from "./build"
+import { buildWorld, loadModels, type Models, type Reflection } from "./build"
 import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
 import { damp, storyState, type State } from "./stations"
@@ -29,15 +29,53 @@ const tag = new Vector3()
 const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
 
-/** Prepares the shaders and reports how far that is. The pass itself has no way to say so, but the renderer behind it has. */
-async function heard(gl: WebGPURenderer, prepare: () => Promise<void>) {
+/**
+ * Prepares the shaders and reports how far that is. The pass itself has no way to say so, but the renderer behind it has. The
+ * floor's reflection goes first: the scene would otherwise prepare it in one go, and the page would stop for that long.
+ */
+async function heard(gl: WebGPURenderer, reflection: Reflection | null, prepare: () => Promise<void>) {
   const compile = gl.compileAsync as (...a: unknown[]) => Promise<void>
-  gl.compileAsync = ((scene: Scene, camera: PerspectiveCamera) => compile.call(gl, scene, camera, null, (e: ProgressEvent) => report("light", e.loaded / e.total))) as typeof gl.compileAsync
+  const part = (from: number, to: number) => (e: ProgressEvent) => report("light", from + ((to - from) * e.loaded) / e.total)
+  gl.compileAsync = (async (scene: Scene, camera: PerspectiveCamera) => {
+    if (reflection) {
+      const [target, mrt] = [gl.getRenderTarget(), gl.getMRT()]
+      const mirrored = reflection.node.getVirtualCamera(camera)
+      reflection.floor.visible = false // as when it is drawn: the floor is not in its own reflection
+      gl.setRenderTarget(reflection.node.getRenderTarget(mirrored))
+      gl.setMRT(null)
+      try {
+        await compile.call(gl, scene, mirrored, null, part(0, 0.65))
+      } finally {
+        reflection.floor.visible = true
+        gl.setRenderTarget(target)
+        gl.setMRT(mrt)
+      }
+    }
+    await compile.call(gl, scene, camera, null, part(reflection ? 0.65 : 0, 1))
+  }) as typeof gl.compileAsync
   try {
     await prepare()
   } finally {
     gl.compileAsync = compile as typeof gl.compileAsync
   }
+}
+
+/**
+ * Draws once for the shaders only: they are built in the background, and what they belong to is left out of the picture. Built on
+ * demand instead, they stop the whole browser, the loading screen included. `compileAsync` does this for the scene itself, but
+ * not for what is drawn along with it: the floor's reflection, the shadows, the effects, the light-box room.
+ */
+async function rehearse(gl: WebGPURenderer, draw: () => unknown) {
+  type Pipelines = { getForRender(o: unknown, promises: Promise<unknown>[]): unknown; updateForRender?: (o: unknown) => void }
+  const pipelines = (gl as unknown as { _pipelines: Pipelines })._pipelines
+  const waiting: Promise<unknown>[] = []
+  pipelines.updateForRender = (o) => void pipelines.getForRender(o, waiting)
+  try {
+    await draw()
+  } finally {
+    delete pipelines.updateForRender // the class's own again
+  }
+  await Promise.all(waiting)
 }
 
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
@@ -110,7 +148,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     if (set.focus) image = dof(image, scenePass.getViewZNode(), u.sharpAt, u.sharpRange, u.blur) as unknown as Node<"vec4">
     if (set.bloom) image = image.add(bloom(color, 0.26, 0.6, 1)) as unknown as Node<"vec4">
     p.outputNode = grade(image)
-    return { render: () => p.render(), prepare: () => heard(gl, () => scenePass.compileAsync(gl)), dispose: () => p.dispose() }
+    return { render: () => p.render(), prepare: () => rehearse(gl, () => heard(gl, plant.reflection, () => scenePass.compileAsync(gl))), dispose: () => p.dispose() }
   }, [gl, scene, camera, set, plant])
 
   // Setting up takes a moment and must not overlap with another set-up on the same renderer (a tier change while the
@@ -151,7 +189,9 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       lamp(mix(vec3(1, 1, 1), v3(c.face), 0.35), 2.2, [6, 1.2, 0.1], [-4, 1, -5.5])
       lamp(mix(vec3(1, 1, 1), v3(c.glow), 0.35), 2.2, [6, 1.2, 0.1], [4, 1, 5.5])
       const pmrem = new PMREMGenerator(gl)
-      const env = pmrem.fromScene(room, 0.03)
+      let env!: ReturnType<typeof pmrem.fromScene>
+      await rehearse(gl, () => (env = pmrem.fromScene(room, 0.03)))
+      pmrem.fromScene(room, 0.03, 0.1, 100, { renderTarget: env })
       scene.environment = env.texture
       scene.environmentIntensity = 0.5
       if (plant.look !== currentLook()) plant.retint() // the theme changed while the plant was being built
@@ -182,6 +222,8 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       report("build", 1)
       try {
         await pipeline.prepare()
+        await rehearse(gl, pipeline.render)
+        await rehearse(gl, pipeline.render) // some effects only start once the first ones have drawn
       } finally {
         undo()
       }
@@ -287,7 +329,8 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     pipeline.render()
     undo?.()
 
-    if (++l.frames === 3) onReady()
+    // the first frames are heavy: nobody is let in before the graphics card is through with them
+    if (++l.frames === 3) void Promise.resolve((gl.backend as { device?: GPUDevice }).device?.queue.onSubmittedWorkDone()).then(onReady)
     const now = performance.now()
     const ms = now - l.last
     l.last = now

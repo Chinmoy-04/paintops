@@ -45,7 +45,7 @@ function dataTexture(data: Uint8Array, size: number) {
 }
 
 /** `grain`: rolled epoxy and painted steel, uneven in all directions. `brushed`: fine streaks along one direction. */
-export function detailTexture(kind: "grain" | "brushed") {
+function detailTexture(kind: "grain" | "brushed") {
   const layers = (kind === "grain" ? [[5, 5, 0.42], [13, 13, 0.24], [31, 31, 0.16], [73, 73, 0.1], [151, 151, 0.08]] : [[4, 40, 0.3], [6, 120, 0.4], [10, 256, 0.3]])
     .map(([x, y, k], i) => ({ n: tileNoise(x, y, 77 + i * 91), k }))
   const h = new Float32Array(SIZE * SIZE)
@@ -72,7 +72,7 @@ export function detailTexture(kind: "grain" | "brushed") {
  * The skin of wet paint, for 40 cm of body. Red, green: the slopes of orange peel, dimples about 7 mm apart. Blue:
  * droplets, which decide where a coat arrives first. Alpha: slow unevenness.
  */
-export function skinTexture() {
+function skinTexture() {
   const a = tileNoise(58, 58, 11)
   const b = tileNoise(97, 97, 23)
   const fine = tileNoise(230, 230, 37)
@@ -89,7 +89,7 @@ export function skinTexture() {
 }
 
 /** The bright web that a rippled water surface throws: distance to the nearest of a few points, tiling. */
-export function causticTexture() {
+function causticTexture() {
   const N = 256
   const cells = 6
   let s = 9
@@ -112,6 +112,24 @@ export function causticTexture() {
     data.fill(Math.round(web * 255), (y * N + x) * 4, (y * N + x) * 4 + 4)
   }
   return dataTexture(data, N)
+}
+
+const MAKE = { grain: () => detailTexture("grain"), brushed: () => detailTexture("brushed"), web: causticTexture, skin: skinTexture }
+type Name = keyof typeof MAKE
+const made: Partial<Record<Name, DataTexture>> = {}
+
+/** Computes the textures while the models load, one at a time: together they would hold the page for a third of a second. */
+export async function makeSurfaces() {
+  for (const name of Object.keys(MAKE) as Name[]) {
+    made[name] ??= MAKE[name]()
+    await new Promise((next) => setTimeout(next))
+  }
+}
+/** A texture of its own for each user, who may dispose of it; the numbers behind it are shared. */
+export function surfaceMap(name: Name) {
+  const t = (made[name] ??= MAKE[name]()).clone()
+  t.needsUpdate = true
+  return t
 }
 
 /** Two copies of the web drift against each other; light stays where both are bright, so the web seems to swim. */

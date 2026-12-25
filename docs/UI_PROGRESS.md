@@ -96,6 +96,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   the line's end between chapters 6 and 7; the car mirrored too many light bars in "The numbers" (wanted: as shiny, less
   mirror); wheels appeared on the middle line in the last section only.
 - 2026-12-25, U4 fifth review by the user: the loading screen looked bad. Replaced by a car that is painted as the page loads.
+- 2026-12-25, U4 sixth review by the user: the loading screen must run smoother. All shaders are now built in the background, and
+  the page is ready in about half the time on a first visit.
 
 ## U4: what was built
 
@@ -139,6 +141,11 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - The car is rendered with Blender from the same model, without perspective, so every front lines up: `node
     scripts/models/loader.mjs` (lines, shape, primer, one paint per theme, read from `index.css`). Run it after a change to the car
     or to a theme's paint. A visit loads four pictures, 0.25 to 0.3 MB.
+  - **No shader may be built on demand while the screen is up:** that stops the whole browser, `translate` or not. `compileAsync`
+    covers the scene only; the floor's reflection, the shadows, the effects and the light-box room go through `rehearse()` in
+    `World.tsx`, which draws once with three's background queue (it uses three's private `_pipelines`: check it when three is
+    updated). The reflection is compiled first (`heard()`), and the noise textures are made while the models load (`makeSurfaces()`).
+    The screen opens once the graphics card is through with the first frames.
   - Everything moves by `translate` alone: a frame moves one way and its content back (`Cut`), so it needs no main thread.
 - **Finished car:** only the story's car in the tunnel chapter has wheels, glass and lamps (`complete` in `pose()`), put on and
   taken off out of sight. Every other car is a bare body.
@@ -187,7 +194,13 @@ After the third review: text contrast at 1440x900 has 0 misses in all nine theme
 little darker for it). Loading, in turn with the version before: phones the same (2.8 to 3.0 s); high 0.1 to 0.8 s slower in
 five pairs, but the new one always ran first, and the reversed order was too noisy to settle it. 14 web tests, 210 Python tests (2 skipped).
 
-After the fifth review (production build, headless Chrome): the exit and the phone version run without a gap over 0.12 s once the car is
+After the sixth review (production build, headless Chrome, 1440x900 on high, before and now): ready after 5.9 s, now 3.2 to 3.5 s on a
+first visit; the graphics process stood still for 3.9 s in total and up to 0.81 s at once, now 0.4 s in total, nearly all of it before
+the car is on screen. On a second visit 0.5 s in total before, now no gap over 0.05 s. With WebGPU off: not ready within 9 s before, now
+5.2 s. Phone size: about the same time, smoother. The pictures of the story are the same as before in seven places (four on low).
+On a first visit the car still takes about 1.2 s to appear.
+
+After the fifth review (before the sixth, production build, headless Chrome): the exit and the phone version run without a gap over 0.12 s once the car is
 there. On high the lamp stops for up to 0.8 s at a time while the graphics card prepares shaders (longer when something else uses the card);
 it then glides on. Ready after 6.1 and 6.7 s on high, as before; on low, in turn with the version before, not slower. Then a game on the
 same laptop made high impossible to compare. Contrast on Home: 0 misses at

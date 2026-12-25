@@ -12,7 +12,7 @@ const MIST = 0.09 // how long the soft edge of the primer is, as a share of the 
  * which keeps running while the browser is busy preparing the world.
  */
 export function Loading() {
-  const { up, share, stage } = useLoading()
+  const { up, share, stage } = useLoading((l) => l)
   const [patient, setPatient] = useState(true)
   const [drawn, setDrawn] = useState<"waiting" | "car" | "number">("waiting")
   useEffect(() => {

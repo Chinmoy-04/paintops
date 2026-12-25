@@ -58,7 +58,8 @@ function Story({ route }: { route: Route }) {
   const [step, setStep] = useState(0) // the fraction inside the chapter, in twentieths: enough for the step lists
   const [layer, setLayer] = useState(-1) // which layer of the booth is being taken off (chapter 7)
   const lenis = useLenis(ScrollTrigger.update)
-  const { up: loading, gone } = useLoading()
+  const loading = useLoading((l) => l.up)
+  const gone = useLoading((l) => l.gone)
   useEffect(() => {
     if (loading) lenis?.stop()
     else lenis?.start()

@@ -14,7 +14,7 @@ import { NUMBERS } from "@/content/story"
 import { currentLook } from "@/lib/look"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
 import { BAY, carPaint, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
-import { causticTexture, caustics, detail, detailTexture, fresnel, skinTexture, softShadow, toView } from "./surface"
+import { caustics, detail, fresnel, makeSurfaces, softShadow, surfaceMap, toView } from "./surface"
 import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
 import { layers, type State } from "./stations"
@@ -86,10 +86,12 @@ export async function loadModels(level: Level, onShare: (share: number) => void)
   const far = NAMES.map((n) => load(`models/world/${n}-low`))
   const own = level === "low" ? far : NAMES.map((n) => load(`models/world/${n}-${level}`))
   const front = load(`models/world/aisle-${level === "low" ? "low" : "medium"}`) // the finest version looks the same from the aisle
+  const surfaces = makeSurfaces()
   const lettering = document.fonts.load(LETTERING).catch(() => null) // the light bars' values are drawn in the display face
   const [booth, robot, car, boothFar, robotFar, carFar] = await Promise.all([...own, ...far])
   const aisle = await front
   await lettering
+  await surfaces
   return { booth, robot, car, aisle, boothFar, robotFar, carFar, level }
 }
 
@@ -114,6 +116,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new BoxGeometry(w, h, d).translate(x, y, z)
 
+/** What draws the hall a second time, mirrored, and the floor that shows it. */
+export type Reflection = { node: ReturnType<typeof reflector>["reflector"]; floor: Material }
+
 export function buildWorld(models: Models, opt: BuildOptions) {
   const c = colors()
   const look = currentLook()
@@ -123,10 +128,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const { solid, edge } = solidMask()
   const agentGlow = mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6)
 
-  const grain = own(detailTexture("grain"))
-  const brushed = own(detailTexture("brushed"))
-  const web = own(causticTexture())
-  const wetSkin = own(skinTexture())
+  const grain = own(surfaceMap("grain"))
+  const brushed = own(surfaceMap("brushed"))
+  const web = own(surfaceMap("web"))
+  const wetSkin = own(surfaceMap("skin"))
 
   /** A solid surface that the X-ray can dissolve, with a normal, roughness and cavity map laid on by position. */
   const surface = (color: V3 | ReturnType<typeof vec3>, roughness: number, metalness: number, emissive?: unknown, map = metalness > 0.6 ? brushed : grain, relief = 0.03, uneven = 0.16) => {
@@ -219,9 +224,11 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const pit = positionWorld.xz.sub(eye.xz.div(eye.y.max(0.15)).mul(0.5))
   const water = mix(vec3(1, 0.985, 0.97), v3(c.glow), 0.4).mul(caustics(web, pit as never, 0.6)).mul(holes).mul(u.key).mul(u.xray.oneMinus()).mul(smoothstep(0.02, 0.3, eye.y)).mul(smoothstep(12.5, 12, abs(positionWorld.z))).mul(near.mul(0.6).add(0.4)).mul(0.16)
   const graze = pow(float(1).sub(eye.y.max(0)), 3) as F
+  let reflection: Reflection | null = null
   if (opt.reflection > 0) {
     const mirror = reflector({ resolutionScale: opt.reflection, bounces: false, generateMipmaps: true })
     mirror.target.rotateX(-Math.PI / 2)
+    reflection = { node: mirror.reflector, floor: floorMat }
     root.add(mirror.target)
     // epoxy is not a mirror: the picture bends with the normal map, blurs with the roughness map, and fades when you
     // look straight down
@@ -1122,6 +1129,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     pose,
     tagAt,
     showAll,
+    reflection,
     dispose() {
       for (const d of disposables) d.dispose()
       for (const o of instanced) o.dispose()

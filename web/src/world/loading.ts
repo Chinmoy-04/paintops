@@ -25,12 +25,11 @@ const set = (next: Load) => {
 set(load)
 
 /** The parts of the wait, with their share of it (from how long they take): the files, building, preparing the shaders. */
-const STAGES = { fetch: ["Fetching the plant", 0, 0.18], build: ["Building the booth", 0.18, 0.42], light: ["Setting up the light", 0.42, 1] } as const
+const STAGES = { fetch: ["Fetching the plant", 0, 0.36], build: ["Building the booth", 0.36, 0.45], light: ["Setting up the light", 0.45, 1] } as const
 
 export function report(stage: keyof typeof STAGES, share: number) {
   const [name, from, to] = STAGES[stage]
-  // the first shaders take much longer than the last ones
-  const total = from + (to - from) * (stage === "light" ? share ** 0.45 : share)
+  const total = from + (to - from) * share
   if (load.up && total >= load.share) set({ ...load, share: total, stage: name })
 }
 /** Seconds: the last of the paint goes on, then the car drives off. The same numbers are in index.css (.load). */
@@ -62,11 +61,12 @@ export const carReady = wanted
     })]).then((all) => all.every((r) => r.status === "fulfilled"))
   : Promise.resolve(false)
 
-export const useLoading = () =>
+/** One part of it, so that Home is not rendered again at every step of the lamp. */
+export const useLoading = <T,>(part: (load: Load) => T) =>
   useSyncExternalStore(
     (fn) => {
       listeners.add(fn)
       return () => void listeners.delete(fn)
     },
-    () => load,
+    () => part(load),
   )
