@@ -218,6 +218,13 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Automated smoke test of every page in CI, and long-term caching for models in nginx
 - Remove the old `sims/booth.html` and unused code, after asking you
 - Update `DESIGN.md`, `PRODUCT.md`, README, `DEMO.md` and the demo GIF
+- **Optimisation, the last building step**, once every page looks final (*added on 2026-12-25, asked for by the user*). Home keeps a strong laptop's graphics card at 100% on a 165 Hz screen; many devices cannot do that. In this order, each measured before and after:
+  1. Home draws at most 60 frames a second, however fast the screen is
+  2. About 30 a second while nobody scrolls, moves the mouse or touches, and back to full speed at once, without a visible jerk
+  3. Quality steps down sooner (`governor` in `tier.ts`; now only below about 40 frames a second), so a device keeps some headroom instead of running at its limit
+  4. The 3D resolution goes down a little before any effect is removed
+  5. Brotli for code, styles and 3D models, with gzip for browsers without it. The stock nginx image has no Brotli module, so the files are compressed once in the Docker build and nginx picks the right one. Measured: Home's code 2.9 to 0.7 MB, models on high 4.3 to 2.6 MB
+  - **Done when:** on the test laptop the graphics card is well below 100% on Home, at rest far lower still; the story looks the same; the drawing still stops behind work pages and in a hidden window
 - **Skills:** `impeccable` (audit and polish), `design:accessibility-review`, `design:design-critique`, `code-review`, `hyperframes` (new demo clip)
 - **Done when:** all checks below pass in the Docker build
 

@@ -98,6 +98,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-25, U4 fifth review by the user: the loading screen looked bad. Replaced by a car that is painted as the page loads.
 - 2026-12-25, U4 sixth review by the user: the loading screen must run smoother. All shaders are now built in the background, and
   the page is ready in about half the time on a first visit.
+- 2026-12-25, agreed with the user: **optimisation becomes the last building step of U8** (five steps, in the plan). Measured before it, on
+  the finished site in a maximised Chrome window (RTX 5060 Laptop, Ryzen 7 250, 165 Hz, picture 2538x1238, high): Home uses 100% of the
+  graphics card at 73 to 80 W, also at rest, with 108 to 136 frames a second, 7 to 11% of the processor and 0.9 GB of graphics memory.
+  Tickets at rest and Home minimised: 0 to 1%, nothing drawn.
 
 ## U4: what was built
 
