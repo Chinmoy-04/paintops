@@ -84,8 +84,8 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
   steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
   strip, the lane lines and a hint in the light.
-- Models come from `web/scripts/models/blender/`; their points carry colour and baked shading. Past the booth the car is
-  finished, with glass, lamps and wheels.
+- Models come from `web/scripts/models/blender/`; their points carry colour and baked shading. Cars are bare
+  bodies; only the one beside the results is finished, with glass, lamps and wheels.
 - Surfaces carry one procedural texture each (`surface.ts`): normal, roughness and cavity in a single lookup, laid on
   by world position. Never add a flat, even-coloured surface; use `surface()` in `build.ts`.
 - Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot

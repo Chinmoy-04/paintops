@@ -92,6 +92,9 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-25, U4 third review by the user: the pool under the grating glowed blue while the X-ray retreated (fixed), and **the
   theme can be chosen from the menu**. This settles the open question from U1: petrol to copper stays the default, and all nine
   colour sets stay for good, so nothing is to be deleted. The `?look=` bar at the bottom is gone.
+- 2026-12-25, U4 fourth review by the user: **Home gets a loading screen** (a change to the plan, noted there); a car popped up at
+  the line's end between chapters 6 and 7; the car mirrored too many light bars in "The numbers" (wanted: as shiny, less
+  mirror); wheels appeared on the middle line in the last section only.
 
 ## U4: what was built
 
@@ -120,12 +123,20 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - **The person:** the camera looks at the waiting car over the barrier, and the X-ray of the booth steps back (`u.calm`). The line
   ahead of the story's car is empty until it has left the tunnel (`lead` in `pose()`), in the X-ray too.
 - **The last section runs** (`flow`): cars move along all three lines, go in bare or primed and come out painted, and each of
-  the other eight booths has robots at work (drawn all at once, `crewAt()`). All nine booths are the same model now. Cars get
-  their glass and wheels as they pass the tunnel's first arch, and leave into the haze.
+  the other eight booths has robots at work (drawn all at once, `crewAt()`). All nine booths are the same model now. The
+  cars are bare bodies on every line and leave into the haze.
 - **The repair** (`hoodMat`): one cluster of craters, sanded with soft edges through dull clearcoat, primer and a little bare
   metal, then a new coat that arrives as droplets.
 - **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
   camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
+- **Loading screen** (`world/loading.ts`, `components/site/Loading.tsx`): the opening alone, without header, buttons or scrolling.
+  Its drawing fills in with the real progress: files, building, and shaders (three's own progress of `compileAsync`). It ends when
+  the world is ready or cannot run, or with "Skip". Not for a reload in the middle of the story, `#/demo`, the work pages, reduced
+  motion or `?tier=still`.
+- **Finished car:** only the story's car in the tunnel chapter has wheels, glass and lamps (`complete` in `pose()`), put on and
+  taken off out of sight. Every other car is a bare body.
+- **Paint in "The numbers":** when the arches open (`u.studio`), one wide soft light replaces their eight reflections. The
+  reflections of lamps are a little weaker and softer everywhere.
 - **Themes** (`lib/look.ts`, `ThemePicker.tsx`): in the menu with names, in the sidebar of the work pages as chips. The choice is
   kept in the browser; `?look=red` still shows one without keeping it. The 3D world changes at once: every theme colour in a
   shader is a live value (`v3()` in `paint.ts`), and `retint()` in `build.ts` renews lamps and lettering. The stills exist in the

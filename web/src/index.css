@@ -279,9 +279,14 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
             linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 96%)) 20%, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 80%)) 33%, transparent 42%);
     }
 }
-/* The opening's drawing appears from left to right while the 3D world loads. */
-@keyframes plan-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-.plan-draws > img { animation: plan-draw 2.6s var(--curve-sweep) 0.1s backwards; }
+/* The opening's drawing fills in from left to right with what has loaded (--drawn, 0 to 1). */
+@property --drawn { syntax: "<number>"; inherits: true; initial-value: 1; }
+.plan-draws { transition: --drawn 0.8s var(--curve-sweep); }
+.plan-draws > img { mask-image: linear-gradient(to right, #000 calc(20% + var(--drawn) * 80%), transparent calc(45% + var(--drawn) * 80%)); }
+/* The loading screen (world/loading.ts): the opening alone, without anything to use yet. */
+html[data-loading] { overflow: hidden; scrollbar-gutter: stable; }
+.site-header, .chapter-rail { transition: opacity 0.7s, visibility 0.7s; }
+[data-loading] :is(.site-header, .chapter-rail) { opacity: 0; visibility: hidden; }
 
 /* No live world, nothing to name. */
 [data-world="still"] .layer-names { display: none; }

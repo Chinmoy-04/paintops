@@ -1,6 +1,7 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
+import { Component, lazy, Suspense, useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { DEFAULT_LOOK, useLook } from "@/lib/look"
 import { cn } from "@/lib/utils"
+import { letIn, useLoading } from "./loading"
 import { onWorld, setWorld, world } from "./store"
 import { detectTier, type Tier } from "./tier"
 
@@ -53,7 +54,14 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
   }, [])
 
   const fail = useCallback(() => setTier("still"), [])
-  const show = useCallback(() => setReady(true), [])
+  const show = useCallback(() => {
+    setReady(true)
+    letIn()
+  }, [])
+  const load = useLoading()
+  useEffect(() => {
+    if (tier === "still") letIn()
+  }, [tier])
   const look = useLook() // the stills are in the default colours: another theme shows them without colour
   const live = tier !== null && tier !== "still"
   useEffect(() => {
@@ -65,7 +73,7 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
   return (
     <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" data-tone={plan ? "light" : undefined} aria-hidden>
       {!(live && covered) && (
-        <picture key={file} className={cn(plan && "plan-draws", look !== DEFAULT_LOOK && "grayscale")}>
+        <picture key={file} className={cn(plan && "plan-draws", look !== DEFAULT_LOOK && "grayscale")} style={plan ? { "--drawn": load.share } as CSSProperties : undefined}>
           <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${file}-m.webp`} />
           <img src={`${import.meta.env.BASE_URL}world/${file}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
         </picture>

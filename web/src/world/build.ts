@@ -65,11 +65,19 @@ function gather(roots: Object3D[], base?: Object3D): Solids {
   return new Map([...parts].map(([k, v]) => [k, mergeGeometries(v)]))
 }
 
-export async function loadModels(level: Level): Promise<Models> {
+/** `onShare` hears how much has arrived, 0 to 1. */
+export async function loadModels(level: Level, onShare: (share: number) => void): Promise<Models> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const base = import.meta.env.BASE_URL
+  const files: number[] = []
   const load = async (path: string) => {
-    const { scene } = await loader.loadAsync(`${base}${path}.glb`)
+    const n = files.push(0) - 1
+    const arrived = (share: number) => {
+      files[n] = share
+      onShare(files.reduce((a, b) => a + b, 0) / files.length)
+    }
+    const { scene } = await loader.loadAsync(`${base}${path}.glb`, (e) => e.total && arrived(Math.min(1, e.loaded / e.total)))
+    arrived(1)
     scene.updateMatrixWorld(true)
     return scene
   }
@@ -355,19 +363,13 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const skids = repeat(solidOf(["Skid"]), solidMat, perLine)
   const farSkids = repeat(solidOf(["Skid"], true), solidMat, perLine * 3)
   skids.castShadow = skids.receiveShadow = true
-  // past the booth a car is finished: glass, lamps, wheels and cabin join the painted body
+  // the car in the tunnel is finished: glass, lamps, wheels and cabin join the painted body
   const carGlass = own(new MeshStandardNodeMaterial({ transparent: true, metalness: 0, roughness: 0.05 }))
   carGlass.colorNode = vec3(0.02, 0.025, 0.028)
   carGlass.emissiveNode = stripLight(positionWorld as unknown as V3, reflect(eye.negate(), normalWorldGeometry) as unknown as V3, 0.02).mul(0.3)
   carGlass.opacityNode = fresnel(normalWorldGeometry as unknown as V3, 3).mul(0.3).add(0.66)
   const carMats: Record<string, Material> = { Solid: solidMat, Paint: paint, Glass: carGlass, Lamp: glow(vec3(1, 0.98, 0.95), 1.6), Tail: glow(vec3(0.75, 0.02, 0.015), 1.2) }
-  // the parts appear where the body passes the tunnel's first arch, not all at once
-  const past = positionWorld.x.greaterThan(FINISHED + 0.2)
-  const trim = modelled(0.07)
-  trim.maskNode = solid.and(past)
-  carMats.Solid = trim
-  for (const name of ["Glass", "Lamp", "Tail"]) (carMats[name] as MeshBasicNodeMaterial).maskNode = past
-  const finish = [...gather([carPart("Trim"), carPart("Panes")])].map(([name, g]) => repeat(g, carMats[name], 4))
+  const finish = [...gather([carPart("Trim"), carPart("Panes")])].map(([name, g]) => repeat(g, carMats[name], 1))
   const moving = [cars, farCars, carShadows, skids, farSkids, ...finish]
   const hoodShape = gather([carPart("Hood")]).get("Paint")!
   const carEdges = own(new EdgesGeometry(gather([carPart("Lines", true)]).get("Paint")!, 32))
@@ -921,6 +923,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.key.value = s.key
     u.wall.value = s.wall
     u.tunnel.value = s.tunnel
+    u.studio.value = smooth(s.chart * 1.6)
     u.xray.value = s.xray
     u.day.value = s.day
     u.peel.value = s.peel
@@ -946,15 +949,18 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     run += dt * 0.75 * s.flow
     if (s.flow < 0.05) run = Math.abs(run - Math.round(run / PITCH) * PITCH) < 1e-3 ? 0 : run + (Math.round(run / PITCH) * PITCH - run) * (1 - Math.exp(-4 * dt))
     const line = s.dist + (s.lap - Math.floor(s.lap + 1e-6)) * PITCH + run
-    // Until the story's car has left the tunnel the line ahead of it is empty: nothing stands between it and the camera, and
-    // no car leaves at the line's end while the camera looks at it.
-    const lead = s.dist < 13 && s.py < 10 ? STORY_CAR + line + 1 : Infinity
+    // Until the camera is back at the booth (chapter 7) the line ahead of the story's car is empty: nothing stands between it
+    // and the camera, and no car appears or leaves at the line's end while the camera passes it.
+    const lead = s.dist < 17 && s.py < 10 ? STORY_CAR + line + 1 : Infinity
     // cars: one every 6 m; with less traffic the row stays around the camera's part of the line
     const from = perLine * PITCH >= LINE_END - LINE_START ? LINE_START : -14
     for (let i = 0; i < perLine; i++) {
       const x = STORY_CAR + line + i * PITCH - from
       carX[i] = from + (((x % span) + span) % span)
     }
+    // Only the story's car, and only while it is in the tunnel chapter: it is complete before the camera turns to it, and bare
+    // again after the camera has left, so no wheels ever appear in view. All the others are bodies, as in a real paint shop.
+    const complete = s.dist > 5.5 && s.dist < 18.4 && s.py < 10
     const out = layers(s.explode)
     const showLines = s.plant > 0.004
     u.veil.value = 1 - s.plant
@@ -978,7 +984,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
         m4.makeTranslation(x, SHELL_Y + (li === 1 ? out[5] * 1.1 : 0), LINES[li])
         if (close) carShadows.setMatrixAt(carShadows.count++, m4)
         body.setMatrixAt(body.count++, m4)
-        if (li === 1 && x > FINISHED - 2.6) for (const o of finish) o.setMatrixAt(o.count++, m4)
+        if (li === 1 && i === 0 && complete) for (const o of finish) o.setMatrixAt(o.count++, m4)
       }
     }
     farConveyor.visible = showLines

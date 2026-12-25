@@ -9,6 +9,7 @@ import { ao } from "three/addons/tsl/display/GTAONode.js"
 import { currentLook, onLook } from "@/lib/look"
 import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models } from "./build"
+import { report } from "./loading"
 import { colors, u, v3 } from "./paint"
 import { damp, storyState, type State } from "./stations"
 import { goalState, onWorld, setDay, world } from "./store"
@@ -28,6 +29,17 @@ const tag = new Vector3()
 const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
 
+/** Prepares the shaders and reports how far that is. The pass itself has no way to say so, but the renderer behind it has. */
+async function heard(gl: WebGPURenderer, prepare: () => Promise<void>) {
+  const compile = gl.compileAsync as (...a: unknown[]) => Promise<void>
+  gl.compileAsync = ((scene: Scene, camera: PerspectiveCamera) => compile.call(gl, scene, camera, null, (e: ProgressEvent) => report("light", e.loaded / e.total))) as typeof gl.compileAsync
+  try {
+    await prepare()
+  } finally {
+    gl.compileAsync = compile as typeof gl.compileAsync
+  }
+}
+
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
 export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
   const [tier, setTier] = useState(first)
@@ -35,7 +47,10 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
   // the models stay when a slow device drops a tier: loading others would cost more than it saves
   useEffect(() => {
     let alive = true
-    loadModels(first).then((m) => alive && setModels(m), onFail)
+    loadModels(first, (share) => report("fetch", share)).then((m) => {
+      report("build", 0)
+      if (alive) setModels(m)
+    }, onFail)
     return () => {
       alive = false
     }
@@ -95,7 +110,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     if (set.focus) image = dof(image, scenePass.getViewZNode(), u.sharpAt, u.sharpRange, u.blur) as unknown as Node<"vec4">
     if (set.bloom) image = image.add(bloom(color, 0.26, 0.6, 1)) as unknown as Node<"vec4">
     p.outputNode = grade(image)
-    return { render: () => p.render(), prepare: () => scenePass.compileAsync(gl), dispose: () => p.dispose() }
+    return { render: () => p.render(), prepare: () => heard(gl, () => scenePass.compileAsync(gl)), dispose: () => p.dispose() }
   }, [gl, scene, camera, set, plant])
 
   // Setting up takes a moment and must not overlap with another set-up on the same renderer (a tier change while the
@@ -164,6 +179,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
         plant.dispose()
         pipeline.dispose()
       }
+      report("build", 1)
       try {
         await pipeline.prepare()
       } finally {

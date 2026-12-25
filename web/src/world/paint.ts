@@ -27,6 +27,7 @@ export const u = {
   wall: uniform(1),
   sweep: uniform(-20),
   tunnel: uniform(0),
+  studio: uniform(0), // the arches have opened: one wide soft light over the car instead of their eight tubes
   xray: uniform(0),
   plan: uniform(0), // 1: the X-ray's lines are ink on the daylit hall, a drawing of the booth
   day: uniform(1),
@@ -100,7 +101,8 @@ export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const sweepD = hx.sub(u.sweep).div(0.32) as F
   const sweep = pow(float(2.718), sweepD.mul(sweepD).negate()).mul(smoothstep(2.4, 2.1, abs(hz))).mul(up).mul(2.2) as F
   const arch = smoothstep(0.17, 0.12, abs(fract(hx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, hx)).mul(smoothstep(22.6, 22.2, hx)) as F
-  const arches = arch.mul(up).mul(u.tunnel).mul(3.2) as F
+  const arches = arch.mul(up).mul(u.tunnel).mul(u.studio.oneMinus()).mul(1.9) as F
+  const softbox = smoothstep(1.1, 0.1, abs(hz.sub(0.5))).mul(smoothstep(8, 11, hx)).mul(smoothstep(24, 21, hx)).mul(up).mul(u.studio).mul(3.4) as F
 
   // side walls: one tall row of coloured light boxes and a low line
   const tw = sign(R.z).mul(HALF_W).sub(laneZ).div(sign(R.z).mul(max(abs(R.z), 0.02))) as F
@@ -111,12 +113,15 @@ export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const boxes = bar(wy, 2.15, 0.34, wsoft).mul(smoothstep(0.46, 0.42, abs(fract(wx.add(5).div(BAY)).sub(0.5)))) as F
   const low = bar(wy, 0.42, 0.035, wsoft) as F
   const wall = boxes.mul(1.15).add(low.mul(1.6)).mul(inWall).mul(u.wall) as F
-  const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(1.6) as F
+  const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(u.studio.oneMinus()).mul(0.8) as F
+
+  // even along the whole car, so it runs over the side as one smooth band instead of patches
+  const sideLight = smoothstep(0.9, 0, abs(wy.sub(2.1))).mul(smoothstep(8, 11, P.x)).mul(smoothstep(24, 21, P.x)).mul(u.studio).mul(2.6) as F
 
   const white = vec3(1, 0.985, 0.97)
   const tint = mix(v3(c.flop), v3(c.glow), step(0.5, fract(floor(wx.add(5).div(BAY)).mul(0.5))))
   const wallColor = mix(vec3(0.95, 0.97, 1), tint, 0.2)
-  return white.mul(ceiling.add(sweep).add(arches).add(archW)).add(wallColor.mul(wall)) as unknown as V3
+  return white.mul(ceiling.add(sweep).add(arches).add(softbox).add(archW).add(sideLight)).add(wallColor.mul(wall)) as unknown as V3
 }
 
 /** Coloured light from the wall behind and the aisle in front, seen only where a surface turns away from the eye. */
@@ -267,7 +272,7 @@ export function carPaint(web: DataTexture, skin: DataTexture, only: F = float(1)
   const P = positionWorld as unknown as V3
   const R = reflect(V.negate(), N) as unknown as V3
   const mirror = pow(facing.oneMinus(), 4).mul(0.9).add(0.085) as F
-  const gloss = stripLight(P, R, rough.mul(0.028).add(0.008) as F).mul(mirror).mul(clear).mul(inHole.oneMinus())
+  const gloss = stripLight(P, R, rough.mul(0.028).add(0.016) as F).mul(mirror).mul(0.8).mul(clear).mul(inHole.oneMinus())
   const sheen = stripLight(P, reflect(V.negate(), normalWorld) as unknown as V3, 0.16).mul(body).mul(base).mul(0.3)
   m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).mul(rings.oneMinus()).add(vec3(0.55, 0.02, 0.012).mul(rings)).add(vec3(1, 0.985, 0.97).mul(measured)).add(mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6))
   return m

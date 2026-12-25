@@ -6,6 +6,7 @@ import { ArrowRightIcon, ChevronDownIcon, PlayIcon } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ScenarioList } from "@/components/demo/ScenarioList"
+import { Loading } from "@/components/site/Loading"
 import { Painted } from "@/components/site/Painted"
 import { SiteHeader } from "@/components/site/SiteHeader"
 import { SyntheticStamp } from "@/components/status"
@@ -14,6 +15,7 @@ import { DECISIONS, DEMO, INVESTIGATORS, LESSONS, MODEL_CREDITS, NUMBERS, OPENIN
 import { href, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { CHAPTERS, LAST, layerNow, LIT, progressAt, storyState } from "@/world/stations"
+import { useLoading } from "@/world/loading"
 import { setDay, setWorld, world } from "@/world/store"
 
 gsap.registerPlugin(ScrollTrigger)
@@ -56,6 +58,11 @@ function Story({ route }: { route: Route }) {
   const [step, setStep] = useState(0) // the fraction inside the chapter, in twentieths: enough for the step lists
   const [layer, setLayer] = useState(-1) // which layer of the booth is being taken off (chapter 7)
   const lenis = useLenis(ScrollTrigger.update)
+  const loading = useLoading().up
+  useEffect(() => {
+    if (loading) lenis?.stop()
+    else lenis?.start()
+  }, [loading, lenis])
 
   useGSAP(
     () => {
@@ -135,7 +142,7 @@ function Story({ route }: { route: Route }) {
         <Chapter index={0} side="left" className="h-[170svh]">
           <Painted as="h1" text={OPENING.title} className="max-w-[12ch] text-[clamp(2.35rem,4.7vw,5.2rem)]" />
           <p className="max-w-[46ch] text-lg text-pretty">{OPENING.lead}</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className={cn("flex flex-wrap items-center gap-3 transition-opacity duration-700", loading && "invisible opacity-0")}>
             <a href={href({ name: "demo" })} className={buttonVariants({ size: "xl" })}>
               <PlayIcon data-icon="inline-start" />
               Watch it work
@@ -145,7 +152,8 @@ function Story({ route }: { route: Route }) {
               <ChevronDownIcon data-icon="inline-end" />
             </button>
           </div>
-          <SyntheticStamp className="self-start" />
+          <SyntheticStamp className={cn("self-start", loading && "invisible")} />
+          {loading && createPortal(<Loading />, document.body)}
         </Chapter>
 
         <Chapter index={1} side="right" className="h-[260svh]">
@@ -429,7 +437,7 @@ function Cards({ items, active, onGo }: { items: { title: string; body: string }
 function ChapterRail({ chapter, onGo }: { chapter: number; onGo: (i: number) => void }) {
   return (
     <>
-      <nav aria-label="Chapters" className="fixed top-1/2 right-5 z-20 hidden -translate-y-1/2 lg:block">
+      <nav aria-label="Chapters" className="chapter-rail fixed top-1/2 right-5 z-20 hidden -translate-y-1/2 lg:block">
         <ol className="group flex flex-col items-end before:absolute before:-inset-y-2 before:-right-2 before:-z-10 before:w-13 before:rounded-full before:bg-background/70">
           {CHAPTERS.map((name, i) => (
             <li key={name}>
