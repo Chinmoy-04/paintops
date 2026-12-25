@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CHANNELS, CHAPTERS, damp, LAST, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
+import { CHANNELS, CHAPTERS, damp, LAST, layerNow, layers, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
 import { governor, lowerTier, pickTier } from "../src/world/tier.ts"
 
 const tops = [0, 1000, 2500, 5000, 6000, 7000, 8000, 9000, 10000]
@@ -71,6 +71,27 @@ test("the line never runs backwards, and stands still while a person is needed",
   }
 })
 
+test("each chapter's event starts from nothing and is complete while its text can be read", () => {
+  for (const narrow of [false, true]) {
+    const at = (p: number) => storyState(p, narrow)
+    assert.ok(at(1.05).lap < 0.01 && at(1.55).lap > 1.99 && at(1.4).spot > 0.99, "the defect comes back twice")
+    assert.ok(at(5.1).chart < 0.05 && at(5.32).chart > 0.99 && at(5.6).chart > 0.99, "the results")
+    assert.ok(at(6.05).mend < 0.01 && at(6.65).mend > 0.99, "the repaired panel")
+    assert.ok(at(7).explode < 0.01 && at(7.6).explode > 0.99, "the layers")
+  }
+})
+
+test("the booth's layers leave one at a time, from the top down, and the named one is the one that moves", () => {
+  for (let i = 0; i <= 600; i++) {
+    const out = layers(i / 600)
+    assert.ok(out.filter((x) => x > 0.001 && x < 0.999).length <= 1)
+    for (let k = 1; k < out.length; k++) assert.ok(out[k] <= out[k - 1])
+    const moving = out.findIndex((x) => x > 0.02 && x < 0.98)
+    if (moving >= 0) assert.equal(layerNow(i / 600), moving)
+  }
+  assert.equal(layerNow(0), -1)
+})
+
 test("yellow and green are never lit together at full strength", () => {
   for (let i = 0; i <= 2000; i++) {
     const s = storyState((i / 2000) * LAST)
@@ -105,4 +126,19 @@ test("the governor lowers quality for steady slowness, not for one long frame", 
   assert.equal(g.push(40), "lower")
   assert.equal(lowerTier("high"), "medium")
   assert.equal(lowerTier("low"), null)
+})
+
+test("the inspection tunnel is in the picture from the last window of chapter 4 until its lights become the results", () => {
+  for (const narrow of [false, true])
+    for (let p = 4.83; p <= 5.2; p += 0.005) {
+      const s = storyState(p, narrow)
+      const len = (v: number[]) => Math.hypot(...v)
+      const look = [s.tx - s.px, s.ty - s.py, s.tz - s.pz]
+      // the angle to the nearest of its eight arches, against half the picture's height (it is at least as wide as that is high, or a phone)
+      const best = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const to = [10.5 + i * 1.5 - s.px, 1.5 - s.py, -s.pz]
+        return Math.acos((to[0] * look[0] + to[1] * look[1] + to[2] * look[2]) / len(to) / len(look))
+      }))
+      assert.ok((best * 180) / Math.PI < s.fov / 2, `nothing to see at ${p.toFixed(3)}`)
+    }
 })

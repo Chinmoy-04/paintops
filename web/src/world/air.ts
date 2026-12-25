@@ -81,7 +81,7 @@ export function pointCloud() {
     own.scaleNode = burst.mul(0.022).add(0.013).mul(smoothstep(-0.7, 0, past)) as unknown as Node<"vec2">
     own.colorNode = mix(v3(c.agent), vec3(1, 1, 1), burst.mul(0.5))
     const twinkle = sin(u.time.mul(r.mul(2).add(0.6)).add(r.mul(90))).mul(0.3).add(0.7)
-    own.opacityNode = smoothstep(0.5, 0.2, length(uv().sub(0.5))).mul(burst.mul(1.3).add(0.6)).mul(twinkle).mul(smoothstep(0, 0.04, u.xray))
+    own.opacityNode = smoothstep(0.5, 0.2, length(uv().sub(0.5))).mul(burst.mul(1.3).add(0.6)).mul(twinkle).mul(smoothstep(0, 0.04, u.xray)).mul(u.plan.oneMinus())
     const s = new Sprite(own)
     s.count = count
     s.frustumCulled = false

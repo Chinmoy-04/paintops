@@ -18,6 +18,10 @@ export const CHANNELS = [
   "env", "equip", "proc", "hist", // what each specialist looks at
   "wait", // yellow: a person is needed
   "ok", // green: approved
+  "log", // the tool log of the second window fills
+  "doubt", // the gauge of the fourth window rises, and stops too low
+  "lap", // how many more bodies have come through since the first defect
+  "spot", // the returning defect: one patch on the hood
   "peel", // defects in the clearcoat: orange peel,
   "crater", // fisheye craters,
   "dust", // dust under the clear,
@@ -26,21 +30,38 @@ export const CHANNELS = [
   "blur", // how much of the picture is out of focus
   "focus", // where it is sharp, as a share of the way to the target
   "tunnel", // inspection lights
-  "explode", // the booth in layers
+  "mend", // the rework panel: 0 craters, then sanded, resprayed, 1 whole again
+  "chart", // the tunnel's light bars: 0 in their arches, 1 as the results
+  "explode", // the booth in layers, one after the other
   "plant", // the other eight booths
+  "flow", // the plant runs: cars move along all lines and every booth paints
   "day", // 1: the hall is daylit (production); 0: dark (agents are investigating)
 ] as const
 export type Channel = (typeof CHANNELS)[number]
 export type State = Record<Channel, number>
-export type Key = { at: number } & Partial<State>
+/** One moment of the story. `phone` changes it for narrow screens, after phoneOf() has made room for the text. */
+export type Key = { at: number; phone?: Partial<State> } & Partial<State>
 
 export const CHAPTERS = ["Opening", "The problem", "Four investigators", "The person", "Decisions", "The numbers", "What went wrong", "How it is built", "Your turn"] as const
 export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, explode: 0, plant: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, day: 1,
 }
+
+/** In the aisle, in front of one of the neighbour's four windows. */
+const WINDOW = (i: number): Partial<State> => ({ px: -4.2 + i * 3, py: 1.75, pz: -3.0, tx: -3.5 + i * 3, ty: 1.66, tz: -7.25, fov: 38, sx: 0.215 })
+
+/** On a phone the same window fills the width, above the text. */
+const PHONE_WINDOW: Partial<State> = { fov: 64, sy: -0.285 }
+
+/** The barrier hangs low in the picture: a little higher on a phone, clear of the text. */
+const GATE: Partial<State> = { sy: -0.27 }
+
+/** The results and the booth in layers are taller than a phone's picture: seen from further away there. */
+const CHART: Partial<State> = { px: 14.9, py: 2.6, pz: 17, tx: 14.75, ty: 2.75, fov: 44, sy: -0.29 }
+const APART: Partial<State> = { px: 13, py: 8.5, pz: 24, tx: 1, ty: 3.6, fov: 46, sy: -0.28 }
 
 /** Desktop keys. A channel a key leaves out keeps the value of the key before it. */
 const STORY_KEYS: Key[] = [
@@ -48,50 +69,75 @@ const STORY_KEYS: Key[] = [
   { at: 0, px: 7.7, py: 0.95, pz: 1.75, tx: 2.3, ty: 1.17, tz: -0.2, fov: 36, sx: 0.2, dist: -0.6, blur: 0.4, focus: 0.68 },
   { at: 0.45, px: 7.5, py: 1.1, pz: 2.1, dist: -0.45 },
   // 1: down to the hood, until the orange peel shows
-  { at: 0.95, px: 6.6, py: 2.15, pz: 1.7, tx: 4.3, ty: 1.35, tz: 0.15, fov: 26, sx: -0.16, dist: 0, peel: 1, blur: 0.6, focus: 1 },
-  { at: 1.5, px: 6.2, py: 2.0, pz: 1.45, peel: 1 },
+  { at: 0.95, px: 6.5, py: 2.3, pz: 1.75, tx: 4.3, ty: 1.35, tz: 0.15, fov: 28, sx: -0.18, dist: 0, spot: 1, blur: 0.6, focus: 1 },
+  // the next bodies come through, and the defect is there again, in the same place
+  { at: 1.1, lap: 0 },
+  { at: 1.27, lap: 1 },
+  { at: 1.32, lap: 1 },
+  { at: 1.5, px: 6.3, py: 2.45, pz: 1.7, lap: 2, spot: 1 },
   // the hall goes dark first, then the X-ray runs: lines of light need a dark room
   { at: 1.6, day: 1, xray: 0 },
   { at: 1.82, day: 0, xray: 0.12 },
-  // 2: the X-ray; the camera slides along the booth while each specialist has its turn
-  { at: 1.95, px: 5.6, py: 2.7, pz: 9.0, tx: 2.6, ty: 1.45, tz: 0, fov: 36, sx: 0.18, peel: 0, blur: 0, xray: 0.75, key: 0.6, wall: 0.5 },
+  // 2: the X-ray. Each specialist has its own view: the air along the whole booth, one gun, the paint lines, past cars
+  { at: 1.95, px: 9.4, py: 2.3, pz: 5.4, tx: 2.0, ty: 1.55, tz: 0, fov: 40, sx: 0.19, spot: 0, blur: 0, xray: 0.75, key: 0.6, wall: 0.5 },
   { at: 2.05, xray: 1, env: 1 },
-  { at: 2.22, env: 1 },
-  { at: 2.28, px: 2.4, pz: 6.6, tx: 0.2, env: 0, equip: 1 },
-  { at: 2.42, equip: 1 },
-  { at: 2.48, px: 1.4, pz: 8.8, tx: 1.8, ty: 1.9, equip: 0, proc: 1 },
-  { at: 2.62, proc: 1 },
-  { at: 2.68, px: 0.2, pz: 9.4, tx: 2.2, ty: 1.4, proc: 0, hist: 1 },
-  { at: 2.82, hist: 1, xray: 1 },
-  // 3: the line is stopped; yellow until a person approves, then the car is solid and moves on
-  { at: 3.0, px: 10.6, py: 1.75, pz: 4.3, tx: 3.9, ty: 1.35, fov: 34, sx: -0.18, hist: 0, xray: 0.9, wait: 1, key: 0.45, wall: 0.35 },
-  { at: 3.38, px: 10.2, pz: 4.6, xray: 0.85, wait: 1, ok: 0, dist: 0 },
-  { at: 3.46, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2 },
-  { at: 3.62, ok: 1, dist: 1.2 },
+  { at: 2.17, px: 8.9, pz: 5.8, env: 1 },
+  { at: 2.25, px: 2.0, py: 1.75, pz: 5.1, tx: -0.5, ty: 1.35, tz: 1.0, fov: 32, env: 0, equip: 1 },
+  { at: 2.36, px: 1.6, pz: 4.9, equip: 1 },
+  { at: 2.45, px: 5.2, py: 1.7, pz: 3.3, tx: 0.6, ty: 2.55, tz: -2.3, fov: 42, equip: 0, proc: 1 },
+  { at: 2.56, px: 4.4, proc: 1 },
+  { at: 2.65, px: 9.4, py: 5.6, pz: 6.8, tx: 3.4, ty: 0.6, tz: -4.2, fov: 40, sx: 0.15, proc: 0, hist: 0.12 },
+  { at: 2.8, px: 9.2, hist: 1, xray: 1 },
+  { at: 2.86, hist: 1 },
+  // 3: low in front of the gate, with the car waiting behind it. It closes when a person is needed; after the approval the car is solid and moves on
+  { at: 3.0, px: 11.4, py: 1.95, pz: 3.1, tx: 3.9, ty: 1.2, tz: 0, fov: 32, sx: -0.2, hist: 0, xray: 0.92, wait: 0, key: 0.45, wall: 0.35, phone: GATE },
+  { at: 3.17, wait: 0, phone: GATE },
+  { at: 3.29, px: 10.9, py: 1.7, pz: 2.7, wait: 1, phone: GATE },
+  { at: 3.4, xray: 0.85, wait: 1, ok: 0, dist: 0, phone: GATE },
+  { at: 3.55, xray: 0, wait: 0, ok: 1, key: 0.22, wall: 0.2, phone: GATE },
+  { at: 3.64, ok: 1, dist: 1.2, phone: GATE },
   // the approval is given, the text has gone: daylight returns
-  { at: 3.7, day: 0, key: 0.22, wall: 0.2 },
+  { at: 3.7, px: 10.6, py: 2.1, pz: 2.5, day: 0, key: 0.22, wall: 0.2, dist: 1.6 },
+  { at: 3.77, px: 9, py: 6, pz: 1.6, tx: 2.8, ty: 1.3, tz: -2.2, fov: 37, sx: -0.09, day: 0.3, dist: 2.8 },
   // 4: over the booth into the aisle, past the neighbour's four windows
   { at: 3.84, px: 4, py: 8.2, pz: 0.5, tx: 1, ty: 1.2, tz: -5, fov: 40, sx: 0, ok: 0, dist: 4, plant: 1, day: 0.75, key: 1, wall: 1 },
-  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 5.2, day: 1 },
-  { at: 4.0, px: -4.6, py: 1.75, pz: -2.95, tx: -1.7, ty: 1.35, tz: -7.6, fov: 48, sx: 0.12, dist: 6, plant: 1 },
-  { at: 4.6, px: 4.2, tx: 6.4, dist: 7.5 },
-  // 5: the inspection tunnel
-  { at: 4.74, px: 8.5, py: 5.5, pz: -2.95, tx: 11, ty: 1, tz: -3, dist: 9 },
-  { at: 4.84, px: 13, py: 6.5, pz: 1, tx: 14, ty: 1, tz: 0, fov: 42, sx: 0, tunnel: 0.6, dist: 10.5, plant: 0 },
-  { at: 5.0, px: 21.2, py: 1.75, pz: 1.45, tx: 14.8, ty: 1.25, tz: -0.1, fov: 40, sx: 0.23, dist: 12, tunnel: 1, key: 0.6, wall: 0.4 },
-  { at: 5.55, px: 20.2, pz: 1.55 },
-  // 6: the rework bay
-  { at: 6.0, px: 36, py: 1.75, pz: 3.7, tx: 34, ty: 1.3, tz: 0, fov: 34, sx: -0.17, crater: 1, dust: 1, dist: 15, tunnel: 0.35 },
-  { at: 6.55, px: 35.4, pz: 4 },
+  { at: 3.92, px: -0.5, py: 6.2, pz: -3.4, tz: -6.5, tx: -0.5, dist: 6.8, day: 1 },
+  { at: 4.0, ...WINDOW(0), dist: 7.7, plant: 1, key: 0.62, wall: 0.55, phone: PHONE_WINDOW },
+  { at: 4.11, ...WINDOW(0), log: 0, phone: PHONE_WINDOW },
+  { at: 4.19, ...WINDOW(1), phone: PHONE_WINDOW },
+  { at: 4.26, log: 1, phone: PHONE_WINDOW },
+  { at: 4.31, ...WINDOW(1), log: 1, phone: PHONE_WINDOW },
+  { at: 4.39, ...WINDOW(2), phone: PHONE_WINDOW },
+  { at: 4.5, ...WINDOW(2), doubt: 0, phone: PHONE_WINDOW },
+  { at: 4.58, ...WINDOW(3), phone: PHONE_WINDOW },
+  { at: 4.68, ...WINDOW(3), doubt: 1, phone: PHONE_WINDOW },
+  { at: 4.75, ...WINDOW(3), dist: 7.7, phone: PHONE_WINDOW },
+  { at: 4.86, px: 8.4, py: 2.2, pz: -4.6, tx: 14, ty: 1.5, tz: -0.8, fov: 44, sx: 0.12, dist: 8.6, tunnel: 0.7, plant: 1, phone: { tx: 11 } },
+  { at: 4.95, px: 16, py: 2.3, pz: -6.9, tx: 16.4, ty: 1.4, tz: 0, sx: 0.1, dist: 10.6, tunnel: 1, plant: 0.6, key: 0.8, wall: 0.7, phone: { pz: -6.9 } },
+  { at: 5.04, px: 24, py: 1.95, pz: -3.6, tx: 15.8, ty: 1.3, fov: 40, sx: 0.2, dist: 12, plant: 0, key: 0.6, wall: 0.4 },
+  { at: 5.12, px: 22.8, py: 1.9, pz: 3.6, tx: 15, ty: 1.4, chart: 0, doubt: 0, log: 0 },
+  // the arches open and their light bars lie down as the results, over the car
+  { at: 5.28, px: 15.9, py: 2.2, pz: 13, tx: 15.5, ty: 2.5, tz: 0, fov: 29, sx: 0.185, tunnel: 0.4, chart: 1, phone: CHART },
+  { at: 5.66, px: 15.1, chart: 1, phone: CHART },
+  // 6: the rework bay, in sight before the results have gone
+  { at: 5.8, px: 26.5, py: 2.3, pz: 10.5, tx: 30.5, ty: 1.5, fov: 34, sx: 0, chart: 1, dist: 13.5, phone: { px: 29, tx: 33, sy: -0.24 } },
+  { at: 6.0, px: 36.5, py: 1.85, pz: 5, tx: 33.75, ty: 1.35, tz: 0, fov: 34, sx: -0.17, crater: 1, dust: 1, mend: 0, dist: 15, tunnel: 0.35, chart: 0, phone: { sy: -0.28 } },
+  { at: 6.1, mend: 0 },
+  { at: 6.27, mend: 0.33, crater: 1, dust: 1 },
+  { at: 6.44, mend: 0.7, crater: 0, dust: 0 },
+  { at: 6.62, px: 35.8, pz: 5.2, mend: 1, phone: { sy: -0.28 } },
   // 7: the booth in layers
-  { at: 7.0, px: 14.5, py: 7.6, pz: 15.5, tx: 1, ty: 3.1, tz: 0, fov: 34, sx: 0.17, crater: 0, dust: 0, dist: 18, tunnel: 0, explode: 1, key: 1, wall: 1 },
-  { at: 7.55, px: 12.5, pz: 17, explode: 1 },
-  // 8: over all nine booths
-  { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1 },
+  { at: 6.92, px: 11, py: 6.2, pz: 15.5, tx: 0.6, ty: 3.7, tz: 0, fov: 38, sx: 0.2, dist: 18, tunnel: 0, explode: 0, key: 1, wall: 1, phone: APART },
+  { at: 7.02, explode: 0, phone: APART },
+  { at: 7.55, px: 8.6, pz: 17, explode: 1, phone: APART },
+  { at: 7.68, explode: 1, phone: APART },
+  // 8: over all nine booths. The others come out of the haze once the camera is above the front row, which would hide the booth
+  { at: 7.82, px: 21, py: 14.7, pz: 13.8, tx: -2.4, ty: 2.2, tz: -0.2, fov: 36.4, sx: 0.206, dist: 20.5, explode: 0.55, plant: 0, flow: 0, phone: { sy: -0.24 } },
+  { at: 8.0, px: 39, py: 27, pz: 9, tx: -7, ty: 0, tz: -0.5, fov: 34, sx: 0.215, sy: 0, dist: 24, explode: 0, plant: 1, flow: 1 },
 ]
 
 /** Phones: the subject sits in the upper half and the text below it, so every key is pulled back and lifted. */
-const phone = (s: State): State => {
+const phoneOf = (s: State): State => {
   const pull = s.tz < -6 ? 1 : 1.32 // the aisle in chapter 4 has a wall behind the camera
   return {
     ...s,
@@ -104,11 +150,11 @@ const phone = (s: State): State => {
   }
 }
 
-function fill(keys: Key[]): { at: number; state: State }[] {
+function fill(keys: Key[], narrow = false): { at: number; state: State }[] {
   let prev = BASE
-  return keys.map(({ at, ...rest }) => {
+  return keys.map(({ at, phone, ...rest }) => {
     prev = { ...prev, ...rest }
-    return { at, state: prev }
+    return { at, state: narrow ? { ...phoneOf(prev), ...phone } : prev }
   })
 }
 
@@ -139,7 +185,7 @@ function track(keys: { at: number; state: State }[]): Track {
 }
 
 const DESKTOP = track(fill(STORY_KEYS))
-const PHONE = track(fill(STORY_KEYS).map((k) => ({ at: k.at, state: phone(k.state) })))
+const PHONE = track(fill(STORY_KEYS, true))
 
 /** The world's state at a fractional chapter (0 = top of Home, 8 = the demo). */
 export function storyState(progress: number, narrow = false): State {
@@ -158,6 +204,15 @@ export function storyState(progress: number, narrow = false): State {
   })
   return out
 }
+
+/** How far each of the booth's six layers has come out (0 to 1): they leave one after the other, from the top down. */
+export const layers = (explode: number) =>
+  [0, 1, 2, 3, 4, 5].map((i) => {
+    const t = Math.min(1, Math.max(0, explode * 6 - i))
+    return t * t * (3 - 2 * t)
+  })
+/** The layer on its way out: the one the page names. */
+export const layerNow = (explode: number) => (explode <= 0.01 ? -1 : Math.min(5, Math.floor(explode * 6)))
 
 /** Which chapters are told in daylight; their text is dark ink, the others' is light. */
 export const LIT = CHAPTERS.map((_, i) => i !== 2 && i !== 3)
@@ -178,7 +233,7 @@ export const PLACES = {
 export type Place = keyof typeof PLACES
 
 export function placeState(place: Place, narrow = false): State {
-  return narrow ? { ...phone(PLACES[place]), sy: -0.36 } : PLACES[place]
+  return narrow ? { ...phoneOf(PLACES[place]), sy: -0.36 } : PLACES[place]
 }
 
 /** Moves every channel of `cur` toward `goal` (exponential damping); returns true while something still moves. */

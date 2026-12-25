@@ -1,15 +1,17 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { luminance, mix, pass, screenSize, smoothstep, vec2, vec3, vec4 } from "three/tsl"
-import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, type Node } from "three/webgpu"
+import { abs, densityFogFactor, fog, luminance, max, mix, pass, positionWorld, screenSize, smoothstep, step, vec2, vec3, vec4 } from "three/tsl"
+import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, Vector3, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
 import { depthAwareBlur } from "three/addons/tsl/display/depthAwareBlur.js"
 import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js"
 import { ao } from "three/addons/tsl/display/GTAONode.js"
+import { currentLook, onLook } from "@/lib/look"
 import { boothAir, grade } from "./air"
-import { buildWorld, loadModels, type Models } from "./build"
+import { buildWorld, loadModels, type Models, type Reflection } from "./build"
+import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
-import { damp, type State } from "./stations"
+import { damp, storyState, type State } from "./stations"
 import { goalState, onWorld, setDay, world } from "./store"
 import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
 
@@ -22,7 +24,59 @@ declare global {
   }
 }
 
+const tag = new Vector3()
+/** `?plan` keeps the drawing, for its still (scripts/stills.mjs). */
+const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
+
+/**
+ * Prepares the shaders and reports how far that is. The pass itself has no way to say so, but the renderer behind it has. The
+ * floor's reflection goes first: the scene would otherwise prepare it in one go, and the page would stop for that long.
+ */
+async function heard(gl: WebGPURenderer, reflection: Reflection | null, prepare: () => Promise<void>) {
+  const compile = gl.compileAsync as (...a: unknown[]) => Promise<void>
+  const part = (from: number, to: number) => (e: ProgressEvent) => report("light", from + ((to - from) * e.loaded) / e.total)
+  gl.compileAsync = (async (scene: Scene, camera: PerspectiveCamera) => {
+    if (reflection) {
+      const [target, mrt] = [gl.getRenderTarget(), gl.getMRT()]
+      const mirrored = reflection.node.getVirtualCamera(camera)
+      reflection.floor.visible = false // as when it is drawn: the floor is not in its own reflection
+      gl.setRenderTarget(reflection.node.getRenderTarget(mirrored))
+      gl.setMRT(null)
+      try {
+        await compile.call(gl, scene, mirrored, null, part(0, 0.65))
+      } finally {
+        reflection.floor.visible = true
+        gl.setRenderTarget(target)
+        gl.setMRT(mrt)
+      }
+    }
+    await compile.call(gl, scene, camera, null, part(reflection ? 0.65 : 0, 1))
+  }) as typeof gl.compileAsync
+  try {
+    await prepare()
+  } finally {
+    gl.compileAsync = compile as typeof gl.compileAsync
+  }
+}
+
+/**
+ * Draws once for the shaders only: they are built in the background, and what they belong to is left out of the picture. Built on
+ * demand instead, they stop the whole browser, the loading screen included. `compileAsync` does this for the scene itself, but
+ * not for what is drawn along with it: the floor's reflection, the shadows, the effects, the light-box room.
+ */
+async function rehearse(gl: WebGPURenderer, draw: () => unknown) {
+  type Pipelines = { getForRender(o: unknown, promises: Promise<unknown>[]): unknown; updateForRender?: (o: unknown) => void }
+  const pipelines = (gl as unknown as { _pipelines: Pipelines })._pipelines
+  const waiting: Promise<unknown>[] = []
+  pipelines.updateForRender = (o) => void pipelines.getForRender(o, waiting)
+  try {
+    await draw()
+  } finally {
+    delete pipelines.updateForRender // the class's own again
+  }
+  await Promise.all(waiting)
+}
 
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
 export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
@@ -31,7 +85,10 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
   // the models stay when a slow device drops a tier: loading others would cost more than it saves
   useEffect(() => {
     let alive = true
-    loadModels(first).then((m) => alive && setModels(m), onFail)
+    loadModels(first, (share) => report("fetch", share)).then((m) => {
+      report("build", 0)
+      if (alive) setModels(m)
+    }, onFail)
     return () => {
       alive = false
     }
@@ -54,12 +111,12 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
       }}
       aria-hidden
     >
-      <Plant key={tier} tier={tier} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
+      <Plant key={tier} tier={tier} first={first} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
     </Canvas>
   )
 }
 
-function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Models; onReady: () => void; onSlow: () => void }) {
+function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first: DrawTier; models: Models; onReady: () => void; onSlow: () => void }) {
   const gl = useThree((s) => s.gl) as unknown as WebGPURenderer
   const scene = useThree((s) => s.scene) as unknown as Scene
   const camera = useThree((s) => s.camera) as unknown as PerspectiveCamera
@@ -91,7 +148,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     if (set.focus) image = dof(image, scenePass.getViewZNode(), u.sharpAt, u.sharpRange, u.blur) as unknown as Node<"vec4">
     if (set.bloom) image = image.add(bloom(color, 0.26, 0.6, 1)) as unknown as Node<"vec4">
     p.outputNode = grade(image)
-    return { render: () => p.render(), prepare: () => scenePass.compileAsync(gl), dispose: () => p.dispose() }
+    return { render: () => p.render(), prepare: () => rehearse(gl, () => heard(gl, plant.reflection, () => scenePass.compileAsync(gl))), dispose: () => p.dispose() }
   }, [gl, scene, camera, set, plant])
 
   // Setting up takes a moment and must not overlap with another set-up on the same renderer (a tier change while the
@@ -106,7 +163,13 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       const c = colors()
       hall.current = c
       scene.background = new Color().copy(c.ground)
-      scene.fog = new FogExp2(c.ground, 0.012)
+      // Haze, thicker with distance. It also hides the other lines and booths until the story needs them (u.veil), so nothing
+      // is switched on or off in sight. The floor stays, and only fades far behind.
+      const { x, y, z } = positionWorld
+      // (the booths further up the middle line are not drawn in thick haze, when chapter 7 lifts the bodies to their height)
+      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.9))).mul(smoothstep(0.01, 0.05, y)).max(smoothstep(-6, -17, z))
+      const lineEnd = smoothstep(19.5, 23, x).mul(u.open).mul(step(0.01, y)) // from above, the cars drive off into the haze
+      ;(scene as Scene & { fogNode: unknown }).fogNode = fog(u.fogColor, max(densityFogFactor(u.fog), elsewhere.mul(u.veil), lineEnd))
       scene.add(plant.root)
       // a small light-box room, blurred: soft tinted reflections for metal and paint
       const room = new Scene()
@@ -126,20 +189,29 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
       lamp(mix(vec3(1, 1, 1), v3(c.face), 0.35), 2.2, [6, 1.2, 0.1], [-4, 1, -5.5])
       lamp(mix(vec3(1, 1, 1), v3(c.glow), 0.35), 2.2, [6, 1.2, 0.1], [4, 1, 5.5])
       const pmrem = new PMREMGenerator(gl)
-      const env = pmrem.fromScene(room, 0.03)
+      let env!: ReturnType<typeof pmrem.fromScene>
+      await rehearse(gl, () => (env = pmrem.fromScene(room, 0.03)))
+      pmrem.fromScene(room, 0.03, 0.1, 100, { renderTarget: env })
       scene.environment = env.texture
       scene.environmentIntensity = 0.5
-      room.traverse((o) => {
-        if (o instanceof Mesh) {
-          o.geometry.dispose()
-          ;(o.material as MeshBasicNodeMaterial).dispose()
-        }
+      if (plant.look !== currentLook()) plant.retint() // the theme changed while the plant was being built
+      const offLook = onLook(() => {
+        plant.retint()
+        pmrem.fromScene(room, 0.03, 0.1, 100, { renderTarget: env })
+        invalidate()
       })
       // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
       // seconds, and again each time a new part of the plant comes into view.
-      plant.pose(goalState(), 0, 0, null)
+      plant.pose(goalState(), 0, 0, null, world.narrow)
       const undo = plant.showAll()
       clear = () => {
+        offLook()
+        room.traverse((o) => {
+          if (o instanceof Mesh) {
+            o.geometry.dispose()
+            ;(o.material as MeshBasicNodeMaterial).dispose()
+          }
+        })
         scene.remove(plant.root)
         scene.environment = null
         env.dispose()
@@ -147,8 +219,11 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
         plant.dispose()
         pipeline.dispose()
       }
+      report("build", 1)
       try {
         await pipeline.prepare()
+        await rehearse(gl, pipeline.render)
+        await rehearse(gl, pipeline.render) // some effects only start once the first ones have drawn
       } finally {
         undo()
       }
@@ -180,7 +255,7 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0 })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0 })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
@@ -188,11 +263,24 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     const camera = frame.camera as unknown as PerspectiveCamera
     const dt = Math.min(rawDt, 1 / 30)
     const l = look.current
-    const goal = goalState()
+    // In the story the camera glides along its own path: what lags behind the scroll is above all the place in the story, or a
+    // quick scroll would take the camera straight through the walls. After a jump of more than a chapter, or on the way from
+    // another page, it goes there directly and gently (`ease` runs from 1 to 0).
+    const aim = world.view.kind === "story" ? world.view.progress : -1
+    if (aim < 0 || Math.abs(aim - l.at) > 1) {
+      l.at = aim
+      l.ease = 1
+    }
+    l.ease *= Math.exp(-1.6 * dt)
+    l.at = Math.abs(aim - l.at) < 1e-4 ? aim : l.at + (aim - l.at) * (1 - Math.exp(-9 * dt))
+    const goal = aim < 0 ? goalState() : storyState(l.at, world.narrow)
     // first frame: start where the page already is, not at the top of the story
-    if (!cur.current) cur.current = { ...goal }
+    if (!cur.current) {
+      cur.current = { ...goal }
+      l.plan = tier === first && world.view.kind === "story" && world.view.progress < 0.3 ? 1 : 0
+    }
     const story = world.view.kind === "story"
-    const moving = damp(cur.current, goal, story ? 6 : 3.4, dt)
+    const moving = damp(cur.current, goal, story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim
     const s = cur.current
     l.time += dt
     l.x += (world.pointer.x - l.x) * (1 - Math.exp(-3 * dt))
@@ -202,23 +290,38 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     l.sweep += (1 + l.x * 5 + wander * (Math.abs(l.x) < 0.02 ? 1 : 0.25) - l.sweep) * (1 - Math.exp(-2.2 * dt))
     u.sweep.value = l.sweep
 
-    plant.pose(s, dt, l.time, world.highlight)
+    // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
+    if (l.plan > 0 && !HOLD_PLAN && l.frames > 8 && !covered()) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
+    u.plan.value = l.plan > 0 ? 1 : 0
+    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, world.highlight, world.narrow)
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
-    const { background, fog } = hallScene as unknown as { background: Color; fog: FogExp2 }
+    const background = hallScene.background as Color
     background.lerpColors(c.ground, c.day, s.day)
-    fog.color.copy(background)
+    ;(u.fogColor.value as Color).copy(background)
     // thinner for the wide views, so their subject stays crisp
     const far = Math.hypot(s.px - s.tx, s.py - s.ty, s.pz - s.tz)
-    fog.density = 0.012 + (Math.min(0.022, 0.14 / far) - 0.012) * s.day
+    u.fog.value = 0.012 + (Math.min(0.022, 0.14 / far) - 0.012) * s.day
     hallScene.environmentIntensity = 0.5 + 0.35 * s.day
     if (story) setDay(s.day)
     camera.position.set(s.px + l.x * 0.22, s.py + l.y * 0.1, s.pz)
     camera.lookAt(s.tx + l.x * 0.05, s.ty, s.tz)
-    camera.fov = s.fov
+    // a squarer window sees as much from side to side as a wide one, so no subject is cut off
+    const aspect = size.width / size.height
+    const widen = world.narrow ? 1 : Math.max(1, 1.55 / aspect)
+    camera.fov = (Math.atan(Math.tan((s.fov * Math.PI) / 360) * widen) * 360) / Math.PI
+    camera.updateMatrixWorld()
     camera.setViewOffset(size.width, size.height, -s.sx * size.width, -s.sy * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
+    if (world.view.kind === "story" && world.tags.length) {
+      world.tags.forEach((el, i) => {
+        const on = el.dataset.on !== undefined
+        if (!on) return
+        plant.tagAt(i, tag).project(camera)
+        el.style.transform = `translate3d(${Math.min(((tag.x + 1) / 2) * size.width, size.width - 210).toFixed(1)}px, ${(((1 - tag.y) / 2) * size.height).toFixed(1)}px, 0)`
+      })
+    }
     u.sharpAt.value = far * s.focus
     u.sharpRange.value = far * 0.75
     u.blur.value = s.blur * 3
@@ -226,7 +329,8 @@ function Plant({ tier, models, onReady, onSlow }: { tier: DrawTier; models: Mode
     pipeline.render()
     undo?.()
 
-    if (++l.frames === 3) onReady()
+    // the first frames are heavy: nobody is let in before the graphics card is through with them
+    if (++l.frames === 3) void Promise.resolve((gl.backend as { device?: GPUDevice }).device?.queue.onSubmittedWorkDone()).then(onReady)
     const now = performance.now()
     const ms = now - l.last
     l.last = now

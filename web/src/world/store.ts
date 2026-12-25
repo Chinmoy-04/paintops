@@ -12,6 +12,8 @@ export const world = {
   live: false,
   /** Booth id a scenario card points at (chapter 8). */
   highlight: null as string | null,
+  /** The names of the booth's layers in chapter 7: the world keeps them on their layers. */
+  tags: [] as HTMLElement[],
   /** Pointer in -1..1, for the light sweep and a little parallax. */
   pointer: { x: 0, y: 0 },
 }

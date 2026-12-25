@@ -1,6 +1,6 @@
 """Builds the booth and the robot, bakes their shading and writes one .glb per model and detail level.
 
-    blender --background --python scripts/models/blender/export.py -- <output folder> <high|medium|low> [robot,booth,car]
+    blender --background --python scripts/models/blender/export.py -- <output folder> <high|medium|low> [robot,booth,car,aisle]
 
 Every solid surface carries one vertex colour: red, green and blue are its colour, darkened where surfaces meet (ambient
 occlusion, baked with Cycles), alpha is how metallic it is. So a whole layer of the booth is one draw call in the
@@ -17,13 +17,14 @@ import kit  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, LEVEL = args[:2]
-WANTED = args[2].split(",") if len(args) > 2 else ["robot", "booth", "car"]
+WANTED = args[2].split(",") if len(args) > 2 else ["robot", "booth", "car", "aisle"]
 kit.DETAIL = {"high": 1.0, "medium": 0.6, "low": 0.35}[LEVEL]
+import aisle  # noqa: E402
 import booth  # noqa: E402
 import car  # noqa: E402
 import robot  # noqa: E402
 
-OWN = {"Lamp", "LampBox", "Strip", "FilterCloth", "Glass", "Water", "Paint", "Tail"}
+OWN = {"Lamp", "LampBox", "Strip", "FilterCloth", "Glass", "Water", "Paint", "Tail", "Signal"}
 
 
 def meshes():
@@ -179,5 +180,28 @@ def make_car():
     write("car")
 
 
+def make_aisle():
+    kit.reset()
+    M = aisle.materials(booth.materials())
+    aisle.front(M)
+    bake(0.3)
+    # the instruments are baked apart from the wall, and those that move apart from what they stand on
+    done = meshes()
+    for part in (aisle.sorter, aisle.terminal, aisle.gantry, aisle.station):
+        for o in done:
+            o.hide_render = True
+            o.hide_set(True)
+        for o in part(M):
+            for d in done:
+                d.hide_render = True
+            bake(0.18, [o])
+            done.append(o)
+    for o in done:
+        o.hide_render = False
+        o.hide_set(False)
+    paint()
+    write("aisle")
+
+
 for name in WANTED:
-    {"robot": make_robot, "booth": make_booth, "car": make_car}[name]()
+    {"robot": make_robot, "booth": make_booth, "car": make_car, "aisle": make_aisle}[name]()

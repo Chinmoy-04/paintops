@@ -27,17 +27,28 @@ export const u = {
   wall: uniform(1),
   sweep: uniform(-20),
   tunnel: uniform(0),
+  studio: uniform(0), // the arches have opened: one wide soft light over the car instead of their eight tubes
   xray: uniform(0),
+  plan: uniform(0), // 1: the X-ray's lines are ink on the daylit hall, a drawing of the booth
   day: uniform(1),
   peel: uniform(0),
+  spot: uniform(0),
+  mend: uniform(0),
+  found: uniform(0), // how often it has come back
   crater: uniform(0),
   dust: uniform(0),
   run: uniform(0),
   shade: uniform(0),
+  scan: uniform(-20), // where the measuring frame of the neighbour booth stands
+  fog: uniform(0.012), // the hall's haze: how dense, its colour, and how far it hides the rest of the plant
+  fogColor: uniform(new Color()),
+  veil: uniform(1),
+  open: uniform(0), // the booths' ceilings dissolve, so that you look in from above
   env: uniform(0),
   equip: uniform(0),
   proc: uniform(0),
   hist: uniform(0),
+  calm: uniform(0), // the X-ray of the booth steps back, so that the cars stand out
 }
 
 export const colors = () => ({
@@ -56,15 +67,16 @@ export const GUN_X = -0.4 // the clearcoat guns (kin.js, P.side.x)
 export const LINE_Z = 9 // metres between paint lines
 export const CEILING = 3.45
 export const HALF_W = 2.5
+export const SPOT = [1.45, 0.34] // the returning defect: x along the body, z across it
 export const BAY = 12 / 7 // width of one wall bay (scripts/models/blender/booth.py)
 
 /** 1 where the surface is still solid; the X-ray runs along the booth, with a ragged edge. Other lines stay solid. */
 export function solidMask(): { solid: Node<"bool">; edge: F } {
-  const front = mix(float(-10), float(15), u.xray) // at rest clear of the wall at x = -9, ragged edge included
+  const front = mix(u.plan.mul(-30).sub(10), float(15), u.xray) // at rest clear of the wall at x = -9, ragged edge included
   const p = positionWorld
   const ragged = p.x.add(sin(p.x.mul(5.1).add(sin(p.y.mul(7.3)).mul(1.3))).mul(sin(p.z.mul(6.1).add(p.y.mul(4.7)))).mul(0.4))
   const elsewhere = step(5.5, abs(positionWorld.z)).add(step(15, positionWorld.x)).add(step(positionWorld.x, -9))
-  const d = ragged.sub(front).add(elsewhere.mul(100)) as F
+  const d = ragged.sub(front).add(elsewhere.mul(u.plan.oneMinus()).mul(100)) as F
   return { solid: d.greaterThan(0), edge: smoothstep(0.35, 0, d).mul(step(0.002, u.xray)).mul(step(u.xray, 0.998)) as F }
 }
 
@@ -89,7 +101,8 @@ export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const sweepD = hx.sub(u.sweep).div(0.32) as F
   const sweep = pow(float(2.718), sweepD.mul(sweepD).negate()).mul(smoothstep(2.4, 2.1, abs(hz))).mul(up).mul(2.2) as F
   const arch = smoothstep(0.17, 0.12, abs(fract(hx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, hx)).mul(smoothstep(22.6, 22.2, hx)) as F
-  const arches = arch.mul(up).mul(u.tunnel).mul(3.2) as F
+  const arches = arch.mul(up).mul(u.tunnel).mul(u.studio.oneMinus()).mul(1.9) as F
+  const softbox = smoothstep(1.1, 0.1, abs(hz.sub(0.5))).mul(smoothstep(8, 11, hx)).mul(smoothstep(24, 21, hx)).mul(up).mul(u.studio).mul(3.4) as F
 
   // side walls: one tall row of coloured light boxes and a low line
   const tw = sign(R.z).mul(HALF_W).sub(laneZ).div(sign(R.z).mul(max(abs(R.z), 0.02))) as F
@@ -100,12 +113,15 @@ export function stripLight(P: V3, R: V3, blur: number | F): V3 {
   const boxes = bar(wy, 2.15, 0.34, wsoft).mul(smoothstep(0.46, 0.42, abs(fract(wx.add(5).div(BAY)).sub(0.5)))) as F
   const low = bar(wy, 0.42, 0.035, wsoft) as F
   const wall = boxes.mul(1.15).add(low.mul(1.6)).mul(inWall).mul(u.wall) as F
-  const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(1.6) as F
+  const archW = smoothstep(0.17, 0.12, abs(fract(wx.div(1.5)).sub(0.5))).mul(smoothstep(9.4, 9.8, wx)).mul(smoothstep(22.6, 22.2, wx)).mul(u.tunnel).mul(u.studio.oneMinus()).mul(0.8) as F
+
+  // even along the whole car, so it runs over the side as one smooth band instead of patches
+  const sideLight = smoothstep(0.9, 0, abs(wy.sub(2.1))).mul(smoothstep(8, 11, P.x)).mul(smoothstep(24, 21, P.x)).mul(u.studio).mul(2.6) as F
 
   const white = vec3(1, 0.985, 0.97)
-  const tint = mix(vec3(c.flop.r, c.flop.g, c.flop.b), vec3(c.glow.r, c.glow.g, c.glow.b), step(0.5, fract(floor(wx.add(5).div(BAY)).mul(0.5))))
+  const tint = mix(v3(c.flop), v3(c.glow), step(0.5, fract(floor(wx.add(5).div(BAY)).mul(0.5))))
   const wallColor = mix(vec3(0.95, 0.97, 1), tint, 0.2)
-  return white.mul(ceiling.add(sweep).add(arches).add(archW)).add(wallColor.mul(wall)) as unknown as V3
+  return white.mul(ceiling.add(sweep).add(arches).add(softbox).add(archW).add(sideLight)).add(wallColor.mul(wall)) as unknown as V3
 }
 
 /** Coloured light from the wall behind and the aisle in front, seen only where a surface turns away from the eye. */
@@ -148,7 +164,7 @@ function marks(uv: V2, cellSize: number, radius: number, share: F, seed: number)
   const r = cellRandom(vec3(floor(g), seed) as unknown as V3)
   const d = fract(g).sub(r.xy.mul(0.5).add(0.25)).mul(cellSize)
   const size = r.z.mul(0.7).add(0.5).mul(radius)
-  const here = step(fract(r.z.mul(17.3)), share)
+  const here = step(fract(r.z.mul(17.3)), share).mul(step(0.001, share))
   return { k: length(d).div(size) as F, dir: d.div(max(length(d), 1e-5)) as unknown as V2, here: here as F }
 }
 
@@ -156,9 +172,10 @@ function marks(uv: V2, cellSize: number, radius: number, share: F, seed: number)
  * The car body. Along the line it changes as the real process does: bare metal, grey primer, matt colour coat, wet
  * clearcoat. Each coat arrives as droplets that close to a film where its guns have passed; the clear then flows out
  * and dries on its way to the booth's exit. Metallic flakes and a pearl tone sit in the colour coat, under the clear.
- * The defects (u.peel, crater, dust, run, shade) are shapes in that surface, so they bend the reflections.
+ * The defects (u.peel, crater, dust, run, shade) are shapes in that surface, so they bend the reflections. `only` limits
+ * craters and dust to a part of the shape, `size` makes the craters larger.
  */
-export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeMaterial {
+export function carPaint(web: DataTexture, skin: DataTexture, only: F = float(1) as F, size = 1): MeshPhysicalNodeMaterial {
   const open = vertexColor().r as F // baked shading: dark in the panel gaps and inside the body
   const c = colors()
   const m = new MeshPhysicalNodeMaterial({ side: DoubleSide }) // the window frames are single sheets
@@ -180,18 +197,20 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const wet = exp(since.mul(-0.55)) as F
 
   // ---- the surface: orange peel everywhere it is wanted, and a little on clear that has not flowed out yet
-  const rough = u.peel.add(exp(since.mul(-1.7)).mul(0.55)).mul(clear) as F
+  // one patch of peel and craters on the hood, in the same place on every body (SPOT)
+  const patch = smoothstep(0.17, 0.09, length(vec2(p.x.sub(SPOT[0]), p.z.sub(SPOT[1]))).add(s.a.sub(0.5).mul(0.06))).mul(smoothstep(0.6, 0.7, p.y)).mul(u.spot) as F
+  const rough = u.peel.add(patch.mul(1.7)).add(exp(since.mul(-1.7)).mul(0.55)).mul(clear) as F
   let tilt = s.rg.sub(0.5).mul(rough).mul(0.17) as unknown as V2
   // just behind the guns the clear is still liquid: slow swells slide down the panel and die away as it sets
   const swell = texture(skin, plane.uv.mul(0.55).add(vec2(sin(u.time.mul(0.21)).mul(0.02), u.time.mul(0.022)))).rg.sub(0.5)
   tilt = tilt.add(swell.mul(exp(since.mul(-0.95))).mul(clear).mul(0.2)) as unknown as V2
   // craters: the clear drew back from a speck of oil, down to the colour, with a raised rim
-  const hole = marks(plane.uv, 0.055, 0.0075, u.crater.mul(0.22) as F, 1)
+  const hole = marks(plane.uv, 0.055 * size, 0.0075 * size, max(u.crater.mul(0.22).mul(only), patch.mul(0.75)) as F, 1)
   const inHole = smoothstep(1, 0.72, hole.k).mul(hole.here).mul(clear) as F
   const rim = exp(pow(hole.k.sub(1), 2).mul(-14)).mul(hole.here).mul(clear)
   tilt = tilt.add(hole.dir.mul(rim).mul(sign(hole.k.sub(1.1))).mul(0.5)) as unknown as V2
   // dust: a grain under the clear, which climbs over it
-  const grain = marks(plane.uv, 0.05, 0.0032, u.dust.mul(0.3) as F, 2)
+  const grain = marks(plane.uv, 0.05, 0.0032, u.dust.mul(0.3).mul(only) as F, 2)
   tilt = tilt.add(grain.dir.mul(exp(pow(grain.k.sub(0.8), 2).mul(-3))).mul(grain.here).mul(0.55).mul(clear)) as unknown as V2
   const speck = smoothstep(0.75, 0.35, grain.k).mul(grain.here).mul(clear) as F
   // runs: too much clear on a side wall slides down in threads that end in a drop
@@ -215,7 +234,11 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const pearl = exp(pow(flop.sub(0.34).div(0.16), 2).negate()) as F
   const pigment = mix(v3(c.face), v3(c.flop), shift).add(v3(c.glow).mul(pearl).mul(0.16)).mul(u.shade.mul(smoothstep(1.18, 1.2, p.x)).mul(0.45).add(1))
   const body = mix(mix(vec3(0.32, 0.33, 0.35), vec3(0.42, 0.42, 0.43), primer), pigment, base).mul(inHole.mul(0.45).oneMinus()).mul(speck.mul(0.8).oneMinus())
-  m.colorNode = body.mul(open)
+  // a red ring for each time the defect was found: fixed in the booth, so the next body slides in under it
+  const from = length(vec2(X.sub(2.8 + SPOT[0]), positionWorld.z.sub(SPOT[1]))) as F
+  const ring = (n: number) => smoothstep(0.009, 0.006, abs(from.sub(0.2 + n * 0.055))).mul(smoothstep(-0.12, 0, u.found.sub(n))) as F
+  const rings = ring(0).add(ring(1)).add(ring(2)).mul(u.spot).mul(step(0.55, normalWorld.y)).mul(step(0.85, p.x)) as F
+  m.colorNode = mix(body.mul(open), vec3(0.8, 0.02, 0.015), rings)
   m.metalnessNode = mix(float(0.55).mul(primer.oneMinus()), float(0.55), base)
   // bare and primed metal is uneven; the clearcoat evens it out
   const patchy = s.a.sub(0.5).mul(0.2) as F
@@ -238,16 +261,26 @@ export function carPaint(web: DataTexture, skin: DataTexture): MeshPhysicalNodeM
   const flakes = glint(-1.05).add(glint(1.05)).mul(u.key).mul(base).mul(smoothstep(24, 5, positionWorld.distance(cameraPosition)))
   const flash = mix(v3(c.glow), vec3(1, 1, 1), 0.45).mul(flakes).mul(clear.mul(0.75).add(0.25)).mul(0.3)
 
+  // ---- the neighbour's body is being measured: a line of light, and a fine grid on what it has passed
+  const side = X.sub(u.scan) as F
+  const mesh = (v: F) => smoothstep(0.0045, 0.002, abs(fract(v.div(0.14)).sub(0.5)).mul(0.14))
+  const measured = smoothstep(0.022, 0.006, abs(side)).mul(1.6).add(max(mesh(p.x as F), max(mesh(p.y as F), mesh(p.z as F))).mul(smoothstep(0, -0.05, side)).mul(0.5)).mul(step(positionWorld.z, -5.5)).mul(step(0, X)) as F
+
   // ---- gloss: the lamps as the clear mirrors them, and wide and tinted as the metallic coat does
   const { solid, edge } = solidMask()
   m.maskNode = solid
   const P = positionWorld as unknown as V3
   const R = reflect(V.negate(), N) as unknown as V3
   const mirror = pow(facing.oneMinus(), 4).mul(0.9).add(0.085) as F
-  const gloss = stripLight(P, R, rough.mul(0.028).add(0.008) as F).mul(mirror).mul(clear).mul(inHole.oneMinus())
+  const gloss = stripLight(P, R, rough.mul(0.028).add(0.016) as F).mul(mirror).mul(0.8).mul(clear).mul(inHole.oneMinus())
   const sheen = stripLight(P, reflect(V.negate(), normalWorld) as unknown as V3, 0.16).mul(body).mul(base).mul(0.3)
-  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).add(v3(c.agent).mul(edge).mul(2.6))
+  m.emissiveNode = gloss.add(sheen).add(flash).add(rimLight(N).mul(base)).add(pitLight(web, N)).mul(open.mul(open)).mul(rings.oneMinus()).add(vec3(0.55, 0.02, 0.012).mul(rings)).add(vec3(1, 0.985, 0.97).mul(measured)).add(mix(v3(c.agent), v3(c.glow), u.plan).mul(edge).mul(2.6))
   return m
 }
 
-export const v3 = (c: Color) => vec3(c.r, c.g, c.b)
+/** A theme colour as a live value: when the theme changes, the shaders follow without being built again. */
+const live = new WeakMap<Color, V3>()
+export function v3(c: Color): V3 {
+  if (!live.has(c)) live.set(c, vec3(uniform(c) as unknown as V3))
+  return live.get(c)!
+}

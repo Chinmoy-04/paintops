@@ -4,7 +4,9 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ReactLenis, useLenis, type LenisRef } from "lenis/react"
 import { ArrowRightIcon, ChevronDownIcon, PlayIcon } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { ScenarioList } from "@/components/demo/ScenarioList"
+import { Loading } from "@/components/site/Loading"
 import { Painted } from "@/components/site/Painted"
 import { SiteHeader } from "@/components/site/SiteHeader"
 import { SyntheticStamp } from "@/components/status"
@@ -12,12 +14,16 @@ import { buttonVariants } from "@/components/ui/button"
 import { DECISIONS, DEMO, INVESTIGATORS, LESSONS, MODEL_CREDITS, NUMBERS, OPENING, PERSON, PROBLEM, STACK } from "@/content/story"
 import { href, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
-import { CHAPTERS, LAST, LIT, progressAt } from "@/world/stations"
+import { CHAPTERS, LAST, layerNow, LIT, progressAt, storyState } from "@/world/stations"
+import { useLoading } from "@/world/loading"
 import { setDay, setWorld, world } from "@/world/store"
 
 gsap.registerPlugin(ScrollTrigger)
 
-// After a reload the browser puts the reader back where they were; only later visits open at the top.
+// After a reload the reader is back where they were; only later visits open at the top. The browser's own way of doing
+// this races with the measuring below, so the place in the story is kept here.
+const PLACE = "paintops-story"
+const reloaded = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload"
 let navigated = false
 window.addEventListener("hashchange", () => (navigated = true), { once: true })
 
@@ -50,7 +56,14 @@ function Story({ route }: { route: Route }) {
   const tops = useRef<number[]>([])
   const [chapter, setChapter] = useState(route.name === "demo" ? LAST : 0)
   const [step, setStep] = useState(0) // the fraction inside the chapter, in twentieths: enough for the step lists
+  const [layer, setLayer] = useState(-1) // which layer of the booth is being taken off (chapter 7)
   const lenis = useLenis(ScrollTrigger.update)
+  const loading = useLoading((l) => l.up)
+  const gone = useLoading((l) => l.gone)
+  useEffect(() => {
+    if (loading) lenis?.stop()
+    else lenis?.start()
+  }, [loading, lenis])
 
   useGSAP(
     () => {
@@ -64,6 +77,7 @@ function Story({ route }: { route: Route }) {
         // without the live world nothing else sets the light: take it from the still that is shown
         if (!world.live) setDay(LIT[now] ? 1 : 0)
         setChapter(now)
+        setLayer(progress > 7 && progress < 7.74 ? layerNow(storyState(progress).explode) : -1)
         setStep(Math.floor((progress % 1) * 20) / 20)
       }
       measure()
@@ -83,6 +97,11 @@ function Story({ route }: { route: Route }) {
   )
   // The display face changes the line breaks: measure again when it has loaded.
   useEffect(() => void document.fonts.ready.then(() => ScrollTrigger.refresh()), [])
+  useEffect(() => {
+    const keep = () => sessionStorage.setItem(PLACE, String(progressAt(window.scrollY, tops.current)))
+    window.addEventListener("pagehide", keep)
+    return () => window.removeEventListener("pagehide", keep)
+  }, [])
 
   const goTo = (i: number, fraction = 0.02, immediate = false) => {
     const t = tops.current
@@ -94,7 +113,15 @@ function Story({ route }: { route: Route }) {
 
   // The route chooses where the page opens; after that the reader scrolls freely.
   useLayoutEffect(() => {
-    if (!navigated && route.name === "home") return
+    if (!navigated && route.name === "home") {
+      const place = Number(sessionStorage.getItem(PLACE))
+      const back = () => goTo(Math.floor(place), place % 1, true)
+      if (reloaded && place) {
+        back()
+        void document.fonts.ready.then(() => requestAnimationFrame(back)) // the display face moved the chapters a little
+      }
+      return
+    }
     const y = route.name === "demo" ? (tops.current[LAST] ?? 0) : 0
     window.scrollTo({ top: y, behavior: "instant" })
     lenis?.scrollTo(y, { immediate: true, force: true })
@@ -114,9 +141,9 @@ function Story({ route }: { route: Route }) {
       <ChapterRail chapter={chapter} onGo={goTo} />
       <main>
         <Chapter index={0} side="left" className="h-[170svh]">
-          <Painted as="h1" text={OPENING.title} className="max-w-[12ch] text-[clamp(2.35rem,4.7vw,5.2rem)]" />
+          <Painted as="h1" hold={loading} text={OPENING.title} className="max-w-[12ch] text-[clamp(2.35rem,4.7vw,5.2rem)]" />
           <p className="max-w-[46ch] text-lg text-pretty">{OPENING.lead}</p>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className={cn("flex flex-wrap items-center gap-3", loading && "invisible")}>
             <a href={href({ name: "demo" })} className={buttonVariants({ size: "xl" })}>
               <PlayIcon data-icon="inline-start" />
               Watch it work
@@ -126,10 +153,11 @@ function Story({ route }: { route: Route }) {
               <ChevronDownIcon data-icon="inline-end" />
             </button>
           </div>
-          <SyntheticStamp className="self-start" />
+          <SyntheticStamp className={cn("self-start", loading && "invisible")} />
+          {!gone && createPortal(<Loading />, document.body)}
         </Chapter>
 
-        <Chapter index={1} side="right" className="h-[190svh]">
+        <Chapter index={1} side="right" className="h-[260svh]">
           <Painted text={PROBLEM.title} className={H2} />
           {PROBLEM.body.map((p) => (
             <p key={p} className="max-w-[50ch] text-lg text-pretty">
@@ -138,10 +166,10 @@ function Story({ route }: { route: Route }) {
           ))}
         </Chapter>
 
-        <Chapter index={2} side="left" className="h-[420svh]">
+        <Chapter index={2} side="left" className="h-[520svh]">
           <Painted text={INVESTIGATORS.title} className={H2} />
           <p className="max-w-[46ch] text-lg">{INVESTIGATORS.lead}</p>
-          <Steps items={INVESTIGATORS.steps} active={stepOf(2, [0.2, 0.4, 0.55])} tone="agent" onGo={(i) => goTo(2, [0.1, 0.3, 0.47, 0.64][i])} />
+          <Steps items={INVESTIGATORS.steps} active={stepOf(2, [0.2, 0.4, 0.6])} tone="agent" onGo={(i) => goTo(2, [0.1, 0.3, 0.5, 0.7][i])} />
         </Chapter>
 
         <Chapter index={3} side="right" className="h-[270svh]">
@@ -149,14 +177,14 @@ function Story({ route }: { route: Route }) {
           <Steps items={PERSON.steps} active={stepOf(3, [0.15, 0.3])} tone="wait" onGo={(i) => goTo(3, [0.06, 0.22, 0.36][i])} />
         </Chapter>
 
-        <Chapter index={4} side="left" className="h-[300svh]">
+        <Chapter index={4} side="left" className="h-[460svh]">
           <Painted text={DECISIONS.title} className={H2} />
-          <Steps items={DECISIONS.steps} active={stepOf(4, [0.15, 0.3, 0.45])} onGo={(i) => goTo(4, [0.06, 0.22, 0.37, 0.55][i])} />
+          <Cards items={DECISIONS.steps} active={stepOf(4, [0.15, 0.35, 0.55])} onGo={(i) => goTo(4, [0.06, 0.28, 0.45, 0.69][i])} />
         </Chapter>
 
-        <Chapter index={5} side="left" className="h-[200svh]" wide>
+        <Chapter index={5} side="left" className="h-[300svh]" slim>
           <Painted text={NUMBERS.title} className={H2} />
-          <Numbers lit={chapter >= 5} />
+          <Numbers />
         </Chapter>
 
         <Chapter index={6} side="right" className="h-[290svh]">
@@ -164,16 +192,9 @@ function Story({ route }: { route: Route }) {
           <Steps items={LESSONS.steps} active={stepOf(6, [0.15, 0.3, 0.45])} onGo={(i) => goTo(6, [0.06, 0.22, 0.37, 0.55][i])} />
         </Chapter>
 
-        <Chapter index={7} side="left" className="h-[200svh]">
+        <Chapter index={7} side="left" className="h-[340svh]">
           <Painted text={STACK.title} className={H2} />
-          <dl className="flex flex-col">
-            {STACK.layers.map((l) => (
-              <div key={l.name} className="grid gap-x-6 gap-y-0.5 border-t border-lane py-2.5 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                <dt className="font-semibold">{l.name}</dt>
-                <dd className="text-foreground/90">{l.items.join(", ")}</dd>
-              </div>
-            ))}
-          </dl>
+          <Layers active={layer} />
         </Chapter>
 
         <Chapter index={8} side="left" pinned={false} className="min-h-svh">
@@ -233,7 +254,7 @@ function place(root: HTMLElement, tops: number[]): number {
   let now = 0
   while (now < LAST && y >= tops[now + 1] - vh / 2) now++
   if (still.matches) return now
-  const haze = { left: 0, right: 0, wide: 0 }
+  const haze = { left: 0, right: 0, slim: 0 }
   sections.forEach((s, i) => {
     const text = s.querySelector<HTMLElement>("[data-text]")!
     const arrive = i ? (y - (tops[i] - vh)) / vh : 1
@@ -254,10 +275,10 @@ function place(root: HTMLElement, tops: number[]): number {
 }
 
 /** One chapter: its text stays pinned while the camera arrives, then fades out before the next one comes. */
-function Chapter(props: { index: number; side: "left" | "right"; className?: string; wide?: boolean; pinned?: boolean; children: ReactNode }) {
-  const { index, side, className, wide, pinned = true, children } = props
+function Chapter(props: { index: number; side: "left" | "right"; className?: string; slim?: boolean; pinned?: boolean; children: ReactNode }) {
+  const { index, side, className, slim, pinned = true, children } = props
   return (
-    <section data-chapter={index} data-side={wide ? "wide" : side} data-tone={LIT[index] ? "light" : "dark"} aria-label={CHAPTERS[index]} className={cn("relative text-foreground motion-reduce:h-auto", className)}>
+    <section data-chapter={index} data-side={slim ? "slim" : side} data-tone={LIT[index] ? "light" : "dark"} aria-label={CHAPTERS[index]} className={cn("relative text-foreground motion-reduce:h-auto", className)}>
       <div
         className={cn(
           "chapter-panel flex min-h-svh items-end px-5 pt-[36svh] pb-8 md:px-10 lg:items-center lg:py-24 motion-reduce:static",
@@ -265,7 +286,7 @@ function Chapter(props: { index: number; side: "left" | "right"; className?: str
           side === "left" ? "justify-start" : "justify-end lg:pr-24",
         )}
       >
-        <div data-text className={cn("flex w-full will-change-[transform,opacity] flex-col gap-5 lg:gap-6", wide ? "max-w-[46rem]" : "max-w-[37rem]")}>{children}</div>
+        <div data-text className={cn("flex w-full will-change-[transform,opacity] flex-col gap-5 lg:gap-6", slim ? "max-w-[37rem] lg:max-w-[29rem]" : "max-w-[37rem]")}>{children}</div>
       </div>
     </section>
   )
@@ -304,54 +325,111 @@ function Steps(props: { items: { title: string; body: string }[]; active: number
   )
 }
 
-/** Before and after, as pairs of light bars that switch on. */
-function Numbers({ lit }: { lit: boolean }) {
+/** The results as a table. On a wide screen with the live world the light bars show them, and this is for screen readers. */
+function Numbers() {
   return (
     <figure className="flex flex-col gap-5">
-      <table className="w-full border-collapse text-left">
+      <table className="numbers w-full border-collapse text-left">
         <caption className="sr-only">Results before and after the improvements</caption>
-        <thead className="sr-only">
-          <tr>
-            <th>Measure</th>
-            <th>Before</th>
-            <th>After</th>
+        <thead>
+          <tr className="grid grid-cols-2 text-sm text-muted-foreground">
+            <th className="sr-only">Measure</th>
+            <th className="pb-1.5 font-normal">Before</th>
+            <th className="pb-1.5 font-normal">After</th>
           </tr>
         </thead>
         <tbody>
           {NUMBERS.rows.map((r) => (
-            <tr key={r.label} className="grid gap-x-5 gap-y-1.5 border-t border-lane py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
-              <th scope="row" className="font-semibold">
+            <tr key={r.label} className="grid grid-cols-2 gap-x-4 border-t border-lane py-2">
+              <th scope="row" className="col-span-2 font-semibold">
                 {r.label}
-                {r.unit && <span className="block text-sm font-normal text-muted-foreground">{r.unit}</span>}
+                {r.unit && <span className="text-sm font-normal text-muted-foreground"> ({r.unit})</span>}
               </th>
-              <td className="contents">
-                <Bar {...r.before} lit={lit} />
-              </td>
-              <td className="contents">
-                <Bar {...r.after} lit={lit} after />
-              </td>
+              <Value {...r.before} />
+              <Value {...r.after} after />
             </tr>
           ))}
         </tbody>
       </table>
-      <figcaption className="max-w-[64ch] text-sm text-pretty text-foreground/90">{NUMBERS.caveat}</figcaption>
+      <figcaption className="max-w-[46ch] text-sm text-pretty text-foreground/90 lg:text-base">{NUMBERS.caveat}</figcaption>
     </figure>
   )
 }
 
-function Bar({ text, share, note, lit, after }: { text: string; share: number; note: string; lit: boolean; after?: boolean }) {
+function Value({ text, note, after }: { text: string; note: string; after?: boolean }) {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-3 sm:col-start-2">
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="h-2.5 rounded-full bg-foreground/10">
-          <div
-            className={cn("h-full origin-left rounded-full transition-transform duration-1000 ease-sweep motion-reduce:transition-none", after ? "bg-paint delay-200" : "bg-foreground/55")}
-            style={{ width: `${share * 100}%`, transform: `scaleX(${lit ? 1 : 0})` }}
-          />
-        </div>
-        <span className="text-xs text-foreground/80">{note}</span>
+    <td className="flex flex-wrap items-baseline gap-x-2">
+      <span className={cn("tabular text-xl leading-tight font-semibold", after ? "text-paint" : "text-foreground/80")}>{text}</span>
+      <span className="text-xs text-foreground/80">{note}</span>
+    </td>
+  )
+}
+
+/**
+ * The six layers. Scrolling takes them off the booth from the top down, in the order of this list; the one that is moving
+ * is marked here and carries its name in the picture (the 3D world moves the names, see World.tsx).
+ */
+function Layers({ active }: { active: number }) {
+  const names = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    world.tags = [...names.current!.children] as HTMLElement[]
+    return () => void (world.tags = [])
+  }, [])
+  return (
+    <>
+      <dl className="flex flex-col">
+        {STACK.layers.map((l, i) => (
+          <div key={l.name} className="grid gap-x-6 gap-y-0.5 border-t border-lane py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+            <dt className={cn("flex items-center gap-3 font-semibold transition-colors duration-300", i === active && "text-paint")}>
+              <span className={cn("h-2.5 shrink-0 rounded-full bg-current transition-[width] duration-500 ease-sweep motion-reduce:hidden", i === active ? "w-7" : "w-2.5 opacity-40")} aria-hidden />
+              {l.name}
+            </dt>
+            <dd className="text-foreground/90">{l.items.join(", ")}</dd>
+          </div>
+        ))}
+      </dl>
+      {createPortal(
+        <div ref={names} className="layer-names pointer-events-none fixed inset-0 z-0 overflow-hidden motion-reduce:hidden" data-tone="light" aria-hidden>
+          {STACK.layers.map((l, i) => (
+            <div key={l.name} data-on={i === active || undefined} className="absolute top-0 left-0 opacity-0 transition-opacity duration-300 data-on:opacity-100">
+              <span className="absolute bottom-0 left-0 h-9 w-px bg-paint" />
+              <span className="absolute bottom-9 -left-px rounded-full rounded-bl-none bg-paint px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap text-background">{l.name}</span>
+            </div>
+          ))}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+/** The decisions as a stack of cards: scrolling lays the next one on top, and the camera moves on to the next window. */
+function Cards({ items, active, onGo }: { items: { title: string; body: string }[]; active: number; onGo: (i: number) => void }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <ol className="grid pt-7 motion-reduce:gap-4 motion-reduce:pt-0">
+        {items.map((it, i) => {
+          const under = active - i // how many cards lie on this one
+          return (
+            <li
+              key={it.title}
+              aria-current={under === 0 ? "step" : undefined}
+              className="panel col-start-1 row-start-1 flex origin-top flex-col gap-3 p-6 transition-[transform,opacity] duration-700 ease-sweep motion-reduce:col-auto motion-reduce:row-auto motion-reduce:transform-none! motion-reduce:opacity-100! lg:p-7"
+              style={{ transform: under < 0 ? "translateY(45%)" : `translateY(${under * -0.8}rem) scale(${1 - under * 0.045})`, opacity: under < 0 ? 0 : 1 }}
+            >
+              <h3 className="text-xl font-semibold text-balance md:text-2xl">{it.title}</h3>
+              <p className="text-base text-pretty">{it.body}</p>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="flex motion-reduce:hidden">
+        {items.map((it, i) => (
+          <button key={it.title} type="button" onClick={() => onGo(i)} aria-label={it.title} aria-current={i === active ? "step" : undefined} className="group flex h-11 items-center pr-2">
+            <span className={cn("h-1.5 rounded-full transition-[width,background-color] duration-500 ease-sweep", i === active ? "w-12 bg-paint" : "w-7 bg-foreground/35 group-hover:bg-foreground/60")} aria-hidden />
+          </button>
+        ))}
       </div>
-      <span className={cn("tabular self-start text-right text-2xl leading-none font-semibold", after ? "text-paint" : "text-foreground/80")}>{text}</span>
     </div>
   )
 }
@@ -360,7 +438,7 @@ function Bar({ text, share, note, lit, after }: { text: string; share: number; n
 function ChapterRail({ chapter, onGo }: { chapter: number; onGo: (i: number) => void }) {
   return (
     <>
-      <nav aria-label="Chapters" className="fixed top-1/2 right-5 z-20 hidden -translate-y-1/2 lg:block">
+      <nav aria-label="Chapters" className="chapter-rail fixed top-1/2 right-5 z-20 hidden -translate-y-1/2 lg:block">
         <ol className="group flex flex-col items-end before:absolute before:-inset-y-2 before:-right-2 before:-z-10 before:w-13 before:rounded-full before:bg-background/70">
           {CHAPTERS.map((name, i) => (
             <li key={name}>

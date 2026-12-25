@@ -248,7 +248,7 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
     --paint: var(--paint-ink);
     --st-wait: oklch(0.48 0.105 75);
     --st-run: oklch(0.45 0.1 225);
-    --st-ok: oklch(0.45 0.13 150);
+    --st-ok: oklch(0.435 0.13 150);
     --st-fail: oklch(0.48 0.19 25);
     --st-idle: oklch(0.5 0.012 var(--hue));
     --sidebar: oklch(0.955 0.003 var(--hue));
@@ -276,9 +276,55 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
         background:
             linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 96%)) 22%, oklab(from var(--hall) l a b / calc(var(--haze-left, 1) * 80%)) 38%, transparent 60%),
             linear-gradient(to left, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 96%)) 30%, oklab(from var(--hall) l a b / calc(var(--haze-right, 0) * 82%)) 46%, transparent 66%),
-            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 97%)) 38%, oklab(from var(--hall) l a b / calc(var(--haze-wide, 0) * 86%)) 52%, transparent 72%);
+            linear-gradient(to right, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 96%)) 20%, oklab(from var(--hall) l a b / calc(var(--haze-slim, 0) * 80%)) 33%, transparent 42%);
     }
 }
+/* The loading screen (world/loading.ts): the opening alone, without anything to use yet. */
+html[data-loading] { overflow: hidden; scrollbar-gutter: stable; }
+.site-header, .chapter-rail { transition: opacity 0.7s, visibility 0.7s; }
+[data-loading] :is(.site-header, .chapter-rail) { opacity: 0; visibility: hidden; }
+/* A cut moves its frame one way and what is in it back by the same, so an edge passes over a picture that stands still.
+   Along the car: to the right, and upward on an upright screen. */
+.load { --go: 1.4s cubic-bezier(0.25, 0.6, 0.35, 1); --x: 100%; --y: 0%; }
+.load[data-upright] { --x: 0%; --y: -100%; }
+.load[data-leaving] { --go: 0.5s ease-out; --wait: 0.5s; pointer-events: none; }
+.load[data-leaving="early"] { --wait: 0s; }
+.load-cut, .load-cut > div { position: absolute; inset: 0; transition: translate var(--go); }
+.load-cut { overflow: hidden; }
+.load-cut, .load-lamp { translate: calc(var(--from) * var(--x)) calc(var(--from) * var(--y)); }
+.load-cut > div { translate: calc(var(--from) * -1 * var(--x)) calc(var(--from) * -1 * var(--y)); }
+/* The primer goes on as mist. The masks stand still in their frames, so they cost nothing while those move. */
+.load-mist { mask-image: linear-gradient(to right, transparent, #000 9%); }
+.load-mist-end { mask-image: linear-gradient(to left, transparent, #000 9%); }
+.load[data-upright] .load-mist { mask-image: linear-gradient(to top, transparent, #000 9%); }
+.load[data-upright] .load-mist-end { mask-image: linear-gradient(to bottom, transparent, #000 9%); }
+/* The way out: the paint is finished (0.5 s), then the car leaves and the screen's edge follows it (1.25 s, loading.ts). */
+.load[data-leaving] > .load-screen, .load[data-leaving] > .load-screen > div { transition: translate 1.25s cubic-bezier(0.75, 0, 0.2, 1) var(--wait); }
+.load-screen::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #fff; box-shadow: 0 0 60px 20px oklch(1 0 0 / 60%); opacity: 0; }
+.load[data-upright] .load-screen::after { top: auto; right: 0; width: auto; height: 6px; }
+.load[data-leaving] .load-screen::after { opacity: 1; transition: opacity 0.2s var(--wait); }
+.load-car { position: absolute; left: 50%; top: 57%; width: min(94vw, 165svh); aspect-ratio: 2240 / 800; margin-left: calc(min(94vw, 165svh) / -2); transform: translateY(-50%); }
+.load[data-upright] .load-car { top: 53%; width: min(37svh, 88vw); aspect-ratio: 1 / 2; margin-left: calc(min(37svh, 88vw) / -2); }
+.load[data-leaving] .load-car { translate: 100vw 0; transition: translate 1.25s cubic-bezier(0.75, 0, 0.2, 1) var(--wait); }
+.load[data-upright][data-leaving] .load-car { translate: 0 -100svh; }
+/* The lamp: a white tube where the paint goes on. */
+.load-lamp { position: absolute; inset: 0; transition: translate var(--go), opacity 0.3s 0.4s; }
+.load-lamp::before { content: ""; position: absolute; left: -3px; top: -6%; bottom: 2%; width: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 1px oklch(from var(--paint) l c h / 25%), 0 0 24px 6px oklch(1 0 0 / 85%), 0 0 70px 24px oklch(1 0 0 / 45%); }
+.load[data-upright] .load-lamp::before { top: auto; bottom: -3px; left: -6%; right: -6%; width: auto; height: 6px; }
+.load[data-leaving] .load-lamp { opacity: 0; }
+/* The counter stands behind the car. */
+.load-number { position: absolute; right: 6vw; bottom: calc(43% + min(94vw, 165svh) * 0.045); font-size: min(27vw, 46svh); line-height: 1; color: var(--paint); }
+.load[data-upright] .load-number { right: auto; left: 0; width: 100%; text-align: center; bottom: auto; top: 5rem; font-size: 40vw; }
+
+/* No live world, nothing to name. */
+[data-world="still"] .layer-names { display: none; }
+
+/* The light bars carry the results while the live world is drawn beside the text. */
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+    [data-world="live"] .numbers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); display: block; }
+}
+/* A large tablet held upright: the bars are as wide as the picture, so the text goes under them. */
+@media (min-width: 64rem) and (max-aspect-ratio: 1/1) { [data-side="slim"] > .chapter-panel { align-items: flex-end; } }
 /* Reduced motion: chapters scroll past as ordinary sections, each with its own even ground. */
 @media (prefers-reduced-motion: reduce) {
     .story-haze { display: none; }
@@ -287,7 +333,6 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
 @media (prefers-reduced-motion: reduce) and (min-width: 64rem) {
     .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 96%) 40%, transparent 72%); }
     [data-side="right"] > .chapter-panel { background: linear-gradient(to left, oklab(from var(--background) l a b / 96%) 46%, transparent 76%); }
-    [data-side="wide"] > .chapter-panel { background: linear-gradient(to right, oklab(from var(--background) l a b / 97%) 52%, transparent 78%); }
 }
 
 /* The page transition and the full-screen menu are both made of the signature paint. */
@@ -313,37 +358,41 @@ html:has(> body > #root > [data-tone="light"]) { color-scheme: light; }
 .react-flow__controls { border-radius: var(--radius-md); overflow: hidden; }
 
 /* Colour options to choose from (?look=...). The chosen one moves into :root above and this block goes. */
-:root[data-look="copper"], :root[data-look="copper"] [data-tone="dark"] {
+:root::view-transition-old(root), :root::view-transition-new(root) { animation-duration: 0.6s; }
+/* A paint chip in the theme's own two colours. */
+.look-chip { background: linear-gradient(135deg, var(--paint-face) 50%, var(--paint-flop) 50%); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 35%); }
+.look-chip[data-look="petrol"] { --paint-face: oklch(0.45 0.095 215); --paint-flop: oklch(0.5 0.125 45); }
+:root[data-look="copper"], :root[data-look="copper"] [data-tone="dark"], .look-chip[data-look="copper"] {
     --hue: 45; --tint: 0.7;
     --paint: oklch(0.8 0.125 55); --paint-face: oklch(0.6 0.185 45); --paint-flop: oklch(0.36 0.13 28); --paint-glow: oklch(0.68 0.17 52); --paint-ink: oklch(0.45 0.125 45);
 }
-:root[data-look="racing"], :root[data-look="racing"] [data-tone="dark"] {
+:root[data-look="racing"], :root[data-look="racing"] [data-tone="dark"], .look-chip[data-look="racing"] {
     --hue: 155; --tint: 0.7;
     --paint: oklch(0.9 0.055 98); --paint-face: oklch(0.43 0.105 157); --paint-flop: oklch(0.34 0.07 125); --paint-glow: oklch(0.86 0.075 88); --paint-ink: oklch(0.37 0.085 157);
     --st-ok: oklch(0.86 0.2 145);
 }
-:root[data-look="titanium"], :root[data-look="titanium"] [data-tone="dark"] {
+:root[data-look="titanium"], :root[data-look="titanium"] [data-tone="dark"], .look-chip[data-look="titanium"] {
     --hue: 250; --tint: 0.35;
     --paint: oklch(0.95 0.006 80); --paint-face: oklch(0.57 0.008 80); --paint-flop: oklch(0.36 0.025 250); --paint-glow: oklch(0.88 0.02 235); --paint-ink: oklch(0.3 0.012 250);
     --primary: oklch(0.74 0.185 50); --primary-foreground: oklch(0.18 0.03 50); --ring: var(--primary);
 }
-:root[data-look="red"], :root[data-look="red"] [data-tone="dark"] {
+:root[data-look="red"], :root[data-look="red"] [data-tone="dark"], .look-chip[data-look="red"] {
     --hue: 30; --tint: 0.6;
     --paint: oklch(0.94 0.02 75); --paint-face: oklch(0.5 0.21 27); --paint-flop: oklch(0.28 0.11 20); --paint-glow: oklch(0.88 0.045 78); --paint-ink: oklch(0.43 0.17 27);
 }
-:root[data-look="gulf"], :root[data-look="gulf"] [data-tone="dark"] {
+:root[data-look="gulf"], :root[data-look="gulf"] [data-tone="dark"], .look-chip[data-look="gulf"] {
     --hue: 230; --tint: 0.7;
     --paint: oklch(0.86 0.075 225); --paint-face: oklch(0.68 0.105 222); --paint-flop: oklch(0.5 0.09 230); --paint-glow: oklch(0.74 0.16 55); --paint-ink: oklch(0.41 0.085 232);
 }
-:root[data-look="cobalt"], :root[data-look="cobalt"] [data-tone="dark"] {
+:root[data-look="cobalt"], :root[data-look="cobalt"] [data-tone="dark"], .look-chip[data-look="cobalt"] {
     --hue: 250; --tint: 0.7;
     --paint: oklch(0.84 0.08 240); --paint-face: oklch(0.44 0.14 246); --paint-flop: oklch(0.3 0.08 238); --paint-glow: oklch(0.85 0.06 230); --paint-ink: oklch(0.4 0.125 248);
 }
-:root[data-look="graphite"], :root[data-look="graphite"] [data-tone="dark"] {
+:root[data-look="graphite"], :root[data-look="graphite"] [data-tone="dark"], .look-chip[data-look="graphite"] {
     --hue: 60; --tint: 0.35;
     --paint: oklch(0.8 0.14 55); --paint-face: oklch(0.3 0.008 250); --paint-flop: oklch(0.62 0.19 45); --paint-glow: oklch(0.7 0.18 50); --paint-ink: oklch(0.27 0.01 250);
 }
-:root[data-look="sand"], :root[data-look="sand"] [data-tone="dark"] {
+:root[data-look="sand"], :root[data-look="sand"] [data-tone="dark"], .look-chip[data-look="sand"] {
     --hue: 75; --tint: 0.8;
     --paint: oklch(0.88 0.06 80); --paint-face: oklch(0.7 0.075 78); --paint-flop: oklch(0.42 0.05 55); --paint-glow: oklch(0.88 0.05 85); --paint-ink: oklch(0.38 0.05 60);
 }

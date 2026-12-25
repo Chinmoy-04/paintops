@@ -3,10 +3,10 @@ import { ActivityIcon, FactoryIcon, HouseIcon, InboxIcon, NetworkIcon, PlayIcon,
 import { useEffect } from "react"
 import { ModelSwitch } from "@/components/models/ModelSwitch"
 import { ReadOnlyBanner, WriteControls } from "@/components/read-only"
-import { LookPicker } from "@/components/site/LookPicker"
 import { NextStop } from "@/components/site/NextStop"
 import { PaintPass } from "@/components/site/PaintPass"
 import { SiteMenu } from "@/components/site/SiteMenu"
+import { ThemePicker } from "@/components/site/ThemePicker"
 import { Wordmark } from "@/components/site/Wordmark"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
@@ -87,6 +87,9 @@ function Sidebar({ route }: { route: Route }) {
         ))}
       </nav>
       <div className="mt-auto hidden flex-col gap-1 px-2.5 text-xs text-muted-foreground md:flex">
+        <div className="mb-2 border-b border-sidebar-border pb-3">
+          <ThemePicker compact />
+        </div>
         <span className="flex items-center gap-1.5">
           <span className={cn("size-1.5 rounded-full", health.isError ? "bg-st-fail" : health.data ? "bg-st-ok" : "bg-st-idle")} aria-hidden />
           {health.isError ? "API unreachable" : health.data ? "API connected" : "Checking API"}
@@ -108,7 +111,6 @@ export function App() {
     <>
       <WorldLayer work={!story} tone={toneOf(route.name)} />
       <PaintPass pass={route.name} />
-      <LookPicker />
       {story ? <Home route={route} /> : <WorkPage key={route.name} route={route} />}
     </>
   )

@@ -62,6 +62,7 @@ I opened these sites in the browser and checked their page structure and downloa
 | threeui.com, vgpu.sh, details.so (yours) | Full-screen lit scenes, one striking object on black, restraint | Overall quality bar, shader work, few elements per screen |
 
 **What we avoid:** igloo.inc and hubtown.co.in still showed loaders after 10 to 20 seconds here, and neither uses normal page scrolling. We show readable text at once and keep the real scrollbar.
+*Changed on 2026-12-25 (U4 review, agreed with the user):* a visit that starts at the top of Home now has a loading screen: a car is painted at the pace of the real progress, then drives off and draws the screen away. It opens by itself, and "Skip" appears after three seconds. The title comes when it opens (the first version kept it readable, and the user found it looked bad).
 
 ### Reused from your SubspaceAD site
 
@@ -87,7 +88,7 @@ All text and numbers come from `PORTFOLIO.md`; nothing is invented. "Synthetic d
 |---|---|---|---|
 | 0 | Opening | A wet-paint car in a dark booth; light strips sweep over it, robots wake | Name, "Agents that investigate, a person who decides", two buttons: *Watch it work*, *See the story* |
 | 1 | The problem | Camera dives to the hood until orange peel is visible in the clearcoat | One defect is noise; the same one returning is not |
-| 2 | Four investigators | **X-ray turns on** and shows each one: airflow lights up (environment), a robot nozzle opens (equipment), paint lines glow (process), ghost cars pass (history) | What each specialist checks |
+| 2 | Four investigators | **X-ray turns on** and shows each one: airflow lights up (environment), a robot nozzle opens (equipment), paint lines glow (process), past cars line up behind (history) | What each specialist checks |
 | 3 | The critic and the person | The line stops and a yellow light comes on; after approval the car turns solid and moves again | Critic, Python policy, human approval |
 | 4 | Decisions I would defend | Camera passes four booth windows | The four decisions, as a stacked card sequence |
 | 5 | The numbers | White inspection tunnel; light bars become the before/after bars | The results table and its caveat |
@@ -217,6 +218,13 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Automated smoke test of every page in CI, and long-term caching for models in nginx
 - Remove the old `sims/booth.html` and unused code, after asking you
 - Update `DESIGN.md`, `PRODUCT.md`, README, `DEMO.md` and the demo GIF
+- **Optimisation, the last building step**, once every page looks final (*added on 2026-12-25, asked for by the user*). Home keeps a strong laptop's graphics card at 100% on a 165 Hz screen; many devices cannot do that. In this order, each measured before and after:
+  1. Home draws at most 60 frames a second, however fast the screen is
+  2. About 30 a second while nobody scrolls, moves the mouse or touches, and back to full speed at once, without a visible jerk
+  3. Quality steps down sooner (`governor` in `tier.ts`; now only below about 40 frames a second), so a device keeps some headroom instead of running at its limit
+  4. The 3D resolution goes down a little before any effect is removed
+  5. Brotli for code, styles and 3D models, with gzip for browsers without it. The stock nginx image has no Brotli module, so the files are compressed once in the Docker build and nginx picks the right one. Measured: Home's code 2.9 to 0.7 MB, models on high 4.3 to 2.6 MB
+  - **Done when:** on the test laptop the graphics card is well below 100% on Home, at rest far lower still; the story looks the same; the drawing still stops behind work pages and in a hidden window
 - **Skills:** `impeccable` (audit and polish), `design:accessibility-review`, `design:design-critique`, `code-review`, `hyperframes` (new demo clip)
 - **Done when:** all checks below pass in the Docker build
 

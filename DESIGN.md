@@ -10,7 +10,7 @@ page is a place in the same building. Values live in `web/src/index.css`; the 3D
 tokens through `web/src/lib/three-colors.ts`. **No page defines its own colour, type or motion values.**
 
 The first look (magenta to violet) was rejected by the user: it "screams of AI". The current default is **petrol to
-copper**; eight other colours can be tried with `?look=` (the user keeps them all for now). The display face is Anybody.
+copper**; eight other themes can be chosen in the menu (`lib/look.ts`). The display face is Anybody.
 
 ## Colour: one job each
 
@@ -38,6 +38,7 @@ scene, or the other way round, look broken.
   `App.tsx`).
 - The 3D hall has the same switch (`day` in `stations.ts`): background, fog, floor and light move together. The colour
   of the lit hall on screen is `--day-hall`; measure it again if the light in the scene changes.
+- Nothing in the 3D scene appears or disappears in sight: it comes out of the haze, or was there before the camera turned.
 - One fixed haze (`.story-haze`) in the hall's own colour sits behind the story's text. No section has its own ground.
 - Between chapters the old text fades out before the new text fades in, and tone, light and haze change in the gap
   (`place()` in `Home.tsx`).
@@ -83,8 +84,8 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
   steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
   strip, the lane lines and a hint in the light.
-- Models come from `web/scripts/models/blender/`; their points carry colour and baked shading. Past the booth the car is
-  finished, with glass, lamps and wheels.
+- Models come from `web/scripts/models/blender/`; their points carry colour and baked shading. Cars are bare
+  bodies; only the one beside the results is finished, with glass, lamps and wheels.
 - Surfaces carry one procedural texture each (`surface.ts`): normal, roughness and cavity in a single lookup, laid on
   by world position. Never add a flat, even-coloured surface; use `surface()` in `build.ts`.
 - Effects have a physical place: caustics come from the water pit under the grating, light scatters through robot
@@ -94,6 +95,15 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - X-ray: solid breaks into points, points settle on lines. One number (`xray`) drives it, both ways.
 - Focus is soft only in the first two chapters; behind app pages everything is sharp.
 - The car changes along the line as in a real shop: bare metal, primer, matt colour, wet clearcoat.
+
+- **One event per chapter on Home**, driven by the scroll and nothing else, so it also runs backwards.
+- Lettering in the scene only where it belongs to an object (a bar's value, a layer's name), one name at a time. No numbered
+  marks. The page always says the same in real text.
+- In charts "before" is dark grey and "after" is the signature paint: copper light bars in the scene.
+- The loading screen paints the car: ink, primer, then the theme's paint under a lamp. The lamp stands where the real progress
+  stands; never add a bar or a spinner beside it.
+- The opening is drawn in petrol ink on the pale hall, then becomes solid. The X-ray uses the same lines as cyan light in the
+  dark; keep the two apart: ink means a plan, light means agents at work.
 
 ## Components
 

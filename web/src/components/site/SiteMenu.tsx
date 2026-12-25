@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement } from "react"
 import { NAV, navName } from "@/lib/nav"
 import { href, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
+import { ThemePicker } from "./ThemePicker"
 import { Wordmark } from "./Wordmark"
 
 /** The full-screen menu: a circle of paint that opens from its button. Used by Home, and by every page on a phone. */
@@ -53,6 +54,9 @@ export function SiteMenu({ route, trigger }: { route: Route; trigger: ReactEleme
               </div>
             ))}
           </nav>
+          <div className="px-5 pb-6 md:px-10">
+            <ThemePicker />
+          </div>
           <p className="px-5 pb-8 text-sm text-foreground/85 md:px-10">Everything here runs on a synthetic plant. No real equipment is touched.</p>
         </Dialog.Popup>
       </Dialog.Portal>

@@ -10,8 +10,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 |---|---|---|---|
 | U1 | The new look, everywhere | merged | [33](https://github.com/Chinmoy-04/paintops/pull/33) |
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
-| U3 | Paint, light and air | done, waiting for merge | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
-| U4 | The home journey | not started | |
+| U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
+| U4 | The home journey | done, waiting for merge | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | not started | |
 | U6 | Control room, review and tickets | not started | |
 | U7 | Under the hood | not started | |
@@ -75,6 +75,150 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   (`device.onObservedLoss is not a function`). Its picture could only lie on top of the page, never on the car, and it adds
   66 KB compressed. The liquid paint is in our own shader instead: swells that slide down the fresh clear and die away.
 - 2026-12-24, U3: the high tier draws at 1.5 instead of 1.75 pixels per point, which pays for the new effects.
+
+- 2026-12-25, U4: the user approved three key views (the returning defect, the results as light bars, the booth in layers)
+  and chose **copper for the "after" bars**. They rejected numbered marks on the layers: "does not really make sense with the
+  numbers everywhere". So the layers leave from the top down in the order of the list, and only the moving one has its name
+  in the picture.
+- 2026-12-25, U4: "type and 3D overlapping" is done with lettering in the scene (values at the bars, names on the layers) and
+  headings over the picture. Headings stay real page text, never hidden behind the car.
+- 2026-12-25, U4: fresh references looked at: lusion.co and Apple's AirPods Pro page (one object, one event per screen).
+- 2026-12-25, U4 review by the user, three faults, all fixed on the same branch: past cars drove through the standing car in
+  "History"; the four decisions were poorly illustrated and their objects (bare boxes) did not match the other models; after
+  the decisions the floor was empty for a moment and the tunnel then popped in. New rule from it: **nothing is switched on or
+  off in sight**, and every object in the scene comes from the Blender scripts with the booth's own materials.
+- 2026-12-25, U4 second review by the user, four faults, fixed on the same branch: an X-ray car stood in front of the barrier; a
+  car vanished at the line's end while the camera turned; the last section stood still; the sanded panel looked wrong.
+- 2026-12-25, U4 third review by the user: the pool under the grating glowed blue while the X-ray retreated (fixed), and **the
+  theme can be chosen from the menu**. This settles the open question from U1: petrol to copper stays the default, and all nine
+  colour sets stay for good, so nothing is to be deleted. The `?look=` bar at the bottom is gone.
+- 2026-12-25, U4 fourth review by the user: **Home gets a loading screen** (a change to the plan, noted there); a car popped up at
+  the line's end between chapters 6 and 7; the car mirrored too many light bars in "The numbers" (wanted: as shiny, less
+  mirror); wheels appeared on the middle line in the last section only.
+- 2026-12-25, U4 fifth review by the user: the loading screen looked bad. Replaced by a car that is painted as the page loads.
+- 2026-12-25, U4 sixth review by the user: the loading screen must run smoother. All shaders are now built in the background, and
+  the page is ready in about half the time on a first visit.
+- 2026-12-25, agreed with the user: **optimisation becomes the last building step of U8** (five steps, in the plan). Measured before it, on
+  the finished site in a maximised Chrome window (RTX 5060 Laptop, Ryzen 7 250, 165 Hz, picture 2538x1238, high): Home uses 100% of the
+  graphics card at 73 to 80 W, also at rest, with 108 to 136 frames a second, 7 to 11% of the processor and 0.9 GB of graphics memory.
+  Tickets at rest and Home minimised: 0 to 1%, nothing drawn.
+
+## U4: what was built
+
+- **One event per chapter**, each driven by the scroll alone (new numbers in `stations.ts`):
+
+| Chapter | Event | Number |
+|---|---|---|
+| Opening | a drawing of the booth draws itself while loading, then turns solid | `plan` in `World.tsx`, not scroll |
+| The problem | two more bodies come through with the same defect in the same place; a ring for each find | `lap`, `spot` |
+| Four investigators | a view of its own for each specialist | `env`, `equip`, `proc`, `hist` |
+| The person | the barrier closes only at the person's step | `wait`, `ok` |
+| Decisions | a stack of cards; the camera stops at one of four windows, each with an instrument that shows the decision | `WINDOW()`, `log`, `doubt` |
+| The numbers | the tunnel opens and its eight light bars lie down as the eight results | `chart` |
+| What went wrong | the panel is sanded, resprayed by a robot, and whole again | `mend` |
+| How it is built | six layers leave one at a time | `explode`, `layers()` |
+
+- **The four windows** (`blender/aisle.py`): the neighbour booth is now the real booth model with a window wall. Behind it: a
+  mechanical switch with the two real routes (monitor, action); an operator panel with the equipment agent's two real tools
+  marked valid and a line of prose struck out; a frame that measures a body; a camera over a hood with a gauge that stops
+  under 0.9 and a yellow lamp. The switch and the frame run by themselves, the panel and the gauge follow the scroll.
+- **History:** the earlier cars stand in a row behind the present one and come one by one, each with the defect ringed in the
+  same place. Nothing in that view moves by itself except the robots.
+- **No popping:** `u.veil` hides the other lines and booths in the haze (the scene's `fogNode` in `World.tsx`), `u.open`
+  dissolves the ceilings on the way up, and the tunnel and the rework bay are there before the camera turns to them. From the
+  last window the camera goes along the tunnel and round its exit, so it is always in the picture (tested).
+- **The person:** the camera looks at the waiting car over the barrier, and the X-ray of the booth steps back (`u.calm`). The line
+  ahead of the story's car is empty until it has left the tunnel (`lead` in `pose()`), in the X-ray too.
+- **The last section runs** (`flow`): cars move along all three lines, go in bare or primed and come out painted, and each of
+  the other eight booths has robots at work (drawn all at once, `crewAt()`). All nine booths are the same model now. The
+  cars are bare bodies on every line and leave into the haze.
+- **The repair** (`hoodMat`): one cluster of craters, sanded with soft edges through dull clearcoat, primer and a little bare
+  metal, then a new coat that arrives as droplets.
+- **The camera follows its own path** also when the reader scrolls fast: the place in the story lags behind the scroll, and the
+  camera only a little behind that (`World.tsx`). Before, a hard flick took it straight through the booth's wall.
+- **Loading screen** (`world/loading.ts`, `components/site/Loading.tsx`, `.load` in `index.css`): an ink drawing of the car gets
+  its primer as mist and its paint under a lamp that stands where the loading stands, with the percentage behind the car.
+  Then the car drives off and draws the screen away; only now does the booth's drawing turn solid (`covered()`) and the title
+  get painted. Upright screens show the car from above, and it drives upward. The progress is real: files, building, and shaders
+  (three's own progress of `compileAsync`). It ends when the world is ready or cannot run, or with "Skip"; in the last two cases the
+  car leaves unfinished. Not for a reload in the middle of the story, `#/demo`, the work pages, reduced motion or `?tier=still`.
+  - The car is rendered with Blender from the same model, without perspective, so every front lines up: `node
+    scripts/models/loader.mjs` (lines, shape, primer, one paint per theme, read from `index.css`). Run it after a change to the car
+    or to a theme's paint. A visit loads four pictures, 0.25 to 0.3 MB.
+  - **No shader may be built on demand while the screen is up:** that stops the whole browser, `translate` or not. `compileAsync`
+    covers the scene only; the floor's reflection, the shadows, the effects and the light-box room go through `rehearse()` in
+    `World.tsx`, which draws once with three's background queue (it uses three's private `_pipelines`: check it when three is
+    updated). The reflection is compiled first (`heard()`), and the noise textures are made while the models load (`makeSurfaces()`).
+    The screen opens once the graphics card is through with the first frames.
+  - Everything moves by `translate` alone: a frame moves one way and its content back (`Cut`), so it needs no main thread.
+- **Finished car:** only the story's car in the tunnel chapter has wheels, glass and lamps (`complete` in `pose()`), put on and
+  taken off out of sight. Every other car is a bare body.
+- **Paint in "The numbers":** when the arches open (`u.studio`), one wide soft light replaces their eight reflections. The
+  reflections of lamps are a little weaker and softer everywhere.
+- **Themes** (`lib/look.ts`, `ThemePicker.tsx`): in the menu with names, in the sidebar of the work pages as chips. The choice is
+  kept in the browser; `?look=red` still shows one without keeping it. The 3D world changes at once: every theme colour in a
+  shader is a live value (`v3()` in `paint.ts`), and `retint()` in `build.ts` renews lamps and lettering. The stills exist in the
+  default colours only; other themes show them in grey until the live world is there.
+- **Phone framing:** a key can carry `phone: {...}`, which replaces the general phone framing. On phones the results are bars
+  in the picture and a table below; on wide screens the table is there for screen readers, and visible without the live world.
+- **Windows squarer than 1.55 to 1** see as much from side to side as wide ones; a large upright tablet has the results' text
+  under the bars.
+- **Reload** returns to the same place in the story. The browser's own way often lost it.
+- The light-to-dark flash when the live world replaced the still is gone (`covered` in `WorldLayer.tsx`).
+- Pictures: [`ui/u4-story.webp`](ui/u4-story.webp), [`ui/u4-phone.webp`](ui/u4-phone.webp),
+  [`ui/u4-opening.webp`](ui/u4-opening.webp); after the review [`ui/u4-windows.webp`](ui/u4-windows.webp) and
+  [`ui/u4-history-tunnel.webp`](ui/u4-history-tunnel.webp), after the second one
+  [`ui/u4-person-repair-plant.webp`](ui/u4-person-repair-plant.webp), themes [`ui/u4-themes.webp`](ui/u4-themes.webp), loading screen [`ui/u4-loading.webp`](ui/u4-loading.webp) (these replace chapters 3 to 6 of the first two).
+
+## U4: measurements
+
+Frame rate cap off, production build, RTX 5060 laptop, eleven moments of the story:
+
+| | High (1440x900, 1.5x) | Medium (1440x900, 1.25x) | Low (390x844, 1.25x) |
+|---|---|---|---|
+| Frame time, median | 5.1 to 11.2 ms | 2.7 to 6.0 ms | 0.6 to 1.5 ms |
+| Frame time, 95th percentile, worst moment | 12.9 ms | 6.9 ms | 2.5 ms |
+| Draw calls, most | 238 | 227 | 106 |
+| Triangles, most | 1,285,000 | 910,000 | 250,000 |
+
+Medium and low were measured before the lettering was merged into one mesh; high after it.
+
+After the review (same laptop, development build, nine moments): 3.8 to 5.6 ms on high, 2.6 to 3.9 on medium, 0.5 to 1.0 on
+low; at most 275 draw calls and 1,530,000 triangles. **First load on high: live after 5.9 to 6.1 s, longest gap 0.92 to 0.95 s,
+5.3 MB** (limit 6); low 2.8 s, 0.51 s, 2.1 MB. Text contrast: 0 misses at 1440x900 (894 lines), 768x1024 (819), 390x844 (599).
+Every frame of the story was compared with the one before it, in both directions on a wide screen and forward on a phone, to
+find sudden jumps. What the last runs still marked was looked at: camera movement, and the approval turning the car solid
+(now over twice the scroll).
+
+After the second review: 4.5 to 5.7 ms on high, 2.4 to 4.0 on medium, 0.5 to 1.5 on low; at most 329 draw calls and 1,840,000
+triangles (last section). Loading was measured in turn with the version before it, on a laptop that had become slower: 8.8 s
+against 8.6 and 8.8 on high, 3.6 against 3.7 and 3.3 on low, so no slower. Contrast: 0 misses at 1440x900 and 390x844.
+
+After the third review: text contrast at 1440x900 has 0 misses in all nine themes (908 lines each; the light green `--st-ok` is a
+little darker for it). Loading, in turn with the version before: phones the same (2.8 to 3.0 s); high 0.1 to 0.8 s slower in
+five pairs, but the new one always ran first, and the reversed order was too noisy to settle it. 14 web tests, 210 Python tests (2 skipped).
+
+After the sixth review (production build, headless Chrome, 1440x900 on high, before and now): ready after 5.9 s, now 3.2 to 3.5 s on a
+first visit; the graphics process stood still for 3.9 s in total and up to 0.81 s at once, now 0.4 s in total, of which
+0.27 s at once, about when the car appears: the graphics card waking up. Waking it earlier only made the car appear later. On a second visit 0.5 s in total before, now no gap over 0.05 s. With WebGPU off: not ready within 9 s before, now
+5.2 s. Phone size: 2.4 to 2.6 s,
+as smooth as before, with the same one pause. The pictures of the story are the same as before in seven places (four on low).
+On a first visit the car still takes about 1.2 s to appear.
+
+After the fifth review (before the sixth, production build, headless Chrome): the exit and the phone version run without a gap over 0.12 s once the car is
+there. On high the lamp stops for up to 0.8 s at a time while the graphics card prepares shaders (longer when something else uses the card);
+it then glides on. Ready after 6.1 and 6.7 s on high, as before; on low, in turn with the version before, not slower. Then a game on the
+same laptop made high impossible to compare. Contrast on Home: 0 misses at
+1440x900 and 390x844. With the API off, the red error box of the work pages ("Could not load this") has only 1.9 to 2.9:1 on the light
+ground; not touched here, it belongs to the phase for error states.
+
+- **First load, fresh browser, high:** live after 5.7 to 5.9 s, longest gap between frames 0.87 s. U3 measured in turn with
+  it on the same day: 5.4 to 5.5 s (first run 7.6 s) and 0.49 s. Low: 3.2 s and 0.46 s. Size: 4.6 MB and 1.9 MB.
+- Memory: 158 geometries and 67 textures after each of three tours (127 and 48 after the lettering was merged); no growth.
+- Text contrast: 0 misses at 1440x900 (873 lines), 768x1024 (787) and 390x844 (565). It does not see lettering inside the 3D.
+- Checked in the browser: scenario, live graph, revise, approve, ticket; reload at three depths, three times; jumps with the
+  chapter marks; `#/demo` and back; reduced motion; WebGL off; API stopped; 1024x1366; `red` and `graphite`.
+- `npm run lint`, `npm run build`, 13 web tests, 210 Python tests (2 skipped).
 
 ## U3: what was built
 
@@ -232,12 +376,33 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - The other eight booths are still simple shells; U6 gives them detail.
 - A car turns from bare to finished as it passes x = 10.3 m; it is outside the picture or far away when that happens.
 - Each drop to a lower tier leaves some textures behind (47, then 64, then 66). It can happen twice per visit at most.
-- Between chapters 5 and 6 a grey wall fills the picture for a moment on narrow screens (at 4.95 in `stations.ts`): U4.
+- High loads about 0.4 s later than U3 and has longer gaps while it does, behind the drawing. A profile shows the page's own
+  code idle then, so it is probably the graphics driver compiling the new shaders. About 0.6 s of the set-up is the noise
+  textures of `surface.ts`; storing them as files would win that back (U8).
+- The small notes beside the light bars are about 11 px high on a 1440 px screen; the numbers and labels are larger.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - Offline, the Demo explains that the API is not running; the recorded run is U5.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U4)
+## Next phase: start here (U5)
+
+- Chapter 8 and the investigation page are untouched so far. `world.highlight` already lights the booth a card points at.
+- `run` and `shade` (two defects) work but no page shows them yet.
+- A new event: add a number to `CHANNELS` and `BASE`, give it keys, use it in `pose()`. `tests/world.test.ts` checks that each
+  event starts from nothing and is complete while its text can be read.
+- Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.
+- `?plan` holds the opening drawing, for its still.
+- A theme colour in the 3D goes through `v3(c.name)`, never `vec3(c.name.r, ...)`; what copies a colour (a light, a canvas) must be
+  renewed in `retint()`. Check new things in two or three themes.
+- What is not dissolved by the X-ray must not carry its glowing edge (`agentGlow`).
+- **Watch the loading time of new shaders:** two calculated noises in one paint material cost a second; the same from a texture
+  cost nothing. Merge what shares a material: every mesh and material of its own costs too.
+- **The high tier has 0.7 MB left** of its 6 MB. New models should replace or shrink something.
+- Something new outside the middle line is hidden by `u.veil` until `plant` rises. Hide a thing only when it is out of the
+  picture or fully in the haze; a hidden thing in front still covers what is behind it.
+- A part that moves needs its own pivot in Blender (`moving()` in `aisle.py`): compression changes the mesh's own axes.
+- `node scripts/stills.mjs` has a list of where each chapter's picture is complete; change it with the keys.
+
 
 - `stations.ts` has new numbers to direct with: `blur` and `focus` (camera focus), and the five defects.
 - The gun's stroke and the mist read `u.phase`, `u.rate`, `u.stroke`; a coat's edge is `coat(gun)` in `paint.ts`.
