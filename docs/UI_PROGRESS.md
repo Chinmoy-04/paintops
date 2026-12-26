@@ -132,6 +132,11 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - Evidence: one grid for all rows, two sizes under the title. The plain words beside a specialist's name are in its explanation
     now, because each row starts with a plain conclusion. Report and severity are one line of facts.
 
+- 2026-12-26, U5 third review by the user: **the case header was cluttered and said things more than once.** The three badges are one
+  quiet line, the explanation is on the line under the title, and "approved" and "one ticket" are said once. The photo panel shows
+  the other kinds only when the model had doubts. Four new versions of "Look inside the run" were shown; **the user kept the old
+  one** and asked for a clearer tab bar: the open tab is now filled (`ui/tabs.tsx`).
+
 ## U5: what was built
 
 - **Every page state is read from the run's steps** (`lib/case.ts`, tested): moment, sentence, progress line, readings, likely

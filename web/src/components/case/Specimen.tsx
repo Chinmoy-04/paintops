@@ -13,7 +13,8 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
   if (!img) return null
   // the steps can be ahead of the details, which are fetched again when the run pauses or ends
   const answered = seen && img.status !== "pending"
-  const probs = Object.entries(img.probabilities ?? {}).sort((a, b) => b[1] - a[1])
+  // the other kinds only when the model had doubts; otherwise they would repeat the answer
+  const probs = Object.entries(img.probabilities ?? {}).filter(([, p]) => p >= 0.01).sort((a, b) => b[1] - a[1])
   const name = (id: string) => (id in DEFECT_TERMS ? DEFECT_TERMS[id as keyof typeof DEFECT_TERMS].label : words(id).replace(/^./, (x) => x.toUpperCase()))
   const sure = (img.confidence ?? 0) >= 0.995 ? "over 99" : Math.round((img.confidence ?? 0) * 100)
   return (
@@ -47,14 +48,14 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
               "The model is looking at the photo."
             ) : img.predicted_type ? (
               <>
-                The answer: <strong className="font-semibold">{isTerm(img.predicted_type) ? <Term id={img.predicted_type} /> : name(img.predicted_type)}</strong>, <span className="tabular">{sure}%</span> sure
+                <strong className="font-semibold">{isTerm(img.predicted_type) ? <Term id={img.predicted_type} /> : name(img.predicted_type)}</strong>, <span className="tabular">{sure}%</span> sure
               </>
             ) : (
               "The model gave no answer."
             )}
           </p>
-          <ul className="flex flex-col gap-1.5" aria-label="How likely the model finds each kind">
-            {answered && probs.slice(0, 4).map(([cls, p], i) => (
+          {answered && probs.length > 1 && <ul className="flex flex-col gap-1.5" aria-label="How likely the model finds each kind">
+            {probs.slice(0, 4).map(([cls, p], i) => (
               <li key={cls} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.75rem] items-center gap-2 text-sm">
                 <span className={cn("truncate", i === 0 && "font-semibold")}>{name(cls)}</span>
                 <span className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -63,7 +64,7 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
                 <span className="tabular text-right">{Math.round(p * 100)}%</span>
               </li>
             ))}
-          </ul>
+          </ul>}
           {answered && img.label && img.labelled_by && (
             <p className="text-sm">
               {img.labelled_by} named it: <strong className="font-semibold">{name(img.label)}</strong>. The person's answer counts.

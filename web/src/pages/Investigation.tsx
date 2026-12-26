@@ -7,12 +7,11 @@ import { Outcome } from "@/components/case/Outcome"
 import { Specimen } from "@/components/case/Specimen"
 import { StageLine } from "@/components/case/StageLine"
 import { Term } from "@/components/Term"
-import { StatusBadge, SyntheticStamp } from "@/components/status"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isTerm, TERMS } from "@/content/terms"
-import { defectOf, endOfStage, readCase, sayNow, stagesOf, statusOf, viewOf } from "@/lib/case"
+import { defectOf, endOfStage, readCase, sayNow, stagesOf, viewOf } from "@/lib/case"
 import { words } from "@/lib/format"
 import { usePlayback } from "@/lib/playback"
 import { useLiveRun, useRecordedRun, type RunSource } from "@/lib/run-source"
@@ -87,33 +86,30 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
             <ArrowLeftIcon className="size-4" aria-hidden />
             All scenarios
           </a>
-          {run.steps.length > 0 && (
-            <span className="flex rounded-full bg-background">
-              <StatusBadge status={statusOf(c)} />
-            </span>
-          )}
-          {run.state !== "connecting" && run.recorded && (
-            <span className="inline-flex h-5 items-center rounded-full border border-foreground/45 bg-background px-2 text-xs font-semibold">Recorded run</span>
-          )}
+          {/* where the case stands is said once, by the sentence below the title */}
+          <span className="rounded-full bg-background/80 px-3 py-1 text-muted-foreground">{run.recorded ? "Recorded run, " : ""}<Term id="synthetic">synthetic</Term> data</span>
           {d?.fork_of && (
             <a href={`#/compare/${d.fork_of}/${run.id}`} className="flex items-center gap-1 underline underline-offset-4">
               <GitForkIcon className="size-3.5" aria-hidden />
               What-if copy: compare it
             </a>
           )}
-          <SyntheticStamp className="bg-background" />
         </div>
         <div className="case-title flex max-w-[40rem] flex-col gap-1.5">
           <h1 ref={title} tabIndex={-1} className="display outline-none text-[clamp(1.9rem,3.4vw,3.25rem)] text-paint">
             {event ? (
               <>
-                {term ? <Term id={term} /> : words(defect).replace(/^./, (x) => x.toUpperCase()) || "New report"} at {event.booth_id}
+                {term ? TERMS[term].label : words(defect).replace(/^./, (x) => x.toUpperCase()) || "New report"} at {event.booth_id}
               </>
             ) : (
               "Investigation"
             )}
           </h1>
-          {term && <p className="text-sm">{TERMS[term].plain.replace(/^./, (x) => x.toUpperCase())}</p>}
+          {term && (
+            <p>
+              <Term id={term}>{TERMS[term].plain.replace(/^./, (x) => x.toUpperCase())}</Term>
+            </p>
+          )}
         </div>
         {run.steps.length ? (
           <>

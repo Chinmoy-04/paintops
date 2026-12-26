@@ -142,10 +142,6 @@ export function readCase(steps: Step[], upto = steps.length): Case {
   return c
 }
 
-/** The status the API would report at this point of the run (components/status.tsx has its words). */
-export const statusOf = (c: Case): string =>
-  c.error ? "failed" : (c.ending ?? (c.waitsFor === "decision" ? "awaiting_approval" : c.waitsFor === "label" ? "awaiting_label" : "processing"))
-
 function momentOf(c: Case): Moment {
   if (c.error || c.ending === "invalid") return "failed"
   if (c.ending === "approved" || c.ending === "rejected") return c.ending
@@ -247,9 +243,9 @@ export function sayNow(c: Case): { now: string; why: string } {
     case "waiting":
       return { now: c.revisions ? "The new draft is ready. It is your decision again." : "The agents have stopped. Now you decide.", why: whyTicket(c) }
     case "approved":
-      return { now: "Approved. One ticket was created.", why: `${c.reviewer ? `${c.reviewer} approved it.` : "A person approved it."} The case is closed, and the next similar case will remember it.` }
+      return { now: "Approved. One ticket was created.", why: "The case is closed, and the next similar case will remember it." }
     case "rejected":
-      return { now: "Rejected. No ticket was created.", why: `${c.reviewer ? `${c.reviewer} rejected the draft.` : "A person rejected the draft."} The case is closed, and the next similar case will remember it.` }
+      return { now: "Rejected. No ticket was created.", why: "The case is closed, and the next similar case will remember it." }
     case "closed":
       return c.ending === "no_defect"
         ? { now: "The photo shows no defect.", why: "There is nothing to investigate, so the run has ended." }

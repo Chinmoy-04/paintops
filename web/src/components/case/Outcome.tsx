@@ -19,7 +19,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
   const again = (primary: boolean) => <Onward source={(c.event ?? detail?.event)?.source} primary={primary} recorded={recorded} />
   if (c.moment === "approved")
     return (
-      <Box icon={CheckIcon} tone="text-st-ok" title="One ticket was created">
+      <Box icon={CheckIcon} tone="text-st-ok" title="Your ticket">
         <p className="text-sm">
           <strong className="font-semibold">{c.draft && readable(c.draft.title)}</strong>
           <br />
@@ -29,7 +29,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
         </p>
         {c.comment && <p className="text-sm text-muted-foreground">Comment: "{c.comment}"</p>}
         <p className="text-sm text-muted-foreground">
-          The car moves on in the picture only. PaintOps is not connected to a line: everything is <Term id="synthetic">synthetic</Term>.
+          The car moves on in the picture only: no real line is connected.
         </p>
         <div className="flex flex-wrap gap-2">
           {!recorded && (
@@ -45,8 +45,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
     )
   if (c.moment === "rejected")
     return (
-      <Box icon={XIcon} tone="text-st-fail" title="No ticket was created">
-        <p className="text-sm text-muted-foreground">The draft was rejected. The reason is stored, so a similar case will get a second look.</p>
+      <Box icon={XIcon} tone="text-st-fail" title="What now?">
         {c.comment && <p className="text-sm">Comment: "{c.comment}"</p>}
         <div className="flex flex-wrap gap-2">{again(true)}</div>
         {c.draft && <Draft draft={c.draft} />}
@@ -54,10 +53,8 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
     )
   if (c.moment === "closed")
     return (
-      <Box icon={EyeIcon} tone="text-foreground" title={c.ending === "no_defect" ? "Nothing to do" : "Only watched, no ticket"}>
-        <p className="text-sm text-muted-foreground">
-          {c.ending === "no_defect" ? "The panel in the photo is good." : "No person is asked while a defect is rare and not serious. If it keeps coming back, the same rule asks for your decision."}
-        </p>
+      <Box icon={EyeIcon} tone="text-foreground" title="What now?">
+        {c.ending !== "no_defect" && <p className="text-sm text-muted-foreground">If the defect keeps coming back, the rule asks for your decision.</p>}
         <div className="flex flex-wrap gap-2">{again(true)}</div>
       </Box>
     )
