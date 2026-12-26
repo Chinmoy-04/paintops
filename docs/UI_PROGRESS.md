@@ -14,7 +14,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | merged | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
 | U6 | Control room, review and tickets | merged | [39](https://github.com/Chinmoy-04/paintops/pull/39) |
-| U7 | Under the hood | PR open | |
+| U7 | Under the hood | PR open | [40](https://github.com/Chinmoy-04/paintops/pull/40) |
 | U8 | Final polish and release | not started | |
 
 ## Decisions
