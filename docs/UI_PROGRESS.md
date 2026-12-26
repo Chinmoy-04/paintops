@@ -116,7 +116,12 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 
 - 2026-12-26, U5 review by the user: **a Demo scenario with a photo** was asked for and added (`booth06_photo`). The other choices
   above were accepted, except that the user asked why the reference study was skipped. There was no good reason: it was in the
-  plan and possible. It is still open.
+  plan and possible.
+- 2026-12-26, U5: **the reference study, done after the build**: resolve.ai (incidents), incident.io (investigations) and the
+  Heidelberg Materials CCUS Experience (choosing in 3D; its zones did not open in the test, so only the overview was seen).
+  Confirmed: evidence and approval on one screen, labelled booths, no intro cards before the choice. Proposed, waiting for the user:
+  each specialist row starts with its conclusion in words; every lookup shows its result as it arrives; the end of a case offers the
+  next scenario by name.
 
 ## U5: what was built
 
