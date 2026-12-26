@@ -41,6 +41,7 @@ export const u = {
   run: uniform(0),
   shade: uniform(0),
   scan: uniform(-20), // where the measuring frame of the neighbour booth stands
+  coat: uniform(0), // the close-up of a primer or base booth: how many metres earlier in the line it stands
   fog: uniform(0.012), // the hall's haze: how dense, its colour, and how far it hides the rest of the plant
   fogColor: uniform(new Color()),
   veil: uniform(1),
@@ -184,17 +185,18 @@ export function carPaint(web: DataTexture, skin: DataTexture, only: F = float(1)
   const plane = bodyPlane()
   const s = texture(skin, plane.uv.mul(2.4)) // red, green: the dimples of orange peel; blue: droplets
   const X = positionWorld.x
+  const line = X.sub(u.coat) as F // where along the paint line this point is
   const p = positionGeometry
 
   // ---- coats. The guns move up and down while the body moves past, so the edge of the wet film is slanted.
   const coat = (gun: number) => {
-    const cover = smoothstep(-0.3, 0.34, X.sub(gun).sub(p.y.sub(0.6).mul(0.22))) as F
+    const cover = smoothstep(-0.3, 0.34, line.sub(gun).sub(p.y.sub(0.6).mul(0.22))) as F
     return smoothstep(s.b, s.b.add(0.22), cover.mul(1.24)) as F
   }
   const primer = coat(-31.2)
   const base = coat(-15.2)
   const clear = coat(GUN_X)
-  const since = max(X.sub(GUN_X), 0) as F // metres since the clear went on
+  const since = max(line.sub(GUN_X), 0) as F // metres since the clear went on
   const wet = exp(since.mul(-0.55)) as F
 
   // ---- the surface: orange peel everywhere it is wanted, and a little on clear that has not flowed out yet

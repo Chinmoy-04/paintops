@@ -257,6 +257,15 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
     .work-scrim[data-place="investigation"] { background: linear-gradient(to bottom, oklch(from var(--background) l c h / 20%) 26svh, oklch(from var(--background) l c h / 94%) 38svh); }
     .case-title { padding-top: 22svh; }
 }
+/* The control room: the text on the left, the plant beside it. The close-up of a booth: the other way round. */
+@media (min-width: 64rem) {
+    .work-scrim[data-place="control"] { background: linear-gradient(to right, oklch(from var(--background) l c h / 96%) 38%, oklch(from var(--background) l c h / 0%) 56%); }
+    :root:has([data-plan]) .work-scrim[data-place="control"] { background: oklch(from var(--background) l c h / 94%); }
+    .work-scrim[data-place="booth"] { background: linear-gradient(to left, oklch(from var(--background) l c h / 92%) 24rem, oklch(from var(--background) l c h / 0%) 34rem), linear-gradient(to bottom, oklch(from var(--background) l c h / 88%) 90px, oklch(from var(--background) l c h / 0%) 230px); }
+}
+@media (max-width: 63.99rem) {
+    .work-scrim[data-place="booth"] { background: linear-gradient(to bottom, oklch(from var(--background) l c h / 90%) 190px, oklch(from var(--background) l c h / 0%) 270px, oklch(from var(--background) l c h / 0%) 52svh, oklch(from var(--background) l c h / 94%) 68svh); }
+}
 .work-scrim::after {
     content: ""; position: absolute; inset: 0; background: var(--background); opacity: calc(var(--scrolled, 0) * 0.93);
 }

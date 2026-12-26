@@ -18,6 +18,7 @@ import { caustics, detail, fresnel, makeSurfaces, softShadow, surfaceMap, toView
 import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
 import { BOOTH_X, layers, LINE_Z, LINES, type State } from "./stations"
+import type { Sign } from "./store"
 
 // Builds the plant once: the clearcoat booth of the middle line in detail, its two neighbours and the other six booths
 // simply, the inspection tunnel and the rework bay. pose() moves it to a state; nothing here reads the page.
@@ -33,6 +34,8 @@ const FINISHED = 10.3 // where the inspection tunnel begins
 const SHELL_Y = P.skidTop - 0.07
 const RATE = phaseRate(P.nominal) * 0.55 // the guns' strokes per second, calmer than the real ones
 
+/** What a page adds to the state: the signs of the control room, and the booth of the close-up. */
+export type Extra = { signs: Record<string, Sign>; pulses: Record<string, number>; close: { id: string; coat: string; speed: number } | null }
 export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number; mist: number; points: number }
 type Solids = Map<string, BufferGeometry>
 type Level = "high" | "medium" | "low"
@@ -309,7 +312,9 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   }
   // the neighbour booth of chapter 4 is the same model
   const wallParts = build(walls, ["Walls", "WallSteel", "WallGlass"], solidMat, wallTube, undefined, 1)
-  build(walls, ["Signs"])
+  const signs = new Group()
+  walls.add(signs)
+  build(signs, ["Signs"])
   const ceilingParts = build(ceiling, ["CeilingFrame", "FilterCushions"], overhead, wallTube, undefined, 0.5)
   const lightParts = build(lights, ["CeilingLamps", "LowStrip"], solidMat, ceilingLamp)
   const pipeParts = build(pipes, ["Pipes"], pipeMat, wallTube, undefined, 0.4)
@@ -656,6 +661,45 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       mesh(mergeGeometries(row.map((s) => g.clone().translate(s.x - 1, 0, s.z))), farMats[name], into)
     g.dispose()
   }
+  // their floor grating, spray gantry and pipes, seen from above only: part of the same material, so no booth looks empty
+  if (realPit) {
+    const g = solidOf(["Grating", "Reciprocator", "Pipes"], true)
+    mesh(mergeGeometries(others.map((s) => g.clone().translate(s.x - 1, 0.03, s.z))), solidMat, inTheWay)
+    g.dispose()
+  }
+
+  // ------------------------------------------------------------------ the control room's signs: a frame on the floor round a booth
+  // Nine frames in one mesh; each takes its colour from its points.
+  const frame = [box(14.2, 0.02, 0.4, 0, 0, 3.4), box(14.2, 0.02, 0.4, 0, 0, -3.4), box(0.4, 0.02, 6.4, 6.9, 0, 0), box(0.4, 0.02, 6.4, -6.9, 0, 0), box(13.4, 0.01, 6.4)]
+  const PER = frame.map((g) => g.getAttribute("position").count)
+  const frames = mergeGeometries(spots.flatMap((s) => frame.map((g) => g.clone().translate(s.x, 0.03, s.z))))
+  const frameColor = new BufferAttribute(new Float32Array(frames.getAttribute("position").count * 4), 4)
+  frames.setAttribute("color", frameColor)
+  const uSigns = uniform(0)
+  const signMat = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }))
+  const signColor = vertexColor() as unknown as Node<"vec4">
+  signMat.colorNode = signColor.rgb.mul(0.8) // a deeper colour than a lamp: this is paint on a daylit floor
+  signMat.opacityNode = signColor.a.mul(uSigns)
+  const floorSigns = mesh(frames, signMat, plant)
+  const shownSign = spots.map(() => ({ color: new Color(), k: 0, beat: 0 }))
+  const signsAt = (extra: Extra, dt: number, time: number) => {
+    let p = 0
+    spots.forEach((s, i) => {
+      const now = shownSign[i]
+      const sign = extra.signs[s.id] ?? null
+      // a step has just arrived: the floor of the booth lights up once
+      const age = (performance.now() - (extra.pulses[s.id] ?? -1e9)) / 1000
+      now.beat = age < 1.4 ? 1 - age / 1.4 : 0
+      if (sign || now.beat) now.color.lerp(sign === "wait" ? c.wait : sign === "fail" ? c.fail : c.agent, now.k < 0.02 ? 1 : 1 - Math.exp(-6 * dt))
+      now.k += ((sign ? 1 : 0) - now.k) * (1 - Math.exp(-5 * dt))
+      const breath = sign === "run" ? 0.75 + 0.25 * Math.sin(time * 4) : 1
+      PER.forEach((count, part) => {
+        const a = part < 4 ? now.k * breath : Math.max(now.k * 0.2, now.beat * 0.5)
+        for (let n = 0; n < count; n++, p++) frameColor.setXYZW(p, now.color.r, now.color.g, now.color.b, a)
+      })
+    })
+    frameColor.needsUpdate = true
+  }
 
   // Every other booth has its own pair of robots at work, seen from above. The aisle's instruments stand where one of them would.
   const crew = others.flatMap((s, i) => [-1, 1].filter((side) => !(side === 1 && s.z < 0 && s.x === 1)).map((side) => ({ booth: i, side })))
@@ -878,7 +922,16 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   let phase = 0.2
   let run = 0 // how far the running plant has moved the lines, beyond the scroll
 
-  const pose = (s: State, dt: number, time: number, highlight: string | null, narrow: boolean) => {
+  const pose = (s: State, dt: number, time: number, highlight: string | null, narrow: boolean, extra: Extra) => {
+    // the close-up shows the booth's own coat and runs at its own line speed
+    const close = extra.close
+    u.coat.value = close ? GUN_X - COAT_X[["primer", "base", "clear"].indexOf(close.coat)] : 0
+    gate.visible = !close // nobody is asked anything there, and its raised bar would cross the picture
+    signs.visible = !close || close.id === "BOOTH-06" // the lettering on the wall is this booth's
+    uSigns.value = s.signs
+    floorSigns.visible = s.signs > 0.01
+    if (floorSigns.visible) signsAt(extra, dt, time)
+    const rate = close ? phaseRate(close.speed) : RATE
     u.time.value = time
     u.key.value = s.key
     u.wall.value = s.wall
@@ -907,8 +960,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     // a whole lap looks like none (the row repeats), so only its fraction moves the cars
     // In the last chapter the lines run by themselves. On the way back they stop at a whole number of places, which looks the
     // same as none.
-    run += dt * 0.75 * s.flow
-    if (s.flow < 0.05) run = Math.abs(run - Math.round(run / PITCH) * PITCH) < 1e-3 ? 0 : run + (Math.round(run / PITCH) * PITCH - run) * (1 - Math.exp(-4 * dt))
+    run += close ? (dt * close.speed) / 60 : dt * 0.75 * s.flow
+    if (!close && s.flow < 0.05) run = Math.abs(run - Math.round(run / PITCH) * PITCH) < 1e-3 ? 0 : run + (Math.round(run / PITCH) * PITCH - run) * (1 - Math.exp(-4 * dt))
     const line = s.dist + (s.lap - Math.floor(s.lap + 1e-6)) * PITCH + run
     // Until the camera is back at the booth (chapter 7) the line ahead of the story's car is empty: nothing stands between it
     // and the camera, and no car appears or leaves at the line's end while the camera passes it.
@@ -966,12 +1019,12 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     }
 
     // robots: always breathing; the guns fire while a body is passing them
-    phase += dt * RATE
+    phase += dt * rate
     const k = stroke01(phase)
     const [a2, a3, a4] = armPose(k, shape)
     const body = carX.some((x) => Math.abs(x - GUN_X) < P.body.l / 2)
     u.phase.value = phase
-    u.rate.value = RATE
+    u.rate.value = rate
     u.stroke.value = k
     u.shafts.value = (1 - s.explode) * (1 - 0.7 * s.xray)
     u.spray.value += ((body && s.wait < 0.5 && s.xray < 0.5 ? 1 : 0) - u.spray.value) * Math.min(1, dt * 6)

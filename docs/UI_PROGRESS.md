@@ -12,8 +12,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
 | U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
 | U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
-| U5 | Demo and live investigation | PR open | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
-| U6 | Control room, review and tickets | not started | |
+| U5 | Demo and live investigation | merged | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
+| U6 | Control room, review and tickets | PR open | PR_LINK |
 | U7 | Under the hood | not started | |
 | U8 | Final polish and release | not started | |
 
@@ -145,6 +145,48 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - **Findings, Agents and What-if share one row layout** (`investigation/Row.tsx`) and two sizes. Steps is unchanged. Without a model
     the joint cause only repeats the findings, so it is left out there.
   - "Recorded run, synthetic data" above the title is gone; the explanation of "synthetic" is on the line in the sidebar.
+
+- 2026-12-26, U6: **the user asked for the phase to go as far as it can without them** and will review afterwards. Claude chose, and
+  these can be changed: no stills were shown for approval first; the choices below.
+  - **Only what needs attention is marked.** A normal booth has a small name and nothing on its floor; yellow and red frames mean something.
+  - A reading outside normal is **red** with a sign and words; yellow stays for "a person is needed".
+  - The **plant in 3D is the first view on wide screens**, the plan below 75rem, without the live world, or by choice. It was 2D first before.
+  - The plant's lines **move while they are on screen**, at about 30 frames a second, and rest when the page is scrolled away.
+  - "Shift view / Demo" is gone from the top: the scenarios are the last section of the control room, and the Demo page is unchanged.
+  - The old 3D floor (`PlantFloor3D.tsx`) and the package `@react-three/drei`, which only it used, are removed. `sims/booth.html` stays until U8.
+
+## U6: what was built
+
+- **Control room** (`pages/ControlRoom.tsx`): one sentence says what waits and what is outside normal, one yellow button leads to the most
+  urgent case, "Needs a look" lists only the booths with a reason. The plant stands beside it; choosing a booth, there or in the
+  list, shows its readings against normal and its cases, waiting ones first. Below: numbers, cases, live steps, photos, test cases.
+- **The plant** (`components/plant/Floor.tsx`): real buttons over the nine booths (`placeBooths()`), or the same booths as a plan. Both
+  work by keyboard, and focus moves along when a panel replaces the button that was pressed.
+- **States on the floor** (`signs` in `stations.ts`, `signsAt()` in `build.ts`): one mesh of nine frames, coloured through its points. A
+  step on the live feed lights up its booth once. The other eight booths now have the grating, gantry and pipes, in one merged mesh.
+- **Booth close-up** (`#/booths/BOOTH-03`, `pages/Booth.tsx`): the camera flies in from the plant. The line-speed slider drives the
+  picture and the numbers from `kin.js` (film build, overlap, cars per hour). Four views, or drag to look round. Primer and
+  basecoat booths show their own coat (`u.coat`).
+- **States, limits and words** are in `lib/plant.ts`. The API sends no normal values for a booth, and the plan allows no backend
+  change: normal is what the synthetic plant produces, the limits are the environment specialist's. `tests/plant.test.ts` reads both from the
+  Python files and fails when they change.
+- **Review inbox:** the most serious case first, then the longest waiting, each with its reason in plain words (`components/plant/Why.tsx`, from
+  `concludes()`), and photos that need a name in the same place.
+- **Tickets:** a list to scan and search, and the chosen ticket beside it: why it was opened with readings against normal, who decided,
+  the procedures, the full text on request.
+- **Severity has a shape** as well as a colour (`SeverityMark`), on every page. Photos show their heatmap on hover or focus.
+- Pictures: [`ui/u6-control.webp`](ui/u6-control.webp), [`ui/u6-work.webp`](ui/u6-work.webp), [`ui/u6-phone.webp`](ui/u6-phone.webp).
+
+## U6: measurements
+
+- Same laptop, 1440x900, frame rate cap off, development build: the plant from above 5.1 ms on high and 3.6 ms on medium, the close-up 5.1 ms on
+  high. At most 255 draw calls and 1.61 million triangles on high (1.29 million before the phase).
+- The control room draws about 25 to 30 frames a second while it is on screen, 0 when it is scrolled away, 0 behind the review inbox.
+- Memory on medium: 120 geometries and 28 textures before and after two tours of five pages.
+- Text contrast: 0 misses at 1440x900 (975 lines) and 390x844 (667).
+- Checked in the browser: flight into a booth, slider, a live run seen from the control room, revise, approve, ticket; reduced motion; WebGL off; API
+  stopped; 1024x768 and 768x1024; themes red and sand.
+- `npm run lint`, `npm run build`, 41 web tests, 211 Python tests (2 skipped).
 
 ## U5: what was built
 
@@ -450,6 +492,13 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 
 ## Known gaps
 
+- **U6 was not checked** in Docker, against a server that is really read-only, on a real phone, or with a photo that waits for a name
+  (its row in the inbox was built but not seen with data).
+- The latest reading is one value, while the agents compare the mean of the last hour. Near a limit the two can disagree.
+- The close-up always shows the same booth model. Its car, coat, speed and numbers belong to the chosen booth; the defect is not shown there.
+- The close-up draws at the full frame rate for as long as it is open (U8, optimisation).
+- `web/public/models/cars.glb` is no longer used by the site (U8 removes unused files, after asking).
+
 - **U5's main test is still open: a newcomer has not tried it.** The plan asks the user to do this, ideally with somebody new.
 - U5 was not checked with the real model, in Docker, or against a server that is really read-only (the same path as with the
   API stopped was checked).
@@ -463,7 +512,6 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - `THREE.Clock` deprecation warning in the console: it comes from Fiber 9.8.2, not from our code.
 - Draw calls pass the guide value of 160 in the third and the last chapter, and high passes 1.2 million triangles in the last.
   Frame times are far below the limit.
-- The other eight booths are still simple shells; U6 gives them detail.
 - A car turns from bare to finished as it passes x = 10.3 m; it is outside the picture or far away when that happens.
 - Each drop to a lower tier leaves some textures behind (47, then 64, then 66). It can happen twice per visit at most.
 - High loads about 0.4 s later than U3 and has longer gaps while it does, behind the drawing. A profile shows the page's own
@@ -473,12 +521,15 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U6)
+## Next phase: start here (U7)
 
-- Reuse from U5: `<Term>` and `terms.ts` for every technical word, `readingsOf()` for values against normal, `statusOf()`.
-- `placeBooths()` lays real buttons over booths in the shared world: the plant floor can use the same.
-- `plantState(booth, dive)` holds the lean and the flight; every booth is the same model, only the one at x = 1, z = 0 is
-  drawn in full, so a visit to any booth changes to that one behind the page transition.
+- Reuse from U6: `Scale` and `Readings` (a value against normal), `Reasons` and `useCases()` (why a case exists), `SeverityMark`,
+  `boothName()`, `defectName()` and `ticketTitle()` for the words.
+- `Compare` and `Retrieval` still write `BOOTH-03` and raw defect names in places; the work pages now say "Booth 3" and "Orange peel".
+- A page that uses the picture as its main view: a place in `PLACES`, its own `.work-scrim[data-place]` rule, a still (`ONLY=name node
+  scripts/stills.mjs`), and `world.shown` or `world.busy` while it has to move.
+- What a page adds to the picture goes through `Extra` in `build.ts`.
+- New pages belong in the list of `scripts/contrast.mjs`.
 - After a change to the graph, the specialists or the scenarios: `python scripts/record_runs.py`, then `npm test`.
 - `ONLY=case node scripts/stills.mjs` renders only some stills. `raw` in `shoot.mjs` takes pictures while the camera moves.
 

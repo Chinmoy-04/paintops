@@ -14,6 +14,7 @@ import { api } from "@/lib/api"
 import { NAV, navName } from "@/lib/nav"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
+import { Booth } from "@/pages/Booth"
 import { Compare } from "@/pages/Compare"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Home } from "@/pages/Home"
@@ -147,6 +148,7 @@ function WorkPage({ route, tone }: { route: Route; tone: "light" | "dark" }) {
       <main className="page-in flex min-w-0 flex-1 flex-col">
         <ReadOnlyBanner />
         {route.name === "control" && <ControlRoom />}
+        {route.name === "booth" && <Booth key={route.id} id={route.id} />}
         {route.name === "investigation" && <Investigation key={route.id} id={route.id} />}
         {route.name === "recorded" && <RecordedRun key={route.scenario} scenario={route.scenario} />}
         {route.name === "review" && <ReviewInbox />}

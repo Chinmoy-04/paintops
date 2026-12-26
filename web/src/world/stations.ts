@@ -36,6 +36,7 @@ export const CHANNELS = [
   "explode", // the booth in layers, one after the other
   "plant", // the other eight booths
   "flow", // the plant runs: cars move along all lines and every booth paints
+  "signs", // each booth's state as a frame on the floor round it (the control room)
   "day", // 1: the hall is daylit (production); 0: dark (agents are investigating)
 ] as const
 export type Channel = (typeof CHANNELS)[number]
@@ -48,7 +49,7 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, fail: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, fail: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, signs: 0, day: 1,
 }
 
 /** In the aisle, in front of one of the neighbour's four windows. */
@@ -221,7 +222,8 @@ export const LIT = CHAPTERS.map((_, i) => i !== 2 && i !== 3)
 /** One place in the building per app page (the plan's "Path through the app"). */
 const at = (s: Partial<State>): State => ({ ...BASE, sx: 0.21, sy: -0.31, day: 0, ...s })
 export const PLACES = {
-  control: at({ day: 1, px: 36, py: 21, pz: 12, tx: -8, ty: 0, tz: 0, fov: 30, plant: 1, sy: -0.2 }),
+  control: at({ day: 1, px: 40, py: 40, pz: 5, tx: -12.5, ty: 0, tz: 0, fov: 34, sx: 0.2, sy: -0.03, dist: 24, plant: 1, flow: 1, signs: 1 }),
+  booth: at({ day: 1, px: 10.2, py: 2.7, pz: 6.6, tx: 1.5, ty: 1.35, tz: 0, fov: 36, sx: -0.075, sy: 0.02 }),
   investigation: at({ px: 6.4, py: 2.5, pz: 8.2, tx: 1.8, ty: 1.35, fov: 30, xray: 1, env: 0.7, equip: 0.7, key: 0.6, wall: 0.5 }),
   review: at({ day: 1, px: 10.6, py: 1.8, pz: 4.6, tx: 4.2, ty: 1.4, fov: 32, wait: 1, key: 0.5, wall: 0.5 }),
   tickets: at({ day: 1, px: 13.2, py: 1.6, pz: 4.4, tx: 6.6, ty: 1.2, fov: 32, ok: 1, dist: 3 }),
@@ -310,6 +312,38 @@ export function plantState(booth: string | null, dive: boolean, narrow = false):
   if (dive) return { ...s, px: b.x + 15, py: 13.5, pz: b.z + 5, tx: b.x, ty: 1, tz: b.z, fov: narrow ? 48 : 36, sx: 0, sy: 0 }
   const k = 0.14
   return { ...s, px: s.px + (b.x - s.tx) * k * 0.6, tx: s.tx + (b.x - s.tx) * k, tz: s.tz + (b.z - s.tz) * k, pz: s.pz + (b.z - s.tz) * k * 0.6 }
+}
+
+/** The control room: the whole plant, leaning toward the booth that is selected. */
+export function controlState(booth: string | null, narrow = false): State {
+  const s = placeState("control", narrow)
+  const b = booth ? boothPlace(booth) : null
+  if (!b) return s
+  const k = 0.1
+  return { ...s, px: s.px + (b.x - s.tx) * k * 0.6, tx: s.tx + (b.x - s.tx) * k, tz: s.tz + (b.z - s.tz) * k, pz: s.pz + (b.z - s.tz) * k * 0.6 }
+}
+
+/** The close-up of one booth, from four places. */
+export const BOOTH_VIEWS = {
+  front: {},
+  side: { px: 1.4, py: 1.9, pz: 9.6, tx: 1, ty: 1.35, tz: 0, fov: 38 },
+  guns: { px: 3.4, py: 2.1, pz: 3.5, tx: -0.3, ty: 1.35, tz: 0.35, fov: 36 },
+  above: { px: 9.5, py: 15.5, pz: 3, tx: 0.8, ty: 0.6, tz: 0, fov: 34 },
+} satisfies Record<string, Partial<State>>
+export type BoothView = keyof typeof BOOTH_VIEWS
+
+/** `turn`: how far the reader has dragged the camera round the car, in radians, sideways and up. */
+export function closeUp(view: BoothView, turn: { x: number; y: number }, narrow = false): State {
+  const s: State = { ...PLACES.booth, ...BOOTH_VIEWS[view] }
+  const [dx, dy, dz] = [s.px - s.tx, s.py - s.ty, s.pz - s.tz]
+  const flat = Math.hypot(dx, dz)
+  const far = Math.hypot(flat, dy)
+  const round = Math.atan2(dz, dx) + turn.x
+  const up = Math.min(1.35, Math.max(0.04, Math.atan2(dy, flat) + turn.y))
+  Object.assign(s, { px: s.tx + far * Math.cos(up) * Math.cos(round), py: s.ty + far * Math.sin(up), pz: s.tz + far * Math.cos(up) * Math.sin(round) })
+  // the booth's back wall and its neighbour stand behind it: the camera stays on the open side
+  s.pz = Math.max(s.pz, -1.6)
+  return narrow ? { ...phoneOf(s), sy: -0.09 } : s
 }
 
 /** Moves every channel of `cur` toward `goal` (exponential damping); returns true while something still moves. */

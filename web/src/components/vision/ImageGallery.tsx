@@ -86,10 +86,10 @@ function GalleryItem({ img, heat, onLabelled }: { img: ImageInfo; heat: boolean;
   const href = img.investigation_id ? `#/investigations/${img.investigation_id}` : undefined
   return (
     <li className={cn("flex flex-col overflow-hidden panel", img.status === "needs_label" ? "border-st-wait/60" : "border-border")}>
-      <a href={href} className="relative block aspect-square bg-background" aria-label={`Open the investigation of ${img.event_id}`}>
+      <a href={href} className="group relative block aspect-square bg-background" aria-label={`Open the investigation of ${img.event_id}`}>
         <img src={apiUrl(img.image_url)} alt={`Panel image, ${words(shown) || "unlabelled"}`} className="size-full object-cover" loading="lazy" />
-        {heat && img.heatmap_url && (
-          <img src={apiUrl(img.heatmap_url)} alt="" aria-hidden className="pointer-events-none absolute inset-0 size-full object-cover" />
+        {img.heatmap_url && (
+          <img src={apiUrl(img.heatmap_url)} alt="" aria-hidden loading="lazy" className={cn("pointer-events-none absolute inset-0 size-full object-cover transition-[clip-path] duration-700 ease-paint motion-reduce:transition-none", heat ? "[clip-path:inset(0)]" : "[clip-path:inset(0_100%_0_0)] group-hover:[clip-path:inset(0)] group-focus-visible:[clip-path:inset(0)]")} />
         )}
       </a>
       <div className="flex flex-col gap-0.5 p-2 text-xs">

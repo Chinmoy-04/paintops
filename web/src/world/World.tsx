@@ -25,6 +25,8 @@ declare global {
 }
 
 const tag = new Vector3()
+/** What the page on screen adds to the picture (build.ts, Extra). */
+const extra = () => ({ signs: world.signs, pulses: world.pulses, close: world.view.kind === "place" && world.view.place === "booth" ? world.close : null })
 /** How long the page transition needs until it covers the screen (`paint-pass` in index.css): the camera changes booths behind it. */
 const COVERED_AFTER = 0.4
 
@@ -244,7 +246,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       })
       // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
       // seconds, and again each time a new part of the plant comes into view.
-      plant.pose(goalState(), 0, 0, null, world.narrow)
+      plant.pose(goalState(), 0, 0, null, world.narrow, extra())
       const undo = plant.showAll()
       clear = () => {
         offLook()
@@ -351,7 +353,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
     if (l.plan > 0 && !HOLD_PLAN && l.frames > 8 && !covered()) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
     u.plan.value = l.plan > 0 ? 1 : 0
-    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, !story || l.at > LAST - 0.1 ? world.highlight : null, world.narrow)
+    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, !story || l.at > LAST - 0.1 ? world.highlight : null, world.narrow, extra())
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
@@ -382,7 +384,8 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     }
     if (world.chart) placeChart(world.chart, plant.chart, camera, size.width, size.height)
     if (world.booths.length) {
-      const show = story && l.at > LAST - 0.05 && s.plant > 0.9 && !world.dive
+      const control = world.view.kind === "place" && world.view.place === "control"
+      const show = (control ? s.signs > 0.9 : story && l.at > LAST - 0.05 && s.plant > 0.9) && !world.dive
       world.booths[0].parentElement!.toggleAttribute("data-on", show)
       if (show) placeBooths(camera, size.width, size.height)
     }
@@ -410,6 +413,11 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       moving,
+    }
+    // The control room is watched for hours: its plant runs at about 30 frames a second, and only while it is on screen.
+    if (world.shown && !moving && world.view.kind === "place" && world.view.place === "control") {
+      if (document.visibilityState === "visible") window.setTimeout(invalidate, 28)
+      return
     }
     // Home is alive; behind a work page the world stops once the camera has arrived.
     if (document.visibilityState === "visible" && (story || moving || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()

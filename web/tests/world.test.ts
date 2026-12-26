@@ -105,7 +105,7 @@ test("damping arrives at the goal and then reports rest", () => {
   let steps = 0
   while (damp(cur, goal, 5, 1 / 60)) assert.ok(++steps < 2000)
   assert.deepEqual(cur, goal)
-  assert.ok(Object.keys(PLACES).length === 9)
+  assert.ok(Object.keys(PLACES).length === 10)
 })
 
 const caps = { webgl: true, webgpu: true, reducedMotion: false, coarsePointer: false, width: 1440, cores: 16, memory: 32 }

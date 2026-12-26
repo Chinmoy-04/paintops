@@ -20,6 +20,11 @@ export function ago(ts: string | null | undefined, now = Date.now()): string {
   return `${Math.round(s / 86400)} d ago`
 }
 
+/** The day and time of a sensor reading. The synthetic plant has its own calendar, so "57 days ago" would mislead. */
+export function when(ts: string | null | undefined): string {
+  return ts ? parseTs(ts).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }) : "never"
+}
+
 export const words = (s: string | null | undefined) => (s ?? "").replaceAll("_", " ")
 
 /** SOP titles and ticket text use em dashes ("SOP-PAINT-001 — Title"); the UI writes a plain hyphen. */

@@ -41,12 +41,23 @@ export function StatusBadge({ status, className }: { status: string; className?:
   )
 }
 
-const SEVERITY: Record<string, Tone> = { high: "fail", medium: "wait", low: "idle" }
+/** A shape for each severity, so that it can be read without colour: more corners and more ink mean more serious. */
+const MARK: Record<string, string> = { low: "M6 2.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7Z", medium: "M6 1.5L11 10.5H1Z", high: "M6 0.5L11.5 6L6 11.5L0.5 6Z", critical: "M3.7 0.5H8.3L11.5 3.7V8.3L8.3 11.5H3.7L0.5 8.3V3.7Z" }
+export function SeverityMark({ severity, className }: { severity: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 12 12" className={cn("size-2.5 shrink-0", className)} fill={severity === "low" ? "none" : "currentColor"} stroke="currentColor" strokeWidth={severity === "low" ? 1.5 : 0} aria-hidden>
+      <path d={MARK[severity] ?? MARK.low} />
+    </svg>
+  )
+}
+
+const SEVERITY: Record<string, Tone> = { critical: "fail", high: "fail", medium: "wait", low: "idle" }
 
 export function SeverityBadge({ severity }: { severity: string | null }) {
   if (!severity) return <span className="text-xs text-muted-foreground">-</span>
   return (
-    <span className={cn("inline-flex h-5 items-center rounded-full border px-2 text-xs font-medium capitalize", TONE[SEVERITY[severity] ?? "idle"])}>
+    <span className={cn("inline-flex h-5 items-center gap-1 rounded-full border px-2 text-xs font-medium capitalize", TONE[SEVERITY[severity] ?? "idle"])}>
+      <SeverityMark severity={severity} />
       {severity}
     </span>
   )

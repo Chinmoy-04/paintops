@@ -1,9 +1,12 @@
 import { flushSync } from "react-dom"
-import { caseLit, caseState, LAST, PLACES, placeState, plantState, storyState, type CaseView, type Place, type State } from "./stations"
+import { caseLit, caseState, closeUp, controlState, LAST, PLACES, placeState, plantState, storyState, type BoothView, type CaseView, type Place, type State } from "./stations"
 
 // What the pages tell the 3D world, outside React: the canvas reads it every frame, and scrolling must not re-render.
 
 export type View = { kind: "story"; progress: number; chapter: number } | { kind: "place"; place: Place }
+
+/** What the control room says about a booth; `null` when nothing is special there. */
+export type Sign = "wait" | "fail" | "run" | null
 
 const listeners = new Set<() => void>()
 export const world = {
@@ -21,6 +24,13 @@ export const world = {
   busy: false,
   /** Buttons laid over the booths that can be chosen (data-booth), kept in place by the world. */
   booths: [] as HTMLElement[],
+  /** Each booth's state in the control room, and when its last step arrived (performance.now). */
+  signs: {} as Record<string, Sign>,
+  pulses: {} as Record<string, number>,
+  /** The control room's plant is on screen: its lines run. */
+  shown: false,
+  /** The booth of the close-up: its coat, its line speed in m/min, and where the reader looks from. */
+  close: { id: "BOOTH-03", coat: "clear", speed: 3.5, view: "front" as BoothView, turn: { x: 0, y: 0 } },
   /** The names of the booth's layers in chapter 7: the world keeps them on their layers. */
   tags: [] as HTMLElement[],
   /** The page's own bars and words over the results in chapter 5: the world keeps them in place. */
@@ -48,6 +58,8 @@ export function setDay(day: number) {
 export function goalState(): State {
   if (world.dive) return plantState(world.dive, true, world.narrow)
   if (world.view.kind === "story") return world.highlight && world.view.progress >= LAST - 0.02 ? plantState(world.highlight, false, world.narrow) : storyState(world.view.progress, world.narrow)
+  if (world.view.place === "control") return controlState(world.highlight, world.narrow)
+  if (world.view.place === "booth") return closeUp(world.close.view, world.close.turn, world.narrow)
   return world.view.place === "investigation" && world.case ? caseState(world.case, world.narrow) : placeState(world.view.place, world.narrow)
 }
 export const isPlace = (name: string): name is Place => name in PLACES
