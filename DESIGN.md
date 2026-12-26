@@ -22,7 +22,9 @@ copper**; eight other themes can be chosen in the menu (`lib/look.ts`). The disp
 | Green / red | `--st-ok`, `--st-fail` | Approved or healthy / failed or rejected, always with an icon and a word |
 | Pale hall or near-black, and its ink | `--background`, `--card`, `--foreground` | Ground, panels, text; the values follow the tone |
 
-- State is never colour alone (`web/src/components/status.tsx`).
+- State is never colour alone (`web/src/components/status.tsx`). Severity has a shape too: circle, triangle, diamond, octagon.
+- **Mark the exception, not the rule:** in the plant only booths that need attention have a colour. Outside normal is red, a person needed is yellow.
+- A value against normal is always the same scale (`components/plant/Scale.tsx`): grey band = normal, thin line = usual, marker = now.
 - No gradient text. Titles use `--paint` flat. The paint gradient is for areas: transition, menu, next stop.
 - Vivid colour goes into light, paint, headings, charts and state. Long text and tables sit on `.panel`.
 - Text contrast is at least 4.5:1, also over the 3D scene: `.work-scrim` and `.story-haze` do that.
@@ -92,7 +94,7 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 
 - `stations.ts` holds the whole story as numbers: the same scroll position always gives the same picture.
 - Tiers (`tier.ts`): high, medium, low, still. Chosen from the device, only ever lowered. `?tier=low` forces one.
-- Behind app pages it draws until the camera has arrived, then stops.
+- Behind app pages it draws until the camera has arrived, then stops. The control room's plant moves while it is on screen, at about 30 frames a second.
 - **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
   steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
   strip, the lane lines and a hint in the light.

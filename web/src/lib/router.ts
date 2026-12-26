@@ -7,6 +7,7 @@ export type Route =
   | { name: "home" }
   | { name: "demo" }
   | { name: "control" }
+  | { name: "booth"; id: string }
   | { name: "investigation"; id: string }
   /** A run saved as JSON, for when there is no API or it is read-only. */
   | { name: "recorded"; scenario: string }
@@ -25,6 +26,8 @@ export function parseHash(hash: string): Route {
       return { name: "demo" }
     case "control":
       return { name: "control" }
+    case "booths":
+      return /^BOOTH-0[1-9]$/.test(parts[1] ?? "") ? { name: "booth", id: parts[1] } : { name: "control" }
     case "investigations":
       return parts[1] ? { name: "investigation", id: parts[1] } : { name: "review" }
     case "recorded":
@@ -52,6 +55,8 @@ export function href(route: Route): string {
   switch (route.name) {
     case "investigation":
       return `#/investigations/${route.id}`
+    case "booth":
+      return `#/booths/${route.id}`
     case "recorded":
       return `#/recorded/${route.scenario}`
     case "home":

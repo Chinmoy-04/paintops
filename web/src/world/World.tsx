@@ -11,8 +11,8 @@ import { boothAir, grade } from "./air"
 import { buildWorld, loadModels, type Models, type Reflection } from "./build"
 import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
-import { boothPlace, damp, LAST, storyState, type State } from "./stations"
-import { goalState, onWorld, setDay, world } from "./store"
+import { boothPlace, closeUp, damp, flightState, flown, LAST, storyState, SWAP, type State } from "./stations"
+import { endFlight, goalState, onWorld, setDay, world } from "./store"
 import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
 
 type DrawTier = Exclude<Tier, "still">
@@ -25,6 +25,11 @@ declare global {
 }
 
 const tag = new Vector3()
+/** What the page on screen adds to the picture (build.ts, Extra). */
+const extra = (fly?: Flight | null) => ({ signs: world.signs, pulses: world.pulses, flying: Boolean(fly), air: fly?.swapped && (fly.x || fly.z) ? Math.min(1, fly.since / 0.8) : 1, close: (fly ? fly.swapped : world.view.kind === "place" && world.view.place === "booth") ? world.close : null })
+/** On the way into a booth: where the camera came from, in the axes of that booth, and whether the detailed booth stands there yet. */
+type Flight = { id: string; from: State; x: number; z: number; t: number; swapped: boolean; since: number }
+const FLIGHT = 2.4 // seconds
 /** How long the page transition needs until it covers the screen (`paint-pass` in index.css): the camera changes booths behind it. */
 const COVERED_AFTER = 0.4
 
@@ -44,6 +49,10 @@ function placeBooths(camera: PerspectiveCamera, width: number, height: number) {
     el.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`
     el.style.width = `${(x1 - x0).toFixed(1)}px`
     el.style.height = `${(y1 - y0).toFixed(1)}px`
+    // the beam over the booth's exit: the control room hangs the name there, clear of what happens inside
+    tag.set(b.x + 6, 2.9, b.z).project(camera)
+    el.style.setProperty("--door-x", `${(((tag.x + 1) / 2) * width - x0).toFixed(1)}px`)
+    el.style.setProperty("--door-y", `${(((1 - tag.y) / 2) * height - y0).toFixed(1)}px`)
   }
 }
 /**
@@ -207,10 +216,14 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       scene.background = new Color().copy(c.ground)
       // Haze, thicker with distance. It also hides the other lines and booths until the story needs them (u.veil), so nothing
       // is switched on or off in sight. The floor stays, and only fades far behind.
-      const { x, y, z } = positionWorld
+      const { y } = positionWorld
+      const x = positionWorld.x.sub(u.focus.x)
+      const z = positionWorld.z.sub(u.focus.y)
       // (the booths further up the middle line are not drawn in thick haze, when chapter 7 lifts the bodies to their height)
-      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.9))).mul(smoothstep(0.01, 0.05, y)).max(smoothstep(-6, -17, z))
-      const lineEnd = smoothstep(19.5, 23, x).mul(u.open).mul(step(0.01, y)) // from above, the cars drive off into the haze
+      // on a flight into a booth its whole line goes too, but for the cars: the booth before it, the one after it and their gratings
+      const ahead = smoothstep(8.2, 9.4, x).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(u.focus.z)
+      const elsewhere = max(smoothstep(4.8, 6.2, abs(z)), smoothstep(-8.9, -9.4, x.sub(u.focus.z.mul(2.2))).mul(max(smoothstep(1.2, 1.3, abs(z)), smoothstep(2, 2.2, y))).mul(step(u.veil, 0.9).max(u.focus.z)), ahead).mul(smoothstep(0.01, 0.05, y.add(u.focus.z.mul(0.01)))).max(smoothstep(-6, -17, z))
+      const lineEnd = smoothstep(19.5, 23, positionWorld.x).mul(u.open).mul(step(0.01, y)) // from above, the cars drive off into the haze
       ;(scene as Scene & { fogNode: unknown }).fogNode = fog(u.fogColor, max(densityFogFactor(u.fog), elsewhere.mul(u.veil), lineEnd))
       scene.add(plant.root)
       // a small light-box room, blurred: soft tinted reflections for metal and paint
@@ -244,7 +257,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       })
       // Compile the shaders behind the still, a few at a time, with everything in view; otherwise the page would freeze for
       // seconds, and again each time a new part of the plant comes into view.
-      plant.pose(goalState(), 0, 0, null, world.narrow)
+      plant.pose(goalState(), 0, 0, null, world.narrow, extra())
       const undo = plant.showAll()
       clear = () => {
         offLook()
@@ -297,7 +310,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0, dived: false, covered: 0 })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0, dived: false, covered: 0, fly: null as Flight | null })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
@@ -338,7 +351,28 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       l.plan = tier === first && world.view.kind === "story" && world.view.progress < 0.3 ? 1 : 0
     }
     const story = world.view.kind === "story"
-    const moving = damp(cur.current, goal, world.dive ? 2.4 : chosen ? 3 : story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim || l.dived
+    // into a booth of the control room: one move by the clock, so that it starts and ends gently
+    if (world.fly !== (l.fly?.id ?? null)) {
+      const b = world.fly && boothPlace(world.fly)
+      const c = cur.current
+      l.fly = b ? { id: world.fly!, x: b.x - 1, z: b.z, t: 0, swapped: false, since: 0, from: { ...c, px: c.px - b.x + 1, tx: c.tx - b.x + 1, pz: c.pz - b.z, tz: c.tz - b.z } } : null
+    }
+    const f = l.fly
+    if (f) {
+      f.t = Math.min(1, f.t + dt / FLIGHT)
+      const at = flightState(f.from, closeUp(world.close.view, world.close.turn, world.narrow), f.t)
+      if (!f.swapped && flown(f.t) >= SWAP) {
+        f.swapped = true
+        plant.swap(f.id)
+      }
+      if (f.swapped) f.since += dt
+      const [x, z] = f.swapped ? [0, 0] : [f.x, f.z]
+      cur.current = goal = { ...at, px: at.px + x, tx: at.tx + x, pz: at.pz + z, tz: at.tz + z }
+      if (f.t > 0.8) delete document.documentElement.dataset.flight
+      if (f.t === 1) endFlight()
+    }
+    ;(u.focus.value as Vector3).set(f && !f.swapped ? f.x : 0, f && !f.swapped ? f.z : 0, f ? 1 : 0)
+    const moving = f !== null || damp(cur.current, goal, world.dive ? 2.4 : chosen ? 3 : story ? 15 - 11 * l.ease : 3.4, dt) || l.at !== aim || l.dived
     const s = cur.current
     l.time += dt
     l.x += (world.pointer.x - l.x) * (1 - Math.exp(-3 * dt))
@@ -351,7 +385,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     // the opening starts as a drawing of the booth, as the picture shown while it loads, and is then built from it
     if (l.plan > 0 && !HOLD_PLAN && l.frames > 8 && !covered()) l.plan = world.view.kind !== "story" || world.view.progress > 0.5 ? 0 : Math.max(0, l.plan - dt / 2.4)
     u.plan.value = l.plan > 0 ? 1 : 0
-    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, !story || l.at > LAST - 0.1 ? world.highlight : null, world.narrow)
+    plant.pose(l.plan > 0 ? { ...s, xray: l.plan * l.plan * (3 - 2 * l.plan) } : s, dt, l.time, !f && (!story || l.at > LAST - 0.1) ? world.highlight : null, world.narrow, extra(f))
     // daylight: the far end of the hall melts into its own light, so there is no horizon and no edge behind the text
     const c = hall.current!
     const hallScene = frame.scene as unknown as Scene
@@ -382,7 +416,8 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     }
     if (world.chart) placeChart(world.chart, plant.chart, camera, size.width, size.height)
     if (world.booths.length) {
-      const show = story && l.at > LAST - 0.05 && s.plant > 0.9 && !world.dive
+      const control = world.view.kind === "place" && world.view.place === "control"
+      const show = (control ? s.signs > 0.9 : story && l.at > LAST - 0.05 && s.plant > 0.9) && !world.dive && !f
       world.booths[0].parentElement!.toggleAttribute("data-on", show)
       if (show) placeBooths(camera, size.width, size.height)
     }
@@ -410,6 +445,11 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       geometries: info.memory.geometries,
       textures: info.memory.textures,
       moving,
+    }
+    // The control room is watched for hours: its plant runs at about 30 frames a second, and only while it is on screen.
+    if (world.shown && !moving && world.view.kind === "place" && world.view.place === "control") {
+      if (document.visibilityState === "visible") window.setTimeout(invalidate, 28)
+      return
     }
     // Home is alive; behind a work page the world stops once the camera has arrived.
     if (document.visibilityState === "visible" && (story || moving || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()

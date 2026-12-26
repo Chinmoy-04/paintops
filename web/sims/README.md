@@ -33,7 +33,7 @@ only the optimised files are committed:
 | `web/public/sims/ace-shell.glb` | 34 KB | Ace '11: painted panels only, 4.6 x 1.42 x 1.8 m (`kin.js`'s body), front toward +x |
 | `web/public/sims/paint-robot.glb` | 100 KB | Robotic Manipulator: `Robot > Base, J2 > Link1, J3 > Link2, J4 > Wrist`; joints turn about x; `J4.userData.flange` is the gun mount; links 0.469 m |
 | `web/public/sims/spray-gun.glb` | 19 KB | Spray Gun: 0.28 m, origin at the back of the barrel, nozzle along +x |
-| `web/public/models/cars.glb` | 309 KB | Generic passenger car pack: ten bodies, one node each, front toward +x (3D plant floor) |
+| `web/public/models/cars.glb` | 309 KB | Generic passenger car pack: ten bodies, one node each, front toward +x (the old 3D plant floor; unused since UI phase U6) |
 
 Rebuild them (pinned `@gltf-transform/core` and `@gltf-transform/cli`, dev dependencies of `web/`):
 

@@ -14,6 +14,7 @@ import { api } from "@/lib/api"
 import { NAV, navName } from "@/lib/nav"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
+import { Booth } from "@/pages/Booth"
 import { Compare } from "@/pages/Compare"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Home } from "@/pages/Home"
@@ -24,7 +25,7 @@ import { Retrieval } from "@/pages/Retrieval"
 import { ReviewInbox } from "@/pages/ReviewInbox"
 import { Tickets } from "@/pages/Tickets"
 import { Workflows } from "@/pages/Workflows"
-import { caseIsLit, isPlace, onWorld, setWorld } from "@/world/store"
+import { caseIsLit, endFlight, isPlace, onWorld, setWorld } from "@/world/store"
 import { WorldLayer } from "@/world/WorldLayer"
 
 const ICONS: Partial<Record<Route["name"], LucideIcon>> = {
@@ -109,6 +110,7 @@ export function App() {
   const story = route.name === "home" || route.name === "demo"
   useEffect(() => {
     const place = route.name === "recorded" ? "investigation" : route.name
+    if (place !== "booth") endFlight()
     if (isPlace(place)) setWorld({ view: { kind: "place", place }, highlight: null, dive: null })
   }, [route.name])
   const tone = useTone(route.name)
@@ -147,6 +149,7 @@ function WorkPage({ route, tone }: { route: Route; tone: "light" | "dark" }) {
       <main className="page-in flex min-w-0 flex-1 flex-col">
         <ReadOnlyBanner />
         {route.name === "control" && <ControlRoom />}
+        {route.name === "booth" && <Booth key={route.id} id={route.id} />}
         {route.name === "investigation" && <Investigation key={route.id} id={route.id} />}
         {route.name === "recorded" && <RecordedRun key={route.scenario} scenario={route.scenario} />}
         {route.name === "review" && <ReviewInbox />}

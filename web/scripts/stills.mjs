@@ -15,7 +15,7 @@ const at = (i) =>
   `(() => { const t = [...document.querySelectorAll("[data-chapter]")].map((e) => e.getBoundingClientRect().top + scrollY); const i = ${i};
     window.scrollTo({ top: i < ${CHAPTERS.length - 1} ? t[i] + (t[i + 1] - t[i]) * ([0, 0.06, 0.12, 0.12, 0.06, 0.3, 0.27, 0.66][i]) : t[i], behavior: "instant" }) })()`
 // A place needs a page of its own kind; pages with an id accept any id, because only the scene is shown.
-const hash = { investigation: "#/investigations/x", compare: "#/compare/x/y" }
+const hash = { investigation: "#/investigations/x", compare: "#/compare/x/y", booth: "#/booths/BOOTH-06" }
 
 // The moments of an investigation (stillName() in WorldLayer.tsx), from the recorded runs.
 const press = (text) => `[...document.querySelectorAll("button")].find((b) => b.textContent.includes("${text}"))?.click()`
@@ -31,7 +31,7 @@ for (const [suffix, w, h, quality] of [["", 1600, 900, 74], ["-m", 430, 932, 70]
   const recorded = (name, steps) => ({ url: `${BASE}?tier=high#/recorded/${name}`, w, h, dpr: suffix ? 1.5 : 1, after: 300, steps: [{ eval: hide, settle: 50 }, ...steps] })
   jobs.push(recorded("booth03_orange_peel", [{ eval: press("Look inside"), settle: 400 }, { ...shot("report", ""), eval: atStep(3) }, shot("waiting", "Back to now"), shot("approved", "Approve")]))
   jobs.push(recorded("booth03_orange_peel", [{ eval: press("Skip"), settle: 800 }, shot("rejected", "Reject")]), recorded("booth08_minor", [shot("closed", "Skip")]))
-  for (const p of Object.keys(PLACES)) jobs.push({ url: `${BASE}?tier=high${hash[p] ?? `#/${p}`}`, w, h, dpr: suffix ? 1.5 : 1, quality, eval: hide, settle: 300, out: `public/world/${p}${suffix}.webp` })
+  for (const p of Object.keys(PLACES)) jobs.push({ url: `${BASE}?tier=high${hash[p] ?? `#/${p}`}`, w, h, dpr: suffix ? 1.5 : 1, quality, eval: hide, settle: 300, offline: p === "control", out: `public/world/${p}${suffix}.webp` }) // without data no booth has a state
 }
 const file = join(tmpdir(), "paintops-stills.json")
 writeFileSync(file, JSON.stringify(jobs.filter((j) => [j, ...(j.steps ?? [])].some((s) => s.out && only.test(s.out)))))

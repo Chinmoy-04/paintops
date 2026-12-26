@@ -1,297 +1,331 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { RadioIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, BoxIcon, Grid3x3Icon, RadioIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import { lazy, Suspense, useEffect, useState } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { ScenarioList } from "@/components/demo/ScenarioList"
-import { ErrorNote, PageHeader, Section } from "@/components/page"
+import { ErrorNote, Section } from "@/components/page"
+import { BoothSign } from "@/components/plant/BoothSign"
+import { enterBooth } from "@/components/plant/enter"
+import { PlantPicture, PlantPlan } from "@/components/plant/Floor"
+import { Readings, ScaleKey } from "@/components/plant/Scale"
 import { WriteControls } from "@/components/read-only"
-import { SeverityBadge, StatusBadge, SyntheticStamp } from "@/components/status"
+import { SeverityBadge, StatusBadge } from "@/components/status"
+import { Term } from "@/components/Term"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
-import { NumberTicker } from "@/components/ui/number-ticker"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ImageGallery } from "@/components/vision/ImageGallery"
-import { ImageUpload } from "@/components/vision/ImageUpload"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { ImageGallery } from "@/components/vision/ImageGallery"
+import { ImageUpload } from "@/components/vision/ImageUpload"
 import { api } from "@/lib/api"
-import { ago, clock, shortId, words } from "@/lib/format"
+import { ago, clock, shortId, when, words } from "@/lib/format"
 import { nodeLabel } from "@/lib/graph"
-import { useLook } from "@/lib/look"
+import { boothName, boothState, byUrgency, COATS, defectName, levelsOf, list, lineName, sayAir, sayPlant, SIGN, type BoothState } from "@/lib/plant"
 import { navigate } from "@/lib/router"
 import { usePlantFeed } from "@/lib/sse"
-import type { Booth, FeedItem } from "@/lib/types"
+import type { Booth, FeedItem, InvestigationSummary, Stats } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { hasWebGL } from "@/lib/webgl"
+import { setWorld, world } from "@/world/store"
 
-// The 3D floor is its own chunk: three.js is only downloaded when someone picks 3D.
-const PlantFloor3D = lazy(() => import("@/components/plant3d/PlantFloor3D"))
-const WEBGL = hasWebGL()
 const FLOOR_KEY = "paintops.floorView"
-type Dim = "2d" | "3d"
-// 2D is the default; a remembered 3D choice applies on wide screens with WebGL only.
-const initialDim = (): Dim =>
-  WEBGL && window.matchMedia("(min-width: 768px)").matches && localStorage.getItem(FLOOR_KEY) === "3d" ? "3d" : "2d"
+type View = "picture" | "plan"
 
-type View = "shift" | "demo"
+/** From 80rem there is room for the picture beside the text; below, the booths' names would lie on it. */
+const wide = matchMedia("(min-width: 80rem)")
+const onWide = (fn: () => void) => {
+  wide.addEventListener("change", fn)
+  return () => wide.removeEventListener("change", fn)
+}
+/** The live 3D world is on screen (WorldLayer sets it on <html>); without it the plan takes the picture's place. */
+const onLive = (fn: () => void) => {
+  const o = new MutationObserver(fn)
+  o.observe(document.documentElement, { attributes: true, attributeFilter: ["data-world"] })
+  return () => o.disconnect()
+}
+const isLive = () => document.documentElement.dataset.world === "live"
 
 export function ControlRoom() {
-  const [view, setView] = useState<View>(() => (localStorage.getItem("paintops.view") as View) ?? "shift")
-  useEffect(() => localStorage.setItem("paintops.view", view), [view])
   const feed = usePlantFeed()
   const qc = useQueryClient()
+  const booths = useQuery({ queryKey: ["booths"], queryFn: api.booths, refetchInterval: 15_000 })
+  const cases = useQuery({ queryKey: ["investigations"], queryFn: () => api.investigations(), refetchInterval: 10_000 })
+  const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 10_000 })
+  const [selected, setSelected] = useState<string | null | undefined>() // undefined: nothing has been chosen yet
+  const [wish, setWish] = useState<View>(() => (localStorage.getItem(FLOOR_KEY) === "plan" ? "plan" : "picture"))
+  const isWide = useSyncExternalStore(onWide, () => wide.matches)
+  const live = useSyncExternalStore(onLive, isLive)
+  const canPicture = isWide && live
+  const view: View = canPicture ? wish : "plan"
 
   // A finished run changes the counts: refresh the numbers it touches.
-  const finished = feed.items.find((i) => i.kind === "run_finished" || i.kind === "run_failed")
+  const finished = feed.items.find((i) => i.kind === "run_finished" || i.kind === "run_failed" || i.kind === "interrupt")
   const lastFinished = finished ? `${finished.investigation_id}:${finished.seq}` : null
   useEffect(() => {
     if (lastFinished === null) return
     for (const key of ["stats", "booths", "investigations", "tickets"]) qc.invalidateQueries({ queryKey: [key] })
   }, [lastFinished, qc])
+  usePulses(feed.items, cases.data)
+
+  const active = stats.data?.active_runs ?? 0
+  const states = useMemo(() => new Map((booths.data ?? []).map((b) => [b.booth_id, boothState(b, cases.data ?? [], active)])), [booths.data, cases.data, active])
+  useEffect(() => setWorld({ signs: Object.fromEntries([...states].map(([id, s]) => [id, SIGN[s]])) }), [states])
+  useEffect(() => {
+    setWorld({ highlight: selected ?? null })
+    return () => setWorld({ highlight: null })
+  }, [selected])
+
+  const waiting = (cases.data ?? []).filter((c) => c.status === "awaiting_approval").sort(byUrgency)
+  const labels = (cases.data ?? []).filter((c) => c.status === "awaiting_label")
+  const off = (booths.data ?? []).filter((b) => sayAir(b))
+  const booth = booths.data?.find((b) => b.booth_id === selected) ?? null
+  const ready = booths.data && cases.data && stats.data
+  const next = booth ? [...waiting, ...labels].find((c) => c.booth_id === booth.booth_id) : (waiting[0] ?? labels[0])
+  const error = booths.error ?? cases.error ?? stats.error
+  const floor = { booths: booths.data ?? [], states, selected: selected ?? null, onSelect: setSelected }
 
   return (
     <div className="flex flex-col">
-      <PageHeader
-        title="Control room"
-        meta={
-          <>
-            <span>PLANT-01, 3 paint lines, 9 booths</span>
-            <SyntheticStamp />
-          </>
-        }
-        actions={
-          <ToggleGroup
-            value={[view]}
-            onValueChange={(v: string[]) => v[0] && setView(v[0] as View)}
-            variant="outline"
-            aria-label="Control room view"
-          >
-            <ToggleGroupItem value="shift">Shift view</ToggleGroupItem>
-            <ToggleGroupItem value="demo">Demo</ToggleGroupItem>
-          </ToggleGroup>
-        }
-      />
-      {view === "shift" ? <ShiftView feed={feed.items} connected={feed.connected} /> : <DemoView feed={feed.items} connected={feed.connected} />}
-    </div>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Shift view: what a quality engineer watches during a shift.
-// ---------------------------------------------------------------------------
-
-function ShiftView({ feed, connected }: { feed: FeedItem[]; connected: boolean }) {
-  const [booth, setBooth] = useState<string | null>(null)
-  return (
-    <div className="flex flex-col gap-8 px-5 py-6 lg:px-8">
-      <StatStrip />
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-8">
-          <BoothFloor selected={booth} onSelect={setBooth} feed={feed} />
-          <RecentInvestigations booth={booth} onClear={() => setBooth(null)} />
-          <PanelImages />
+      <div className="grid gap-x-8 gap-y-6 px-5 pt-10 pb-10 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[clamp(21rem,28vw,25rem)_minmax(0,1fr)] lg:px-8">
+        <div className="flex min-w-0 flex-col gap-5">
+          <div className="flex flex-col gap-3">
+            <h1 className="display text-[clamp(1.9rem,3.1vw,2.9rem)] text-nowrap! text-paint">Control room</h1>
+            <p className="min-h-6 max-w-[42ch] text-pretty" aria-live="polite">
+              {ready ? sayPlant(waiting.length, labels.length, off.length, active) : error ? "The plant's data could not be read." : "Reading the plant."}
+            </p>
+          </div>
+          {error && <ErrorNote error={error} />}
+          {next && (
+            <a href={`#/investigations/${next.investigation_id}`} className={cn(buttonVariants({ size: "lg" }), "self-start")}>
+              {next.status === "awaiting_label" ? "Name the defect" : booth ? `Review the case at ${boothName(booth.booth_id)}` : waiting.length > 1 ? "Review the most urgent case" : "Review the case"}
+              <ArrowRightIcon data-icon="inline-end" />
+            </a>
+          )}
+          {!ready ? (
+            !error && <Skeleton className="h-56" />
+          ) : booth ? (
+            <BoothPanel booth={booth} state={states.get(booth.booth_id)!} cases={cases.data} onBack={() => setSelected(null)} />
+          ) : (
+            <Attention booths={booths.data} states={states} waiting={waiting} back={selected === null} onSelect={setSelected} />
+          )}
         </div>
-        <LiveFeed items={feed} connected={connected} />
+        <div className="flex min-w-0 flex-col gap-4" data-plan={view === "plan" || undefined}>
+          {canPicture && (
+            <ToggleGroup
+              value={[view]}
+              onValueChange={(v: string[]) => {
+                if (!v[0]) return
+                localStorage.setItem(FLOOR_KEY, v[0])
+                setWish(v[0] as View)
+              }}
+              variant="outline"
+              aria-label="How the plant is shown"
+              className="z-20 self-end"
+            >
+              <ToggleGroupItem value="picture"><BoxIcon aria-hidden />Plant</ToggleGroupItem>
+              <ToggleGroupItem value="plan"><Grid3x3Icon aria-hidden />Plan</ToggleGroupItem>
+            </ToggleGroup>
+          )}
+          {booths.data && (view === "picture" ? <PlantPicture {...floor} /> : <PlantPlan {...floor} />)}
+          {booths.isPending && view === "plan" && <Skeleton className="h-96" />}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-10 px-5 pb-6 lg:px-8">
+        <Numbers s={stats.data} />
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+          <Cases rows={cases.data} booth={selected ?? null} onClear={() => setSelected(null)} />
+          <LiveFeed items={feed.items} connected={feed.connected} />
+        </div>
+        <Section title="Panel photos" aside="The vision model names the defect. Where it is not sure, a person does.">
+          <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <WriteControls><ImageUpload /></WriteControls>
+            <ImageGallery />
+          </div>
+        </Section>
+        <Section title="Start a test case" aside="Each run creates a new synthetic report and opens its page.">
+          <ScenarioList className="max-w-3xl" />
+        </Section>
       </div>
     </div>
   )
 }
 
-/** Phase 11: send a panel image for the vision model; recent images and the labelling queue. */
-function PanelImages() {
+/** Each step that arrives lights up its booth's floor. What was in the feed when the page opened is not news. */
+function usePulses(feed: FeedItem[], cases: InvestigationSummary[] | undefined) {
+  const qc = useQueryClient()
+  const seen = useRef(new Set<string>())
+  useEffect(() => {
+    if (!cases) return
+    const boothOf = new Map(cases.map((c) => [c.investigation_id, c.booth_id]))
+    let unknown = false
+    for (const i of feed) {
+      const key = `${i.investigation_id}:${i.seq}`
+      if (seen.current.has(key)) continue
+      const booth = boothOf.get(i.investigation_id)
+      if (booth) {
+        seen.current.add(key)
+        world.pulses[booth] = performance.now()
+      } else unknown = true // a run that has just started: the list does not have it yet
+    }
+    if (unknown) for (const key of ["investigations", "stats"]) qc.invalidateQueries({ queryKey: [key] })
+    setWorld({})
+  }, [feed, cases, qc])
+}
+
+/** The list and a booth's panel take each other's place. The keyboard goes along when the button it was on has gone. */
+function useTakeFocus(on: boolean) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (on && document.activeElement === document.body) ref.current?.focus({ preventScroll: true })
+  }, [on])
+  return ref
+}
+
+const ORDER: BoothState[] = ["waiting", "failed", "drift", "running"]
+
+/** The booths that need a look, and why. The others are normal, and one line says so. */
+function Attention({ booths, states, waiting, back, onSelect }: { booths: Booth[]; states: Map<string, BoothState>; waiting: InvestigationSummary[]; back: boolean; onSelect: (id: string) => void }) {
+  const rows = booths.filter((b) => states.get(b.booth_id) !== "ok").sort((a, b) => ORDER.indexOf(states.get(a.booth_id)!) - ORDER.indexOf(states.get(b.booth_id)!))
+  const fine = booths.length - rows.length
+  const title = useTakeFocus(back)
   return (
-    <Section title="Panel images" aside="The vision model labels each image; unsure ones wait for a person.">
-      <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <WriteControls><ImageUpload /></WriteControls>
-        <ImageGallery />
-      </div>
-    </Section>
+    <section aria-labelledby="attention" className="panel overflow-hidden">
+      <h2 id="attention" ref={title} tabIndex={-1} className="outline-none px-4 pt-3.5 pb-3 text-lg font-semibold">
+        {rows.length ? "Needs a look" : "Everything is normal"}
+      </h2>
+      <ul>
+        {rows.map((b) => {
+          const state = states.get(b.booth_id)!
+          const mine = waiting.filter((c) => c.booth_id === b.booth_id)
+          const defects = list([...new Set(mine.map((c) => defectName(c.defect_type).toLowerCase()))])
+          const air = sayAir(b)
+          return (
+            <li key={b.booth_id} className="border-t border-border">
+              <button type="button" onClick={() => onSelect(b.booth_id)} className="grid w-full grid-cols-[1.25rem_minmax(0,1fr)_1rem] gap-x-2.5 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset">
+                <BoothSign state={state} className="mt-1" />
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-semibold">{boothName(b.booth_id)}</span>
+                  {state === "running" && <span className="text-sm">Agents are investigating a report.</span>}
+                  {state === "failed" && <span className="text-sm">The last investigation stopped with an error.</span>}
+                  {mine.length > 0 && (
+                    <span className="text-sm">
+                      {mine.length === 1 ? "1 case" : `${mine.length} cases`} to review: {defects}.
+                    </span>
+                  )}
+                  {state === "waiting" && !mine.length && <span className="text-sm">A photo needs a name for its defect.</span>}
+                  {air && <span className="text-sm text-muted-foreground">{air}</span>}
+                </span>
+                <ArrowRightIcon className="mt-1 size-4 text-muted-foreground" aria-hidden />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {fine > 0 && (
+        <p className="flex items-center gap-2.5 border-t border-border px-4 py-3 text-sm text-muted-foreground">
+          <BoothSign state="ok" />
+          {rows.length ? `The other ${fine === 1 ? "booth is" : `${fine} booths are`} normal.` : `All ${fine} booths are within their limits.`}
+        </p>
+      )}
+    </section>
   )
 }
 
-function StatStrip() {
-  const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 10_000 })
-  if (stats.isError) return <ErrorNote error={stats.error} />
-  const s = stats.data
-  const tickets = s ? Object.values(s.tickets_by_status).reduce((a, b) => a + b, 0) : 0
-  const items = [
-    { label: "Inspection events", value: s?.events_total },
-    { label: "Investigations", value: s?.investigations_total },
-    { label: "Need review", value: s?.awaiting_approval, wait: true, href: "#/review" },
-    { label: "Need a label", value: s?.awaiting_label, wait: true },
-    { label: "Tickets", value: tickets, href: "#/tickets" },
-    { label: "Running now", value: s?.active_runs, run: true },
+function BoothPanel({ booth, state, cases, onBack }: { booth: Booth; state: BoothState; cases: InvestigationSummary[]; onBack: () => void }) {
+  const recent = newestAt(cases, booth.booth_id).slice(0, 3)
+  const coat = COATS[booth.booth_type]
+  const title = useTakeFocus(true)
+  return (
+    <section aria-labelledby="booth" className="panel flex flex-col">
+      <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3">
+        <div>
+          <h2 id="booth" ref={title} tabIndex={-1} className="outline-none flex items-center gap-2 text-lg font-semibold">
+            <BoothSign state={state} />
+            {boothName(booth.booth_id)}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {lineName(booth.production_line)}, {coat ? <Term id={coat.term} /> : booth.booth_type}, {when(booth.latest_telemetry?.ts)}
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" onClick={onBack}>
+          <ArrowLeftIcon data-icon="inline-start" />
+          All booths
+        </Button>
+      </div>
+      <div className="flex flex-col gap-3 border-t border-border px-4 py-3.5">
+        <Readings levels={levelsOf(booth.latest_telemetry)} />
+        <ScaleKey />
+      </div>
+      <CaseLinks cases={recent} />
+      <div className="border-t border-border px-4 py-3">
+        <Button variant="outline" size="lg" onClick={() => enterBooth(booth)}>
+          Go into the booth
+          <ArrowRightIcon data-icon="inline-end" />
+        </Button>
+      </div>
+    </section>
+  )
+}
+
+/** A booth's cases, newest first, but those that wait for a person before all others. */
+export const newestAt = (cases: InvestigationSummary[], booth: string) =>
+  cases.filter((c) => c.booth_id === booth).sort((a, b) => Number(b.status.startsWith("awaiting")) - Number(a.status.startsWith("awaiting")))
+
+/** The newest cases of one booth. */
+export function CaseLinks({ cases }: { cases: InvestigationSummary[] }) {
+  return (
+    <ul className="border-t border-border py-1.5" aria-label="Newest cases">
+      {cases.length === 0 && <li className="px-4 py-1.5 text-sm text-muted-foreground">No cases at this booth yet.</li>}
+      {cases.map((c) => (
+        <li key={c.investigation_id}>
+          <a href={`#/investigations/${c.investigation_id}`} className="flex items-center justify-between gap-3 px-4 py-1.5 text-sm outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset">
+            <span className="truncate">
+              {defectName(c.defect_type)} <span className="text-muted-foreground">{ago(c.created_at)}</span>
+            </span>
+            <StatusBadge status={c.status} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Numbers({ s }: { s: Stats | undefined }) {
+  const items: [string, number | undefined, string?][] = [
+    ["Inspection reports", s?.events_total],
+    ["Investigations", s?.investigations_total],
+    ["Running now", s?.active_runs],
+    ["To review", s?.awaiting_approval, "#/review"],
+    ["Photos to label", s?.awaiting_label, "#/review"],
+    ["Tickets", s && Object.values(s.tickets_by_status).reduce((a, b) => a + b, 0), "#/tickets"],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px panel overflow-hidden bg-border sm:grid-cols-3 lg:grid-cols-6">
-      {items.map((it) => {
-        const hot = (it.wait || it.run) && (it.value ?? 0) > 0
-        const body = (
-          <>
-            <dt className="text-xs text-muted-foreground">{it.label}</dt>
-            <dd className={cn("tabular text-2xl font-semibold", hot && it.wait && "text-st-wait", hot && it.run && "text-st-run")}>
-              {it.value === undefined ? <Skeleton className="h-8 w-12" /> : <NumberTicker value={it.value} />}
-            </dd>
-          </>
-        )
-        return it.href ? (
-          <a key={it.label} href={it.href} className={cn("flex flex-col gap-1 bg-card px-4 py-3 transition-colors hover:bg-accent", hot && "flagged")}>
-            {body}
-          </a>
-        ) : (
-          <div key={it.label} className="flex flex-col gap-1 bg-card px-4 py-3">
-            {body}
-          </div>
-        )
-      })}
+    <dl className="panel flex flex-wrap gap-x-10 gap-y-2 px-5 py-3.5 text-sm">
+      {items.map(([label, value, to]) => (
+        <div key={label} className="flex items-baseline gap-2">
+          <dt className="text-muted-foreground">{to ? <a href={to} className="underline underline-offset-4 hover:text-foreground">{label}</a> : label}</dt>
+          <dd className="tabular text-base font-semibold">{value ?? "-"}</dd>
+        </div>
+      ))}
     </dl>
   )
 }
 
-function BoothFloor({ selected, onSelect, feed }: { selected: string | null; onSelect: (id: string | null) => void; feed: FeedItem[] }) {
-  const look = useLook()
-  const booths = useQuery({ queryKey: ["booths"], queryFn: api.booths, refetchInterval: 15_000 })
-  const list = useQuery({ queryKey: ["investigations"], queryFn: () => api.investigations(), refetchInterval: 10_000 })
-  const stats = useQuery({ queryKey: ["stats"], queryFn: api.stats, refetchInterval: 10_000 })
-  const [dim, setDimState] = useState<Dim>(initialDim)
-  const setDim = (v: Dim) => {
-    localStorage.setItem(FLOOR_KEY, v)
-    setDimState(v)
-  }
-  if (booths.isError) return <ErrorNote error={booths.error} />
-  const lines = new Map<string, Booth[]>()
-  for (const b of booths.data ?? []) lines.set(b.production_line, [...(lines.get(b.production_line) ?? []), b])
+function Cases({ rows, booth, onClear }: { rows: InvestigationSummary[] | undefined; booth: string | null; onClear: () => void }) {
+  const shown = (rows ?? []).filter((r) => !booth || r.booth_id === booth).slice(0, 12)
   return (
     <Section
-      title="Booth floor"
-      aside={
-        <span className="flex items-center gap-3">
-          <span className="hidden sm:inline">Latest telemetry per booth. Select a booth to filter investigations.</span>
-          {WEBGL && (
-            <ToggleGroup
-              value={[dim]}
-              onValueChange={(v: string[]) => v[0] && setDim(v[0] as Dim)}
-              variant="outline"
-              size="sm"
-              aria-label="Booth floor view"
-            >
-              <ToggleGroupItem value="2d">2D</ToggleGroupItem>
-              <ToggleGroupItem value="3d">3D</ToggleGroupItem>
-            </ToggleGroup>
-          )}
-        </span>
-      }
-    >
-      {dim === "3d" && booths.data ? (
-        <>
-        <Suspense fallback={<Skeleton className="h-[460px]" />}>
-          <PlantFloor3D
-            key={look}
-            booths={booths.data}
-            investigations={list.data ?? []}
-            activeRuns={stats.data?.active_runs ?? 0}
-            feed={feed}
-            selected={selected}
-            onSelect={onSelect}
-            className="h-[460px]"
-          />
-        </Suspense>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Cars are illustrative traffic, not line data. Car models:{" "}
-          <a className="underline underline-offset-2" href="https://sketchfab.com/3d-models/generic-passenger-car-pack-20f9af9b8a404d5cb022ac6fe87f21f5">
-            Generic passenger car pack
-          </a>{" "}
-          by Comrade1280,{" "}
-          <a className="underline underline-offset-2" href="https://creativecommons.org/licenses/by/4.0/">
-            CC BY 4.0
-          </a>
-          , modified (glass, lights and wheels removed, rescaled, simplified).
-        </p>
-        </>
-      ) : booths.isPending ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {Array.from({ length: 9 }, (_, i) => (
-            <Skeleton key={i} className="h-[118px]" />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-4">
-          {[...lines.entries()].map(([line, list]) => (
-            <div key={line} className="grid gap-3 sm:grid-cols-[96px_repeat(3,minmax(0,1fr))] sm:items-stretch">
-              <div className="flex items-center text-xs font-semibold tracking-wide text-muted-foreground sm:border-r sm:border-dashed sm:border-lane sm:pr-3">
-                {line}
-              </div>
-              {list.map((b) => (
-                <BoothZone key={b.booth_id} booth={b} selected={selected === b.booth_id} onClick={() => onSelect(selected === b.booth_id ? null : b.booth_id)} />
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </Section>
-  )
-}
-
-function BoothZone({ booth, selected, onClick }: { booth: Booth; selected: boolean; onClick: () => void }) {
-  const t = booth.latest_telemetry
-  const waiting = booth.awaiting_approval > 0
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        "flex flex-col gap-2 panel p-3 text-left transition-colors duration-150 hover:border-foreground/30 focus-visible:outline-2 focus-visible:outline-ring",
-        waiting ? "flagged border-st-wait/60" : "border-border",
-        selected && "border-foreground/60 bg-accent",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-mono text-sm font-semibold">{booth.booth_id}</span>
-        <span className="text-xs text-muted-foreground capitalize">{booth.booth_type}</span>
-      </div>
-      {t ? (
-        <dl className="tabular grid grid-cols-1 gap-x-4 gap-y-0.5 text-xs 2xl:grid-cols-2">
-          <Reading label="Temp" value={`${t.temperature_c.toFixed(1)} °C`} />
-          <Reading label="Humidity" value={`${t.humidity_pct.toFixed(1)} %`} />
-          <Reading label="Airflow" value={`${t.airflow_m_s.toFixed(2)} m/s`} />
-          <Reading label="Filter dp" value={`${t.filter_dp_pa.toFixed(0)} Pa`} />
-        </dl>
-      ) : (
-        <span className="text-xs text-muted-foreground">No telemetry yet</span>
-      )}
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="text-muted-foreground">{booth.events_total} events</span>
-        {waiting && <span className="font-medium text-st-wait">{booth.awaiting_approval} need review</span>}
-      </div>
-    </button>
-  )
-}
-
-function Reading({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-2">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="whitespace-nowrap">{value}</dd>
-    </div>
-  )
-}
-
-function RecentInvestigations({ booth, onClear }: { booth: string | null; onClear: () => void }) {
-  const list = useQuery({ queryKey: ["investigations"], queryFn: () => api.investigations(), refetchInterval: 10_000 })
-  if (list.isError) return <ErrorNote error={list.error} />
-  const rows = (list.data ?? []).filter((r) => !booth || r.booth_id === booth).slice(0, 12)
-  return (
-    <Section
-      title={booth ? `Investigations at ${booth}` : "Recent investigations"}
+      title={booth ? `Cases at ${boothName(booth)}` : "Newest cases"}
       aside={booth ? <button type="button" onClick={onClear} className="underline underline-offset-4 hover:text-foreground">Show all booths</button> : undefined}
     >
-      {list.isPending ? (
+      {!rows ? (
         <Skeleton className="h-40" />
-      ) : rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Empty className="panel py-10">
           <EmptyHeader>
-            <EmptyTitle>No investigations {booth ? `at ${booth}` : "yet"}</EmptyTitle>
-            <EmptyDescription>An inspection event starts one. Open the Demo view to run a scenario, or post an event to /api/events.</EmptyDescription>
+            <EmptyTitle>No cases {booth ? `at ${boothName(booth)}` : "yet"}</EmptyTitle>
+            <EmptyDescription>An inspection report starts one. You can start a test case at the end of this page.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -299,33 +333,25 @@ function RecentInvestigations({ booth, onClear }: { booth: string | null; onClea
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Started</TableHead>
-                <TableHead>Booth</TableHead>
                 <TableHead>Defect</TableHead>
-                <TableHead>Severity</TableHead>
+                <TableHead>Booth</TableHead>
+                <TableHead className="max-sm:hidden"><Term id="severity" /></TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="text-right max-sm:hidden">Started</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((r) => (
-                <TableRow
-                  key={r.investigation_id}
-                  className="cursor-pointer"
-                  onClick={() => navigate({ name: "investigation", id: r.investigation_id })}
-                >
-                  <TableCell className="tabular text-muted-foreground">
-                    <a href={`#/investigations/${r.investigation_id}`} className="hover:text-foreground" onClick={(e) => e.stopPropagation()}>
-                      {ago(r.created_at)}
+              {shown.map((r) => (
+                <TableRow key={r.investigation_id} className="cursor-pointer" onClick={() => navigate({ name: "investigation", id: r.investigation_id })}>
+                  <TableCell>
+                    <a href={`#/investigations/${r.investigation_id}`} className="font-medium" onClick={(e) => e.stopPropagation()}>
+                      {defectName(r.defect_type)}
                     </a>
                   </TableCell>
-                  <TableCell className="font-mono">{r.booth_id}</TableCell>
-                  <TableCell className="capitalize">{words(r.defect_type)}</TableCell>
-                  <TableCell>
-                    <SeverityBadge severity={r.severity} />
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={r.status} />
-                  </TableCell>
+                  <TableCell className="tabular">{boothName(r.booth_id)}</TableCell>
+                  <TableCell className="max-sm:hidden"><SeverityBadge severity={r.severity} /></TableCell>
+                  <TableCell><StatusBadge status={r.status} /></TableCell>
+                  <TableCell className="tabular text-right text-muted-foreground max-sm:hidden">{ago(r.created_at)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -340,14 +366,14 @@ const KIND_TEXT: Record<string, string> = {
   run_started: "run started",
   run_finished: "run finished",
   run_failed: "run failed",
-  interrupt: "paused for review",
+  interrupt: "paused for a person",
   node: "done",
 }
 
 function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean }) {
   return (
     <Section
-      title="Live plant feed"
+      title="Live steps"
       aside={
         <span className={cn("flex items-center gap-1", connected ? "text-st-ok" : "text-muted-foreground")}>
           <RadioIcon className="size-3" aria-hidden />
@@ -357,10 +383,10 @@ function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean 
     >
       {items.length === 0 ? (
         <p className="panel px-4 py-6 text-sm text-muted-foreground">
-          Steps from every investigation appear here as they happen. Nothing has run since this page opened.
+          The agents' steps appear here as they happen. Nothing has run since this page opened.
         </p>
       ) : (
-        <ol className="flex max-h-[640px] flex-col panel overflow-y-auto" aria-live="polite">
+        <ol className="flex max-h-[480px] flex-col panel overflow-y-auto" aria-live="polite">
           <AnimatePresence initial={false}>
             {items.map((it) => (
               <motion.li
@@ -392,20 +418,5 @@ function LiveFeed({ items, connected }: { items: FeedItem[]; connected: boolean 
         </ol>
       )}
     </Section>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Demo view: launch a scripted scenario and jump straight into its live graph.
-// ---------------------------------------------------------------------------
-
-function DemoView({ feed, connected }: { feed: FeedItem[]; connected: boolean }) {
-  return (
-    <div className="grid gap-8 px-5 py-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <Section title="Demo scenarios" aside="Each run creates a fresh synthetic event and opens its live graph.">
-        <ScenarioList />
-      </Section>
-      <LiveFeed items={feed} connected={connected} />
-    </div>
   )
 }
