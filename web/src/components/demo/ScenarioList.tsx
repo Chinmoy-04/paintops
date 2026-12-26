@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { PlayIcon } from "lucide-react"
+import { ArrowRightIcon, PlayIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useReadOnly } from "@/components/read-only"
-import { Explained, Term } from "@/components/Term"
+import { Explained } from "@/components/Term"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
@@ -68,7 +68,7 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
             <label
               key={s.name}
               className={cn(
-                "flex min-h-13 cursor-pointer items-center gap-3 border-b border-border px-4 py-2.5 lg:[@media(max-height:820px)]:min-h-9 lg:[@media(max-height:820px)]:py-1.5 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg last:border-b-0 has-focus-visible:ring-3 has-focus-visible:ring-ring/60",
+                "flex min-h-11 cursor-pointer items-center gap-3 border-b border-border px-4 py-2 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg last:border-b-0 has-focus-visible:ring-3 has-focus-visible:ring-ring/60",
                 on ? "bg-accent" : "hover:bg-accent/50",
               )}
             >
@@ -76,10 +76,10 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
               <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-paint" : "border-foreground/45")} aria-hidden>
                 <span className={cn("size-2.5 rounded-full bg-paint transition-transform duration-200", !on && "scale-0")} />
               </span>
-              {/* one line per scenario on a short screen, so that the button below stays in view */}
-              <span className="min-w-0 flex-1 lg:[@media(max-height:820px)]:flex lg:[@media(max-height:820px)]:items-baseline lg:[@media(max-height:820px)]:gap-2">
-                <span className="block shrink-0 font-semibold">{s.title}</span>
-                <span className="block text-sm text-muted-foreground">{"line" in s ? s.line : DEFECT_TERMS[s.defect].plain}</span>
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5">
+                <span className="font-semibold">{s.title}</span>
+                {/* on a phone only the chosen one explains itself */}
+                <span className={cn("text-sm text-muted-foreground", !on && "max-sm:hidden")}>{"line" in s ? s.line : DEFECT_TERMS[s.defect].plain}</span>
               </span>
               <span className="tabular shrink-0 text-sm">{s.booth.replace("BOOTH-0", "Booth ")}</span>
             </label>
@@ -87,40 +87,38 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
         })}
       </fieldset>
 
-      <div className="flex flex-col gap-1.5 text-sm sm:min-h-[5.5rem]">
-        <p className="max-w-[60ch] text-pretty">
-          <Explained text={chosen.story} />
-        </p>
-        <p className="max-w-[60ch] text-pretty">
-          <span className="font-semibold">What to expect: </span>
-          {chosen.expect}
-        </p>
-      </div>
+      <p className="max-w-[60ch] text-pretty sm:min-h-12">
+        <Explained text={chosen.story} />
+      </p>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
         <Button size="xl" disabled={pending || (health.isPending && health.fetchStatus !== "idle")} onClick={() => (recordedOnly ? recorded.mutate(chosen) : run.mutate(chosen))}>
           {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
           {pending ? "Starting" : recordedOnly ? "Play the recorded run" : "Start the investigation"}
         </Button>
-        {recordedOnly ? (
-          <p role="status" className="max-w-[34ch] text-sm text-muted-foreground">
-            {readOnly ? "This public demo is read-only, so you see a real run that was recorded." : "The PaintOps API is not running, so you see a real run that was recorded."}
-          </p>
-        ) : (
+        {!recordedOnly && (
           <a href={`#/recorded/${chosen.name}`} className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3")}>
-            Or watch a recorded run
+            Recorded run
+          </a>
+        )}
+        {inPlant && (
+          <a href="#/control" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "px-3")}>
+            Control room
+            <ArrowRightIcon data-icon="inline-end" />
           </a>
         )}
       </div>
+      {recordedOnly && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {readOnly ? "This demo is read-only" : "The API is off"}, so you see a recording of a real run.
+        </p>
+      )}
       {run.isError && (
         <Alert variant="destructive" className="panel">
           <AlertTitle>The investigation did not start</AlertTitle>
           <AlertDescription className="text-foreground">{run.error.message} Try again, or watch a recorded run.</AlertDescription>
         </Alert>
       )}
-      <p className="text-xs text-muted-foreground">
-        All of it is <Term id="synthetic">synthetic</Term>: no real plant is connected.
-      </p>
       {inPlant && <BoothButtons chosen={chosen} disabled={pending} onChoose={setChosen} />}
     </div>
   )

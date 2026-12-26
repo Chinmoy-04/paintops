@@ -43,7 +43,7 @@ export function StageMap({ shape, run, selected, onSelect }: Props) {
           <li key={row.title} className="grid gap-x-4 gap-y-2 border-t border-border py-3 first:border-t-0 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
             <h3 className="pt-1.5 text-sm font-semibold">
               {row.title}
-              {row.note && <span className="block text-xs font-normal text-muted-foreground">{row.note}</span>}
+              {row.note && <span className="block text-sm font-normal text-muted-foreground">{row.note}</span>}
             </h3>
             <ol className={cn("flex flex-wrap items-stretch gap-y-2", row.note ? "gap-x-2" : "gap-x-0.5")}>
               {ids.map((id, i) => {
@@ -69,7 +69,7 @@ export function StageMap({ shape, run, selected, onSelect }: Props) {
                         {state === "waiting" && <HandIcon className="size-3.5 text-st-wait" aria-hidden />}
                         {state === "failed" && <OctagonXIcon className="size-3.5 text-st-fail" aria-hidden />}
                       </span>
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-sm text-muted-foreground">
                         {isTerm(id) ? TERMS[id].plain : STATE[state]}
                         {view && view.visits > 1 && `, ${view.visits} times`}
                         <span className="sr-only">, {STATE[state]}</span>

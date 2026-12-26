@@ -173,7 +173,7 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
 }
 
 /* A technical term that explains itself (components/Term.tsx). */
-.term { text-decoration: underline dotted; text-decoration-thickness: 1.5px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in oklab, currentColor 55%, transparent); }
+.term { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 0.25em; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); }
 .term:hover, .term[data-popup-open] { text-decoration-color: currentColor; }
 .display .term { text-underline-offset: 0.12em; text-decoration-thickness: 2px; }
 
@@ -192,6 +192,11 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
 .booth-buttons { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
 .booth-buttons[data-on]:not([data-covered]) { opacity: 1; visibility: visible; }
 .booth-buttons[data-on]:not([inert], [data-covered]) .booth-button { pointer-events: auto; }
+
+/* The results in chapter 5 (World.tsx places them). Two sizes only; --m is one metre at the bars, in pixels. */
+.results { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; visibility: hidden; color: var(--foreground); font-size: max(0.8125rem, calc(var(--m, 130px) * 0.145)); line-height: 1; white-space: nowrap; }
+.results > p { position: absolute; top: 0; left: 0; }
+.result-value { font-family: var(--font-display); font-stretch: var(--display-stretch); font-weight: var(--display-weight); font-size: 1.4em; }
 
 /* Display type: the one expressive face, for page titles and the story's headings. */
 .display {
@@ -357,6 +362,8 @@ html[data-loading] { overflow: hidden; scrollbar-gutter: stable; }
 }
 /* A large tablet held upright: the bars are as wide as the picture, so the text goes under them. */
 @media (min-width: 64rem) and (max-aspect-ratio: 1/1) { [data-side="slim"] > .chapter-panel { align-items: flex-end; } }
+/* A small window: a narrower column, clear of the bars. */
+@media (min-width: 64rem) and (max-width: 74.99rem) and (min-aspect-ratio: 1/1) { [data-side="slim"] > .chapter-panel > * { max-width: 21rem; } }
 /* Reduced motion: chapters scroll past as ordinary sections, each with its own even ground. */
 @media (prefers-reduced-motion: reduce) {
     .story-haze { display: none; }

@@ -374,6 +374,6 @@ export function sayCritic(c: Case): string | null {
   const said: string[] = []
   if (k.pass > 1) said.push("The critic sent specialists back once and then accepted the result.")
   if (lowered.length) said.push(`The critic lowered the confidence of ${list(lowered)}, because the tools did not support it.`)
-  if (!said.length) said.push(k.issues.length ? `The critic noted ${k.issues.length} point${k.issues.length === 1 ? "" : "s"} and accepted the result.` : "The critic compared every claim with the tool results and found nothing to correct.")
+  if (!said.length) said.push(k.issues.length ? `The critic noted ${k.issues.length} point${k.issues.length === 1 ? "" : "s"} and accepted the result.` : "Every claim matches the tool results. There is nothing to correct.")
   return said.join(" ")
 }

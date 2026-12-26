@@ -2,7 +2,7 @@ import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ReactLenis, useLenis, type LenisRef } from "lenis/react"
-import { ArrowRightIcon, ChevronDownIcon, PlayIcon } from "lucide-react"
+import { ChevronDownIcon, PlayIcon } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ScenarioList } from "@/components/demo/ScenarioList"
@@ -201,13 +201,6 @@ function Story({ route }: { route: Route }) {
           <Painted text={DEMO.title} className={H2} />
           <p className="max-w-[52ch] text-lg">{DEMO.lead}</p>
           <ScenarioList inPlant />
-          <p className="text-sm">
-            Or go straight to the{" "}
-            <a href={href({ name: "control" })} className="inline-flex items-center gap-1 font-medium underline underline-offset-4">
-              control room
-              <ArrowRightIcon className="size-4" aria-hidden />
-            </a>
-          </p>
         </Chapter>
       </main>
       <footer className="relative flex flex-col gap-2 border-t border-lane bg-background px-5 py-8 text-sm text-muted-foreground md:px-10">
@@ -325,10 +318,42 @@ function Steps(props: { items: { title: string; body: string }[]; active: number
   )
 }
 
+/** The results over the 3D light bars, as real text and vector shapes: sharp on every screen. The world keeps them in place. */
+function Results() {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    world.chart = root.current
+    return () => void (world.chart = null)
+  }, [])
+  const values = NUMBERS.rows.flatMap((r) => [r.before, r.after])
+  return createPortal(
+    <div ref={root} className="results" data-tone="light" aria-hidden>
+      <svg className="absolute inset-0 size-full">
+        {values.map((_, i) => (
+          <path key={i} className={i % 2 ? "fill-paint" : "fill-foreground/70"} />
+        ))}
+      </svg>
+      {NUMBERS.rows.map((r, i) => (
+        <p key={r.label} data-row={i} className="font-semibold">
+          {r.label}
+        </p>
+      ))}
+      {values.map((v, i) => (
+        <p key={i} data-bar={i} className="flex items-center gap-[0.6em]">
+          <span className={cn("result-value", i % 2 ? "text-paint" : "text-foreground/80")}>{v.text}</span>
+          <span>{v.note}</span>
+        </p>
+      ))}
+    </div>,
+    document.body,
+  )
+}
+
 /** The results as a table. On a wide screen with the live world the light bars show them, and this is for screen readers. */
 function Numbers() {
   return (
     <figure className="flex flex-col gap-5">
+      <Results />
       <table className="numbers w-full border-collapse text-left">
         <caption className="sr-only">Results before and after the improvements</caption>
         <thead>

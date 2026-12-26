@@ -54,7 +54,7 @@ export const u = {
 
 export const colors = () => ({
   face: tokenColor("--paint-face"),
-  flop: tokenColor("--paint-flop"),
+  flop: tokenColor("--paint-flop"), ink: tokenColor("--paint-ink"),
   glow: tokenColor("--paint-glow"),
   agent: tokenColor("--st-run"),
   wait: tokenColor("--st-wait"),

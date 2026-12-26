@@ -104,7 +104,7 @@ export function Decision({ c, recorded, onDecide }: Props) {
       </div>
 
       {recorded ? (
-        <p className="text-sm text-muted-foreground">This is a recorded run. Your choice shows what really happened after that decision; nothing is stored.</p>
+        <p className="text-sm text-muted-foreground">A recorded run: you see what really followed your choice. Nothing is stored.</p>
       ) : (
         <WriteControls>
           <FieldGroup className="gap-3">
@@ -140,8 +140,8 @@ export function Decision({ c, recorded, onDecide }: Props) {
         </Alert>
       )}
       <Draft draft={draft} edit={edit} onEdit={recorded ? null : setEdit} />
-      <p className="text-xs text-muted-foreground">
-        Why a person? <Term id="human_in_the_loop">Human in the loop</Term>: the agents can propose a ticket, but only you can create it.
+      <p className="text-sm text-muted-foreground">
+        <Term id="human_in_the_loop">Human in the loop</Term>: only you can create the ticket.
       </p>
     </section>
   )
@@ -181,13 +181,13 @@ export function Draft({ draft, edit = null, onEdit = null }: { draft: TicketDraf
             <Field>
               <FieldLabel htmlFor="draft-description">Description</FieldLabel>
               <Textarea id="draft-description" value={edit.description ?? draft.description} onChange={(e) => onEdit({ ...edit, description: e.target.value })} rows={8} />
-              <FieldDescription className="text-xs">Approving creates the ticket with your changes. They are recorded.</FieldDescription>
+              <FieldDescription>Approving creates the ticket with your changes. They are recorded.</FieldDescription>
             </Field>
           </FieldGroup>
         ) : (
           <>
             <p className="text-sm font-medium">{clean(draft.title)}</p>
-            <pre className="max-h-64 overflow-auto font-sans text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground" tabIndex={0}>
+            <pre className="max-h-64 overflow-auto font-sans text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground" tabIndex={0}>
               {clean(draft.description)}
             </pre>
           </>

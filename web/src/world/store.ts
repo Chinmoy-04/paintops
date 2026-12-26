@@ -23,6 +23,8 @@ export const world = {
   booths: [] as HTMLElement[],
   /** The names of the booth's layers in chapter 7: the world keeps them on their layers. */
   tags: [] as HTMLElement[],
+  /** The page's own bars and words over the results in chapter 5: the world keeps them in place. */
+  chart: null as HTMLElement | null,
   /** Pointer in -1..1, for the light sweep and a little parallax. */
   pointer: { x: 0, y: 0 },
 }

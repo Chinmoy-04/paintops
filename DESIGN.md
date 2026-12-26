@@ -58,6 +58,10 @@ scene, or the other way round, look broken.
 - **Text:** Geist Variable.
 - **Mono:** system monospace, only for identifiers and code (booths, tickets, nodes, JSON).
 - Numbers in tables, stats and charts use `.tabular`.
+- **Three sizes in a panel:** its title (1.125rem), what it says (1rem), the details (0.875rem). Inside a panel, difference comes
+  from tone and weight, not from a fourth size.
+- **Text to read is page text, never drawn in the 3D picture:** the picture is rendered below the screen's resolution. The world
+  only keeps such text in place (`.results`, `.booth-buttons`).
 
 ## Shape
 

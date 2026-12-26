@@ -123,6 +123,15 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   the user and built the same day: each specialist row starts with its conclusion in words; results show as they arrive; the end of
   a case offers the next scenario by name.
 
+- 2026-12-26, U5 second review by the user: **the results chart was not sharp, the Demo had too much text, the evidence panel had too
+  many type sizes.** Changed:
+  - The chart's words and bars are page text and vector shapes laid over the 3D bars (`Results` in `Home.tsx`, `placeChart()` in
+    `World.tsx`); the 3D bars still fly in and hand over. The 3D bars now have the colour of the title.
+  - Demo: one line per scenario and one sentence for the chosen one. "What to expect" and the synthetic note are gone (the footer
+    says it).
+  - Evidence: one grid for all rows, two sizes under the title. The plain words beside a specialist's name are in its explanation
+    now, because each row starts with a plain conclusion. Report and severity are one line of facts.
+
 ## U5: what was built
 
 - **Every page state is read from the run's steps** (`lib/case.ts`, tested): moment, sentence, progress line, readings, likely

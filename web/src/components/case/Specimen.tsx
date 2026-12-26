@@ -55,7 +55,7 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
           </p>
           <ul className="flex flex-col gap-1.5" aria-label="How likely the model finds each kind">
             {answered && probs.slice(0, 4).map(([cls, p], i) => (
-              <li key={cls} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.75rem] items-center gap-2 text-xs">
+              <li key={cls} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.75rem] items-center gap-2 text-sm">
                 <span className={cn("truncate", i === 0 && "font-semibold")}>{name(cls)}</span>
                 <span className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <span className={cn("block h-full rounded-full", i === 0 ? "bg-st-run" : "bg-muted-foreground/60")} style={{ width: `${p * 100}%` }} />
@@ -69,8 +69,8 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
               {img.labelled_by} named it: <strong className="font-semibold">{name(img.label)}</strong>. The person's answer counts.
             </p>
           )}
-          {answered && img.error && <p className="text-xs break-words text-muted-foreground">{img.error}</p>}
-          {answered && img.model_version && <p className="text-xs text-muted-foreground">Model {img.model_version}</p>}
+          {answered && img.error && <p className="text-sm break-words text-muted-foreground">{img.error}</p>}
+          {answered && img.model_version && <p className="text-sm text-muted-foreground">Model {img.model_version}</p>}
         </div>
       </div>
       {asking && (

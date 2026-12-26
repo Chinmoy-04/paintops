@@ -46,6 +46,27 @@ function placeBooths(camera: PerspectiveCamera, width: number, height: number) {
     el.style.height = `${(y1 - y0).toFixed(1)}px`
   }
 }
+/**
+ * Lays the page's own bars and words over the results. The picture is drawn below the screen's resolution, with focus and
+ * glow on top, which is right for a scene and too soft for small text.
+ */
+function placeChart(el: HTMLElement, chart: ReturnType<typeof buildWorld>["chart"], camera: PerspectiveCamera, width: number, height: number) {
+  el.style.opacity = chart.shown().toFixed(3)
+  el.style.visibility = chart.shown() > 0.01 ? "visible" : "hidden"
+  if (chart.shown() <= 0.01) return
+  const onScreen = (v: Vector3) => {
+    v.project(camera)
+    return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height] as const
+  }
+  const top = onScreen(chart.label(0, tag))[1]
+  el.style.setProperty("--m", `${((onScreen(chart.label(3, tag))[1] - top) / (3 * 0.72)).toFixed(1)}px`) // a metre there, in pixels
+  el.querySelectorAll("path").forEach((path, bar) => path.setAttribute("d", `M${[0, 1, 2, 3].map((i) => onScreen(chart.corner(bar, i, tag)).map((n) => n.toFixed(2)).join()).join("L")}Z`))
+  el.querySelectorAll<HTMLElement>("[data-row], [data-bar]").forEach((word) => {
+    const { row, bar } = word.dataset
+    const [x, y] = onScreen(row ? chart.label(+row, tag) : chart.value(+bar!, tag))
+    word.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translateY(-50%)`
+  })
+}
 /** `?plan` keeps the drawing, for its still (scripts/stills.mjs). */
 const HOLD_PLAN = new URLSearchParams(window.location.search).has("plan")
 const setUps = new WeakMap<WebGPURenderer, Promise<unknown>>()
@@ -359,6 +380,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
         el.style.transform = `translate3d(${Math.min(((tag.x + 1) / 2) * size.width, size.width - 210).toFixed(1)}px, ${(((1 - tag.y) / 2) * size.height).toFixed(1)}px, 0)`
       })
     }
+    if (world.chart) placeChart(world.chart, plant.chart, camera, size.width, size.height)
     if (world.booths.length) {
       const show = story && l.at > LAST - 0.05 && s.plant > 0.9 && !world.dive
       world.booths[0].parentElement!.toggleAttribute("data-on", show)

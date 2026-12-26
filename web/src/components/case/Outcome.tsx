@@ -24,7 +24,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
           <strong className="font-semibold">{c.draft && readable(c.draft.title)}</strong>
           <br />
           <span className="text-muted-foreground">
-            Number <span className="font-mono text-xs text-foreground">{c.ticketId}</span>
+            Number <span className="font-mono text-foreground">{c.ticketId}</span>
           </span>
         </p>
         {c.comment && <p className="text-sm text-muted-foreground">Comment: "{c.comment}"</p>}

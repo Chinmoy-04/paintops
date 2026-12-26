@@ -1,10 +1,10 @@
 import { ChevronDownIcon, OctagonXIcon } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Term } from "@/components/Term"
 import { Spinner } from "@/components/ui/spinner"
-import { isTerm, NODE_TERMS, TOOL_TERMS } from "@/content/terms"
+import { isTerm, NODE_TERMS, TOOL_TERMS, type TermId } from "@/content/terms"
 import { concludes, defectOf, FOCUS, readingsOf, sayCritic, strengthOf, type Case, type Reading, type SpecialistView } from "@/lib/case"
-import { clean, words } from "@/lib/format"
+import { clean } from "@/lib/format"
 import type { InvestigationDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import type { Focus } from "@/world/stations"
@@ -32,20 +32,32 @@ export function Evidence({ c, detail, focus, onFocus }: Props) {
         </ul>
       )}
       {critic && !c.secondRound && (
-        <p className="border-t border-border px-5 py-3.5 text-sm">
-          <Term id="critique" className="font-semibold">
-            Critic
-          </Term>
-          <span className="text-muted-foreground"> tests the conclusion. </span>
-          {critic} <Term id="severity">Severity</Term>: <strong className="font-semibold">{c.severity ?? "-"}</strong>.
-        </p>
+        <div className={ROW}>
+          <Name id="critique" />
+          <p className={SAYS}>{critic}</p>
+        </div>
       )}
       <Facts c={c} detail={detail} />
     </section>
   )
 }
 
-const LEVEL = ["text-muted-foreground", "text-foreground", "text-foreground font-semibold"]
+/** One grid for every row, and three sizes in the whole panel: its title, what a row says (1rem), and the details (0.875rem). */
+const ROW = "grid grid-cols-[minmax(0,1fr)_auto] gap-x-5 gap-y-1.5 border-t border-border px-5 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_1.75rem]"
+const SAYS = "col-span-full font-medium text-pretty sm:col-span-1 sm:col-start-2"
+
+function Name({ id, children }: { id: TermId; children?: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-x-3 sm:flex-col sm:gap-y-1">
+      <h3 className="font-semibold">
+        <Term id={id} />
+      </h3>
+      {children}
+    </div>
+  )
+}
+
+const LEVEL = ["text-muted-foreground", "text-foreground", "text-foreground"]
 
 function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | null; on: boolean; onFocus: (f: Focus | null) => void }) {
   const [open, setOpen] = useState(false)
@@ -58,27 +70,23 @@ function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | n
   const shown = open ? readings : off.length ? off : readings.slice(0, 1)
   const working = s.state === "working"
   return (
-    <li className={cn("grid gap-x-5 gap-y-2 border-t border-border px-5 py-3.5 transition-colors duration-300 sm:grid-cols-[10.5rem_minmax(0,1fr)_auto]", on && "bg-accent/50")}>
-      <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:justify-start sm:gap-0.5">
-        <h3 className="font-semibold">
-          <Term id={id} />
-          <span className="block text-xs font-normal text-muted-foreground">{NODE_TERMS[id].plain}</span>
-        </h3>
+    <li className={cn(ROW, "transition-colors duration-300", on && "bg-accent/50")}>
+      <Name id={id}>
         <span className={cn("flex items-center gap-1.5 text-sm", working ? "text-st-run" : s.state === "failed" ? "text-st-fail" : LEVEL[strength?.level ?? 0])}>
           {working ? <Spinner aria-hidden className="size-3.5" /> : s.state === "failed" ? <OctagonXIcon className="size-3.5" aria-hidden /> : <Signal level={strength?.level ?? 0} />}
           {working ? "Working" : strength?.text}
         </span>
-      </div>
-      <div className="flex min-w-0 flex-col gap-2">
+      </Name>
+      <div className="col-span-full flex min-w-0 flex-col gap-2 max-sm:order-last sm:col-span-1">
         {working ? (
           <>
-            <p className="text-sm text-muted-foreground" aria-live="off">
+            <p className="text-muted-foreground" aria-live="off">
               {s.tool && s.tool in TOOL_TERMS ? `It ${TOOL_TERMS[s.tool as keyof typeof TOOL_TERMS].plain}.` : "Choosing what to look up first."}
             </p>
             <Readings rows={readingsOf({ tool_calls: s.log }, defect)} />
           </>
         ) : f?.status === "failed" ? (
-          <p className="text-sm">This check did not finish, so nothing is claimed about it. {f.error}</p>
+          <p>This check did not finish, so nothing is claimed about it. {f.error}</p>
         ) : (
           <>
             <p className="font-medium text-pretty">{conclusion ?? clean(f?.hypothesis)}</p>
@@ -99,7 +107,7 @@ function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | n
                   {[...new Set((f.tool_calls ?? []).map((t) => t.name))].map((name, i) => (
                     <span key={name}>
                       {i > 0 && ", "}
-                      {isTerm(name) ? <Term id={name} className="font-mono text-xs text-foreground" /> : <code className="text-xs text-foreground">{name}</code>}
+                      {isTerm(name) ? <Term id={name} className="font-mono text-foreground" /> : <code className="text-foreground">{name}</code>}
                     </span>
                   ))}
                 </p>
@@ -116,11 +124,13 @@ function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | n
             setOpen(!open)
             onFocus(open ? null : FOCUS[s.name])
           }}
-          className="flex min-h-6 items-center gap-1 self-start rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 pointer-coarse:min-h-11"
+          title={open ? "Show less" : "Show all checks"}
+          className="grid size-7 place-items-center self-start rounded-full text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/60 pointer-coarse:-my-2.5 pointer-coarse:size-11"
         >
           <ChevronDownIcon className={cn("size-4 transition-transform duration-200", open && "rotate-180")} aria-hidden />
-          {open ? "Less" : "All checks"}
-          <span className="sr-only"> ({NODE_TERMS[id].label})</span>
+          <span className="sr-only">
+            {open ? "Show less" : "Show all checks"}: {NODE_TERMS[id].label}
+          </span>
         </button>
       )}
     </li>
@@ -144,13 +154,13 @@ const together = (s: string) => s.replace(/(\d) (%|m\/s|°C|Pa|s|days|hours)(?=\
 function Readings({ rows }: { rows: Reading[] }) {
   if (!rows.length) return null
   return (
-    <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+    <dl className="flex flex-col gap-1 text-sm">
       {rows.map((r) => (
-        <div key={r.label} className="reading min-w-0">
-          <dt className="text-xs text-muted-foreground">{r.term ? <Term id={r.term}>{r.label}</Term> : r.label}</dt>
-          <dd>
-            <span className={cn("tabular", r.off && "font-semibold")}>{together(r.value)}</span>
-            {r.normal && <span className="text-muted-foreground">, {together(r.normal)}</span>}
+        <div key={r.label} className="reading grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <dt className="text-muted-foreground">{r.term ? <Term id={r.term}>{r.label}</Term> : r.label}</dt>
+          <dd className="text-muted-foreground">
+            <span className="tabular text-foreground">{together(r.value)}</span>
+            {r.normal && `, ${together(r.normal)}`}
           </dd>
         </div>
       ))}
@@ -158,24 +168,22 @@ function Readings({ rows }: { rows: Reading[] }) {
   )
 }
 
-/** The report itself: what the line sent. */
+/** The facts of the case that the page's title and its sentence do not say. */
 function Facts({ c, detail }: { c: Case; detail: InvestigationDetail | undefined }) {
   const e = c.event ?? detail?.event
   if (!e) return null
+  const facts: [TermId | null, string, ReactNode][] = [[null, "Car", <span className="font-mono">{e.body_id}</span>]]
+  if (e.model_confidence !== null) facts.unshift(["model_confidence", "Camera confidence", e.model_confidence.toFixed(2)])
+  if (c.recurrence !== null) facts.unshift(["recurrence", "Recurrence", c.recurrence])
+  if (c.severity) facts.unshift(["severity", "Severity", c.severity])
   return (
-    <p className="border-t border-border px-5 py-3.5 text-sm text-muted-foreground">
-      The report: <span className="text-foreground">{words(defectOf(e)) || "a photo without a name for the defect"}</span> on car <span className="font-mono text-xs text-foreground">{e.body_id}</span>, {e.booth_id}
-      {e.model_confidence !== null && (
-        <>
-          , <Term id="model_confidence">camera confidence</Term> <span className="tabular text-foreground">{e.model_confidence.toFixed(2)}</span>
-        </>
-      )}
-      {c.recurrence !== null && (
-        <>
-          , <Term id="recurrence">recurrence</Term> <span className="tabular text-foreground">{c.recurrence}</span>
-        </>
-      )}
-      .
-    </p>
+    <dl className="flex flex-wrap gap-x-7 gap-y-1.5 border-t border-border px-5 py-4 text-sm">
+      {facts.map(([id, label, value]) => (
+        <div key={label} className="flex gap-2">
+          <dt className="text-muted-foreground">{id ? <Term id={id}>{label}</Term> : label}</dt>
+          <dd className="tabular">{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }

@@ -56,8 +56,8 @@ export const DECISIONS = {
 export const NUMBERS = {
   title: "What changed, measured",
   rows: [
-    { label: "Finding the right procedure", unit: "MRR", before: { text: "0.61", share: 0.61, note: "vectors only" }, after: { text: "0.95", share: 0.95, note: "full retrieval pipeline" } },
-    { label: "False alarms before the critic", unit: "lower is better", before: { text: "100%", share: 1, note: "base 3B model" }, after: { text: "7%", share: 0.07, note: "fine-tuned on the project's own traces" } },
+    { label: "Finding the right procedure", unit: "MRR", before: { text: "0.61", share: 0.61, note: "vectors only" }, after: { text: "0.95", share: 0.95, note: "full pipeline" } },
+    { label: "False alarms before the critic", unit: "lower is better", before: { text: "100%", share: 1, note: "base" }, after: { text: "7%", share: 0.07, note: "fine-tuned on the project's own traces" } },
     { label: "Claims supported by tool results", unit: "LLM judge", before: { text: "0.64", share: 0.64, note: "base" }, after: { text: "0.84", share: 0.84, note: "fine-tuned" } },
     { label: "Planted problems found", unit: "", before: { text: "93%", share: 0.93, note: "base" }, after: { text: "96%", share: 0.96, note: "fine-tuned" } },
   ],
@@ -101,7 +101,7 @@ export const STACK = {
 
 export const DEMO = {
   title: "Your turn: start an investigation",
-  lead: "Choose a booth, in the picture or in the list. The agents look for the cause, and then you decide.",
+  lead: "Choose a booth. The agents look for the cause, and you decide.",
 }
 
 /** Mirrors app/services/scenarios.py (the API has no list endpoint). `{term|words}` marks a term with an explanation. */
@@ -111,32 +111,28 @@ export const SCENARIOS = [
     title: "Orange peel",
     defect: "orange_peel",
     booth: "BOOTH-03",
-    story: "In this {clearcoat|clearcoat} booth {humidity_pct|humidity} is rising, {airflow_m_s|airflow} is falling and the {spray_nozzle|spray nozzle} is overdue for cleaning. The defect keeps coming back.",
-    expect: "The agents propose a ticket, and you decide.",
+    story: "{humidity_pct|Humidity} is up, {airflow_m_s|airflow} is down and the {spray_nozzle|spray nozzle} is overdue for cleaning.",
   },
   {
     name: "line02_fisheye",
     title: "Fisheye craters",
     defect: "fisheye_craters",
     booth: "BOOTH-05",
-    story: "This {basecoat|basecoat} booth has just changed to a new {batch|paint batch} with a low {viscosity|viscosity}. Craters appear on one car after another.",
-    expect: "The first time it is only watched. Run it again and it needs your decision.",
+    story: "The booth has just changed to a thinner {batch|paint batch}.",
   },
   {
     name: "booth07_dust",
     title: "Dust inclusion",
     defect: "dust_inclusion",
     booth: "BOOTH-07",
-    story: "In this {primer|primer} booth the filter is overdue, and the {filter_dp_pa|filter differential pressure} is climbing.",
-    expect: "The first time it is only watched. Run it again and it needs your decision.",
+    story: "The filter is overdue and {filter_dp_pa|clogging up}.",
   },
   {
     name: "booth08_minor",
     title: "One small run",
     defect: "runs_sags",
     booth: "BOOTH-08",
-    story: "A single defect in a healthy booth, and the camera was not very sure ({model_confidence|camera confidence} 0.65).",
-    expect: "The first time it is only watched, and no ticket is proposed.",
+    story: "One defect in a healthy booth, and the camera is only {model_confidence|65% sure}.",
   },
   {
     name: "booth06_photo",
@@ -144,10 +140,9 @@ export const SCENARIOS = [
     line: "only a picture, the defect has no name yet",
     defect: "color_mismatch",
     booth: "BOOTH-06",
-    story: "This report is only a photo, and nobody has named the defect. The {vision_model|vision model} looks at it first and marks where it looked.",
-    expect: "The booth looks normal, but the model is very sure of the defect. So you decide. If the model is not available, you name the defect first.",
+    story: "Nobody has named the defect. The {vision_model|vision model} looks at the photo first.",
   },
-] as const satisfies readonly { name: string; title: string; defect: string; booth: string; line?: string; story: string; expect: string }[]
+] as const satisfies readonly { name: string; title: string; defect: string; booth: string; line?: string; story: string }[]
 export type Scenario = (typeof SCENARIOS)[number]
 /** The scenario after the one a report came from ("scenario:<name>"), or null when it came from elsewhere. */
 export function nextScenario(source: string | null | undefined): Scenario | null {
