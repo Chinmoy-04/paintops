@@ -49,11 +49,12 @@ test("a booth's state: running, then a person, then a failure, then its air", ()
 
 test("the words fit the state", () => {
   assert.equal(shortState(booth({ awaiting_approval: 2 }), "waiting"), "2 to review")
-  assert.equal(shortState(booth({}, { humidity_pct: 80, airflow_m_s: 1.7 }), "drift"), "humidity off +1")
+  assert.equal(shortState(booth({}, { humidity_pct: 80, airflow_m_s: 1.7 }), "drift"), "humidity high +1")
   assert.equal(sayAir(booth({}, { humidity_pct: 80, airflow_m_s: 1.7 })), "Humidity is high and airflow is low.")
   assert.equal(sayAir(booth()), null)
   assert.equal(sayPlant(0, 0, 0, 0), "Nothing waits for you. All booths are normal.")
-  assert.equal(sayPlant(2, 1, 1, 0), "2 cases wait for your decision and 1 photo needs a name. 1 booth is outside normal.")
+  assert.equal(sayPlant(0, 0, 1, 0), "Nothing waits for you. 1 booth is outside normal.")
+  assert.equal(sayPlant(2, 1, 1, 0), "2 cases wait for your decision and 1 photo needs a name.")
   assert.equal(ticketTitle("[SYNTHETIC] Inspect orange_peel at BOOTH-03 (rev 1)"), "Inspect orange peel at Booth 3 (revision 1)")
 })
 

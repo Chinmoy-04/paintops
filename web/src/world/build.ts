@@ -670,7 +670,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
 
   // ------------------------------------------------------------------ the control room's signs: a frame on the floor round a booth
   // Nine frames in one mesh; each takes its colour from its points.
-  const frame = [box(14.2, 0.02, 0.4, 0, 0, 3.4), box(14.2, 0.02, 0.4, 0, 0, -3.4), box(0.4, 0.02, 6.4, 6.9, 0, 0), box(0.4, 0.02, 6.4, -6.9, 0, 0), box(13.4, 0.01, 6.4)]
+  const frame = [box(13.4, 0.02, 0.3, 0, 0, 3.05), box(13.4, 0.02, 0.3, 0, 0, -3.05), box(0.3, 0.02, 5.8, 6.55, 0, 0), box(0.3, 0.02, 5.8, -6.55, 0, 0), box(12.8, 0.01, 5.8)]
   const PER = frame.map((g) => g.getAttribute("position").count)
   const frames = mergeGeometries(spots.flatMap((s) => frame.map((g) => g.clone().translate(s.x, 0.03, s.z))))
   const frameColor = new BufferAttribute(new Float32Array(frames.getAttribute("position").count * 4), 4)
@@ -694,7 +694,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       now.k += ((sign ? 1 : 0) - now.k) * (1 - Math.exp(-5 * dt))
       const breath = sign === "run" ? 0.75 + 0.25 * Math.sin(time * 4) : 1
       PER.forEach((count, part) => {
-        const a = part < 4 ? now.k * breath : Math.max(now.k * 0.2, now.beat * 0.5)
+        const a = part < 4 ? now.k * breath : now.beat * 0.5 // inside the frame the floor stays clean, but for a new step
         for (let n = 0; n < count; n++, p++) frameColor.setXYZW(p, now.color.r, now.color.g, now.color.b, a)
       })
     })
@@ -1093,7 +1093,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     if (pointed && at.z < 0.02) at.set(pointed.x, pointed.z, at.z)
     const same = pointed && at.x === pointed.x && at.y === pointed.z
     at.z += ((same ? 1 : 0) - at.z) * Math.min(1, dt * (same ? 7 : 14))
-    high.value = Math.min(1, Math.max(0, (s.py - 8) / 8))
+    high.value = Math.min(1, Math.max(0, (s.py - 8) / 8)) * (1 - s.signs) // in the control room the labels name the booths
   }
 
   // where the six layers' names point, in the order of the list on the page (STACK in story.ts), top to bottom

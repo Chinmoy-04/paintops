@@ -13,11 +13,11 @@ export type Metric = Exclude<keyof Telemetry, "ts">
  * synthetic plant produces (app/database/seed.py); `drift` is the limit the environment specialist uses
  * (DEMO_SIGNAL_DELTAS in app/graph/specialists/environment.py): below 0, only less is a problem.
  */
-export const METRICS: { id: Metric & TermId; label: string; unit: string; digits: number; normal: number; drift: number; off: string }[] = [
-  { id: "humidity_pct", label: "Humidity", unit: "%", digits: 0, normal: 50, drift: 8, off: "humidity is high" },
-  { id: "airflow_m_s", label: "Airflow", unit: "m/s", digits: 2, normal: 2.1, drift: -0.15, off: "airflow is low" },
-  { id: "temperature_c", label: "Temperature", unit: "°C", digits: 1, normal: 23, drift: 1, off: "it is too warm" },
-  { id: "filter_dp_pa", label: "Filter pressure", unit: "Pa", digits: 0, normal: 125, drift: 40, off: "the filter is clogging" },
+export const METRICS: { id: Metric & TermId; label: string; unit: string; digits: number; normal: number; drift: number; off: string; short: string }[] = [
+  { id: "humidity_pct", label: "Humidity", unit: "%", digits: 0, normal: 50, drift: 8, off: "humidity is high", short: "humidity high" },
+  { id: "airflow_m_s", label: "Airflow", unit: "m/s", digits: 2, normal: 2.1, drift: -0.15, off: "airflow is low", short: "airflow low" },
+  { id: "temperature_c", label: "Temperature", unit: "°C", digits: 1, normal: 23, drift: 1, off: "it is too warm", short: "too warm" },
+  { id: "filter_dp_pa", label: "Filter pressure", unit: "Pa", digits: 0, normal: 125, drift: 40, off: "the filter is clogging", short: "filter clogging" },
 ]
 
 export type Level = (typeof METRICS)[number] & { value: number; isOff: boolean }
@@ -55,7 +55,7 @@ export function shortState(b: Booth, state: BoothState): string {
   if (state === "waiting") return b.awaiting_approval ? `${b.awaiting_approval} to review` : "photo to label"
   if (state === "failed") return "run failed"
   const off = levelsOf(b.latest_telemetry).filter((l) => l.isOff)
-  return state === "drift" ? `${off[0].label.toLowerCase()} off${off.length > 1 ? ` +${off.length - 1}` : ""}` : "normal"
+  return state === "drift" ? `${off[0].short}${off.length > 1 ? ` +${off.length - 1}` : ""}` : "normal"
 }
 
 /** What is outside normal at a booth, as a sentence, or null. */
@@ -68,11 +68,11 @@ const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 }
 /** The order to work in: the most serious case first, and of those the one that has waited longest. */
 export const byUrgency = (a: InvestigationSummary, b: InvestigationSummary) => (RANK[a.severity ?? ""] ?? 4) - (RANK[b.severity ?? ""] ?? 4) || (a.created_at ?? "").localeCompare(b.created_at ?? "")
 
-/** The first sentence of the control room: how much waits for a person, and how many booths are outside normal. */
+/** The first sentence of the control room: what waits for a person. The list below it names the booths outside normal, so their number is only said when nothing waits. */
 export function sayPlant(waiting: number, labels: number, off: number, running: number): string {
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`
   const person = [waiting && n(waiting, "case waits", "cases wait") + " for your decision", labels && n(labels, "photo needs", "photos need") + " a name"].filter((x) => typeof x === "string")
-  const rest = [off && n(off, "booth is", "booths are") + " outside normal", running && n(running, "investigation is", "investigations are") + " running"].filter((x) => typeof x === "string")
+  const rest = [!person.length && off && n(off, "booth is", "booths are") + " outside normal", running && n(running, "investigation is", "investigations are") + " running"].filter((x) => typeof x === "string")
   if (!person.length) return `Nothing waits for you.${rest.length ? ` ${capital(list(rest))}.` : " All booths are normal."}`
   return `${capital(list(person))}.${rest.length ? ` ${capital(list(rest))}.` : ""}`
 }

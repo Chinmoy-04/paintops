@@ -46,6 +46,10 @@ function placeBooths(camera: PerspectiveCamera, width: number, height: number) {
     el.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`
     el.style.width = `${(x1 - x0).toFixed(1)}px`
     el.style.height = `${(y1 - y0).toFixed(1)}px`
+    // the beam over the booth's exit: the control room hangs the name there, clear of what happens inside
+    tag.set(b.x + 6, 2.9, b.z).project(camera)
+    el.style.setProperty("--door-x", `${(((tag.x + 1) / 2) * width - x0).toFixed(1)}px`)
+    el.style.setProperty("--door-y", `${(((1 - tag.y) / 2) * height - y0).toFixed(1)}px`)
   }
 }
 /**

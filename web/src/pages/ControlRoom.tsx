@@ -31,8 +31,8 @@ import { setWorld, world } from "@/world/store"
 const FLOOR_KEY = "paintops.floorView"
 type View = "picture" | "plan"
 
-/** From 75rem there is room for the picture beside the text; below, the booths' names would lie on it. */
-const wide = matchMedia("(min-width: 75rem)")
+/** From 80rem there is room for the picture beside the text; below, the booths' names would lie on it. */
+const wide = matchMedia("(min-width: 80rem)")
 const onWide = (fn: () => void) => {
   wide.addEventListener("change", fn)
   return () => wide.removeEventListener("change", fn)
@@ -86,11 +86,11 @@ export function ControlRoom() {
 
   return (
     <div className="flex flex-col">
-      <div className="grid gap-x-8 gap-y-6 px-5 pt-10 pb-10 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[minmax(21rem,25rem)_minmax(0,1fr)] lg:px-8">
+      <div className="grid gap-x-8 gap-y-6 px-5 pt-10 pb-10 lg:min-h-[calc(100dvh-5rem)] lg:grid-cols-[clamp(21rem,28vw,25rem)_minmax(0,1fr)] lg:px-8">
         <div className="flex min-w-0 flex-col gap-5">
           <div className="flex flex-col gap-3">
-            <h1 className="display text-[clamp(1.9rem,3.1vw,2.9rem)] text-paint">Control room</h1>
-            <p className="min-h-12 max-w-[42ch] text-pretty" aria-live="polite">
+            <h1 className="display text-[clamp(1.9rem,3.1vw,2.9rem)] text-nowrap! text-paint">Control room</h1>
+            <p className="min-h-6 max-w-[42ch] text-pretty" aria-live="polite">
               {ready ? sayPlant(waiting.length, labels.length, off.length, active) : error ? "The plant's data could not be read." : "Reading the plant."}
             </p>
           </div>

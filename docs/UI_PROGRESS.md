@@ -155,9 +155,16 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - "Shift view / Demo" is gone from the top: the scenarios are the last section of the control room, and the Demo page is unchanged.
   - The old 3D floor (`PlantFloor3D.tsx`) and the package `@react-three/drei`, which only it used, are removed. `sims/booth.html` stays until U8.
 
+- 2026-12-26, U6 first review by the user (Booth 7's frame was unclear, the picture and the heading cluttered):
+  - **A booth's name hangs on the beam over its exit**, not across the booth. Normal booths show the name only; a sign and words mean something.
+  - The label says what is wrong ("filter clogging"), not only that something is ("filter pressure off").
+  - The frame is thinner and closer to the booth, without a tint inside; the lettering on the floor is off here, since the labels name the booths.
+  - The title stays on one line. The sentence below it says what waits for a person; booths outside normal are in "Needs a look" only.
+  - The picture needs 80rem now (75rem before): below that the names lay on the panel.
+
 ## U6: what was built
 
-- **Control room** (`pages/ControlRoom.tsx`): one sentence says what waits and what is outside normal, one yellow button leads to the most
+- **Control room** (`pages/ControlRoom.tsx`): one sentence says what waits for a person, one yellow button leads to the most
   urgent case, "Needs a look" lists only the booths with a reason. The plant stands beside it; choosing a booth, there or in the
   list, shows its readings against normal and its cases, waiting ones first. Below: numbers, cases, live steps, photos, test cases.
 - **The plant** (`components/plant/Floor.tsx`): real buttons over the nine booths (`placeBooths()`), or the same booths as a plan. Both

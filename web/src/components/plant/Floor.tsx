@@ -36,14 +36,14 @@ export function PlantPicture({ booths, states, selected, onSelect }: FloorProps)
         const on = selected === b.booth_id
         return (
           <li key={b.booth_id} data-booth={b.booth_id} className="booth-button absolute top-0 left-0">
-            <button type="button" aria-pressed={on} onClick={() => onSelect(on ? null : b.booth_id)} className="group grid size-full place-items-center rounded-lg outline-none">
+            <button type="button" aria-pressed={on} onClick={() => onSelect(on ? null : b.booth_id)} className="group relative block size-full rounded-lg outline-none">
               <span
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm whitespace-nowrap shadow-lg transition-colors duration-200 group-focus-visible:ring-3 group-focus-visible:ring-ring",
+                  "absolute top-(--door-y) left-(--door-x) flex -translate-1/2 items-center gap-1.5 rounded-full px-2.5 py-1 text-sm whitespace-nowrap shadow-md transition-colors duration-200 group-focus-visible:ring-3 group-focus-visible:ring-ring",
                   on ? "bg-foreground text-background" : "bg-card text-foreground group-hover:bg-accent",
                 )}
               >
-                <BoothSign state={state} className={cn(on && "text-background")} />
+                {state !== "ok" && <BoothSign state={state} className={cn(on && "text-background")} />}
                 <span className="font-semibold">{boothName(b.booth_id)}</span>
                 <span className={cn(state === "ok" && "sr-only")}>{shortState(b, state)}</span>
               </span>
