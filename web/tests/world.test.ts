@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CHANNELS, CHAPTERS, damp, LAST, layerNow, layers, placeState, PLACES, progressAt, storyState } from "../src/world/stations.ts"
+import { boothPlace, CHANNELS, CHAPTERS, closeUp, controlState, damp, flightState, flown, LAST, layerNow, layers, placeState, PLACES, progressAt, storyState, SWAP } from "../src/world/stations.ts"
 import { governor, lowerTier, pickTier } from "../src/world/tier.ts"
 
 const tops = [0, 1000, 2500, 5000, 6000, 7000, 8000, 9000, 10000]
@@ -46,6 +46,29 @@ test("effects stay between 0 and 1 and the camera above the floor", () => {
     for (const c of ["xray", "env", "equip", "proc", "hist", "wait", "ok", "peel", "tunnel", "explode", "plant", "day"] as const)
       assert.ok(s[c] >= 0 && s[c] <= 1, `${c} at ${(i / 2000) * LAST}`)
     assert.ok(s.py > 0.6)
+  }
+})
+
+test("the flight into a booth is one move: no jump, over the booths in between, and high up when the detailed booth takes over", () => {
+  for (let n = 1; n <= 9; n++) {
+    const id = `BOOTH-0${n}`
+    const b = boothPlace(id)!
+    const c = controlState(id)
+    const from = { ...c, px: c.px - b.x + 1, tx: c.tx - b.x + 1, pz: c.pz - b.z, tz: c.tz - b.z }
+    const to = closeUp("front", { x: 0, y: 0 })
+    const end = flightState(from, to, 1)
+    for (const c of CHANNELS) assert.ok(Math.abs(end[c] - to[c]) < 1e-9, c)
+    let prev = flightState(from, to, 0)
+    assert.ok(Math.hypot(prev.px - from.px, prev.py - from.py, prev.pz - from.pz) < 1e-9)
+    let step = 0
+    for (let i = 1; i <= 480; i++) {
+      const s = flightState(from, to, i / 480)
+      const move = Math.hypot(s.px - prev.px, s.py - prev.py, s.pz - prev.pz)
+      assert.ok(Math.abs(move - step) < 0.02, `${id}: a jerk at ${i / 480}`) // metres, in steps of 5 ms
+      if (flown(i / 480) < SWAP) assert.ok(s.py > 15, `${id}: too low at the swap`) // the ceilings are open from 15 m up
+      if (s.px > 10.5) assert.ok(s.py > 4, `${id}: through the next booth`)
+      ;[prev, step] = [s, move]
+    }
   }
 })
 

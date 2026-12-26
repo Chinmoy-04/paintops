@@ -259,7 +259,7 @@ function BoothPanel({ booth, state, cases, onBack }: { booth: Booth; state: Boot
       </div>
       <CaseLinks cases={recent} />
       <div className="border-t border-border px-4 py-3">
-        <Button variant="outline" size="lg" onClick={() => enterBooth(booth.booth_id)}>
+        <Button variant="outline" size="lg" onClick={() => enterBooth(booth)}>
           Go into the booth
           <ArrowRightIcon data-icon="inline-end" />
         </Button>

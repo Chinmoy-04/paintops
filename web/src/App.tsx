@@ -25,7 +25,7 @@ import { Retrieval } from "@/pages/Retrieval"
 import { ReviewInbox } from "@/pages/ReviewInbox"
 import { Tickets } from "@/pages/Tickets"
 import { Workflows } from "@/pages/Workflows"
-import { caseIsLit, isPlace, onWorld, setWorld } from "@/world/store"
+import { caseIsLit, endFlight, isPlace, onWorld, setWorld } from "@/world/store"
 import { WorldLayer } from "@/world/WorldLayer"
 
 const ICONS: Partial<Record<Route["name"], LucideIcon>> = {
@@ -110,6 +110,7 @@ export function App() {
   const story = route.name === "home" || route.name === "demo"
   useEffect(() => {
     const place = route.name === "recorded" ? "investigation" : route.name
+    if (place !== "booth") endFlight()
     if (isPlace(place)) setWorld({ view: { kind: "place", place }, highlight: null, dive: null })
   }, [route.name])
   const tone = useTone(route.name)

@@ -31,11 +31,12 @@ const PITCH = P.pitch
 const STORY_CAR = 2.8
 const COAT_X = [-31.2, -15.2, GUN_X] // where the guns of a line's three booths stand (carPaint)
 const FINISHED = 10.3 // where the inspection tunnel begins
+const SHIFT = [2.2, 0, -2] // the three lines' cars do not stand side by side
 const SHELL_Y = P.skidTop - 0.07
 const RATE = phaseRate(P.nominal) * 0.55 // the guns' strokes per second, calmer than the real ones
 
 /** What a page adds to the state: the signs of the control room, and the booth of the close-up. */
-export type Extra = { signs: Record<string, Sign>; pulses: Record<string, number>; close: { id: string; coat: string; speed: number } | null }
+export type Extra = { signs: Record<string, Sign>; pulses: Record<string, number>; close: { id: string; coat: string; speed: number } | null; flying: boolean; air: number }
 export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number; mist: number; points: number }
 type Solids = Map<string, BufferGeometry>
 type Level = "high" | "medium" | "low"
@@ -194,7 +195,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const floorMat = own(new MeshStandardNodeMaterial({ metalness: 0 }))
   const laneZ = positionWorld.z.sub(positionWorld.z.div(LINE_Z).round().mul(LINE_Z))
   // a grating runs under the conveyor; the rest of the booth floor is pale, sealed and polished
-  const here = smoothstep(5, 5.5, abs(positionWorld.z)).mul(u.veil).oneMinus() // no floor markings where a booth is hidden
+  const here = smoothstep(5, 5.5, abs(positionWorld.z.sub(u.focus.y))).mul(u.veil).oneMinus() // no floor markings where a booth is hidden
   const inBooth = here.mul(smoothstep(2.5, 2.46, abs(laneZ)).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)).mul(smoothstep(12.5, 12, abs(positionWorld.z)))) as F
   const inBay = smoothstep(12.5, 12, abs(positionWorld.z)).mul(here).mul(smoothstep(1.27, 1.25, abs(laneZ))).mul(smoothstep(X0 - 0.02, X0 + 0.02, positionWorld.x)).mul(smoothstep(X1 + 0.02, X1 - 0.02, positionWorld.x)) as F
   const holes = texture(grate, positionWorld.xz.mul(vec2(1.6, 1.6))).r.oneMinus().mul(inBay) as F
@@ -921,6 +922,15 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const span = perLine * PITCH
   let phase = 0.2
   let run = 0 // how far the running plant has moved the lines, beyond the scroll
+  let pace = 0 // m/s
+  let line = 0
+  /** In the middle of a flight the detailed booth takes a booth's place: its cars and robots go on where that one's were. */
+  const swap = (id: string) => {
+    const i = spots.findIndex((s) => s.id === id)
+    const at = line + SHIFT[Math.floor(i / 3)] - (spots[i].x - 1)
+    run = (((at % PITCH) + PITCH) % PITCH) + PITCH // one place further on, so that a car also stands ahead of the story's
+    if (!spots[i].main) phase += others.indexOf(spots[i]) * 0.37
+  }
 
   const pose = (s: State, dt: number, time: number, highlight: string | null, narrow: boolean, extra: Extra) => {
     // the close-up shows the booth's own coat and runs at its own line speed
@@ -960,9 +970,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     // a whole lap looks like none (the row repeats), so only its fraction moves the cars
     // In the last chapter the lines run by themselves. On the way back they stop at a whole number of places, which looks the
     // same as none.
-    run += close ? (dt * close.speed) / 60 : dt * 0.75 * s.flow
+    pace = close ? pace + (close.speed / 60 - pace) * (1 - Math.exp(-3 * dt)) : 0.75 * s.flow
+    run += dt * pace
     if (!close && s.flow < 0.05) run = Math.abs(run - Math.round(run / PITCH) * PITCH) < 1e-3 ? 0 : run + (Math.round(run / PITCH) * PITCH - run) * (1 - Math.exp(-4 * dt))
-    const line = s.dist + (s.lap - Math.floor(s.lap + 1e-6)) * PITCH + run
+    line = s.dist + (s.lap - Math.floor(s.lap + 1e-6)) * PITCH + run
     // Until the camera is back at the booth (chapter 7) the line ahead of the story's car is empty: nothing stands between it
     // and the camera, and no car appears or leaves at the line's end while the camera passes it.
     const lead = s.dist < 17 && s.py < 10 ? STORY_CAR + line + 1 : Infinity
@@ -987,7 +998,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     for (let li = 0; li < 3; li++) {
       if (li !== 1 && !(showLines && (clear || li === 2))) continue
       for (let i = 0; i < perLine; i++) {
-        const x = carX[i] + (li === 1 ? 0 : li === 0 ? 2.2 : -2)
+        const x = carX[i] + SHIFT[li]
         const inside = x > LINE_START + 2 && x < LINE_END - 2.6 && !(li === 1 && x > lead)
         const close = li === 1 && Math.abs(x - 1) < NEAR
         if (!inside) continue
@@ -1004,7 +1015,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     farConveyor.visible = showLines
     const crewed = s.plant > 0.02 && s.py > 10
     for (const o of [...crewParts, crewFans]) o.visible = crewed
-    if (crewed) crewAt((z) => carX.map((x) => x + (z === 0 ? 0 : z > 0 ? 2.2 : -2)), phase)
+    if (crewed) crewAt((z) => carX.map((x) => x + SHIFT[LINES.indexOf(z)]), phase)
     chain.position.x = line % 0.2 // the links repeat every 0.2 m
     for (const o of moving) o.instanceMatrix.needsUpdate = true
     const near = carX.filter((x) => x < lead).sort((a, b) => Math.abs(a - 1) - Math.abs(b - 1))
@@ -1026,7 +1037,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.phase.value = phase
     u.rate.value = rate
     u.stroke.value = k
-    u.shafts.value = (1 - s.explode) * (1 - 0.7 * s.xray)
+    u.shafts.value = (1 - s.explode) * (1 - 0.7 * s.xray) * extra.air
     u.spray.value += ((body && s.wait < 0.5 && s.xray < 0.5 ? 1 : 0) - u.spray.value) * Math.min(1, dt * 6)
     const turn = (arm: { joints: Group[] }, angles: number[]) => angles.forEach((a, i) => (arm.joints[i].rotation.x = a))
     uMender.value = smooth((s.mend - 0.34) * 20) * smooth((0.7 - s.mend) * 20)
@@ -1093,7 +1104,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     if (pointed && at.z < 0.02) at.set(pointed.x, pointed.z, at.z)
     const same = pointed && at.x === pointed.x && at.y === pointed.z
     at.z += ((same ? 1 : 0) - at.z) * Math.min(1, dt * (same ? 7 : 14))
-    high.value = Math.min(1, Math.max(0, (s.py - 8) / 8)) * (1 - s.signs) // in the control room the labels name the booths
+    high.value = Math.min(1, Math.max(0, (s.py - 8) / 8)) * (extra.flying ? 0 : 1 - s.signs) // in the control room the labels name the booths
   }
 
   // where the six layers' names point, in the order of the list on the page (STACK in story.ts), top to bottom
@@ -1139,6 +1150,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     retint,
     haze: grain,
     pose,
+    swap,
     tagAt,
     chart,
     showAll,

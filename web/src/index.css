@@ -233,6 +233,10 @@ html { caret-color: var(--primary); scrollbar-color: oklch(from var(--paint) 0.4
     .page-in { animation: none; }
 }
 
+/* On the flight into a booth there is only the picture; the page comes back as the camera arrives. */
+.page-in, .work-scrim { transition: opacity 0.6s var(--curve-sweep); }
+:root[data-flight] :is(.page-in, .work-scrim) { opacity: 0; pointer-events: none; transition-duration: 0.3s; }
+
 /* Behind a work page the world stays lit in the header band and goes dark under the content; --scrolled (0 to 1, set by
    the page shell) darkens the band too once the header has scrolled away. */
 .work-scrim {

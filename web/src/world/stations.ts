@@ -346,6 +346,24 @@ export function closeUp(view: BoothView, turn: { x: number; y: number }, narrow 
   return narrow ? { ...phoneOf(s), sy: -0.09 } : s
 }
 
+/**
+ * The flight from the plant into a booth, `t` from 0 to 1, in the axes of that booth. Every booth is the same model and only
+ * one is drawn in full: at SWAP the detailed one takes the chosen one's place. By then the others are gone in the haze, and
+ * the camera is still so high that it looks in from above, where both look the same.
+ */
+export const SWAP = 0.66
+export const flown = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+export function flightState(from: State, to: State, t: number): State {
+  const e = flown(t)
+  const over = 1 - (1 - e) ** 2.2 // first over the booth, then down: the camera never passes low through the booths before it
+  const s = { ...from }
+  for (const c of CHANNELS) s[c] = from[c] + (to[c] - from[c]) * (c === "px" || c === "pz" || c === "tx" || c === "tz" ? over : e)
+  s.signs = from.signs * Math.max(0, 1 - e / 0.3)
+  s.plant = e < SWAP ? Math.max(0.03, from.plant * (1 - e / (SWAP - 0.06))) : 0
+  s.dist = e < SWAP ? from.dist : to.dist // build.ts keeps the cars where they are (`swap`)
+  return s
+}
+
 /** Moves every channel of `cur` toward `goal` (exponential damping); returns true while something still moves. */
 export function damp(cur: State, goal: State, rate: number, dt: number): boolean {
   const k = 1 - Math.exp(-rate * dt)

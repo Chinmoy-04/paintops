@@ -162,6 +162,12 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - The title stays on one line. The sentence below it says what waits for a person; booths outside normal are in "Needs a look" only.
   - The picture needs 80rem now (75rem before): below that the names lay on the panel.
 
+- 2026-12-26, U6 second review: the user asked for **a smoother way from the control room into a booth**. It is one flight of 2.4 seconds
+  without the paint wipe: the page fades, the other booths go into the haze, the camera comes over the booth and then down, and the
+  booth's page appears as it arrives (`flightState()` in `stations.ts`, `Flight` in `World.tsx`, `data-flight` in `index.css`). Only one booth is
+  drawn in full, so it takes the chosen one's place in mid-flight, at the same place in the picture and with the cars and robots where they
+  were (`swap()` in `build.ts`). The way back, and "Booth 2 / Booth 4" on the booth's page, keep the paint wipe.
+
 ## U6: what was built
 
 - **Control room** (`pages/ControlRoom.tsx`): one sentence says what waits for a person, one yellow button leads to the most
@@ -171,7 +177,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   work by keyboard, and focus moves along when a panel replaces the button that was pressed.
 - **States on the floor** (`signs` in `stations.ts`, `signsAt()` in `build.ts`): one mesh of nine frames, coloured through its points. A
   step on the live feed lights up its booth once. The other eight booths now have the grating, gantry and pipes, in one merged mesh.
-- **Booth close-up** (`#/booths/BOOTH-03`, `pages/Booth.tsx`): the camera flies in from the plant. The line-speed slider drives the
+- **Booth close-up** (`#/booths/BOOTH-03`, `pages/Booth.tsx`): the camera flies in from the plant in one move. The line-speed slider drives the
   picture and the numbers from `kin.js` (film build, overlap, cars per hour). Four views, or drag to look round. Primer and
   basecoat booths show their own coat (`u.coat`).
 - **States, limits and words** are in `lib/plant.ts`. The API sends no normal values for a booth, and the plan allows no backend

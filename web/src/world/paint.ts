@@ -2,7 +2,7 @@ import {
   abs, cameraPosition, cameraViewMatrix, dot, exp, float, floor, fract, fwidth, length, log2, max, mix, normalGeometry, normalWorld,
   positionGeometry, positionWorld, pow, reflect, round, select, sign, sin, smoothstep, step, texture, uniform, vec2, vec3, vertexColor,
 } from "three/tsl"
-import { Color, DoubleSide, MeshPhysicalNodeMaterial, type DataTexture, type Node } from "three/webgpu"
+import { Color, DoubleSide, MeshPhysicalNodeMaterial, Vector3, type DataTexture, type Node } from "three/webgpu"
 import { tokenColor } from "@/lib/three-colors"
 import { LINE_Z } from "./stations"
 import { caustics, fresnel } from "./surface"
@@ -45,6 +45,7 @@ export const u = {
   fog: uniform(0.012), // the hall's haze: how dense, its colour, and how far it hides the rest of the plant
   fogColor: uniform(new Color()),
   veil: uniform(1),
+  focus: uniform(new Vector3()), // x and z of the booth that stays out of the haze (0, 0: the detailed one); z: 1 on a flight into it
   open: uniform(0), // the booths' ceilings dissolve, so that you look in from above
   env: uniform(0),
   equip: uniform(0),

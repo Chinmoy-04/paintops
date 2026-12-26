@@ -18,6 +18,8 @@ export const world = {
   highlight: null as string | null,
   /** The booth the camera flies into, from the moment an investigation is started until its page opens. */
   dive: null as string | null,
+  /** The booth the camera is on its way into, from the control room to the close-up (`flightState`). */
+  fly: null as string | null,
   /** The investigation on screen; the booth shows where it stands. */
   case: null as CaseView | null,
   /** Something is happening in the booth right now (a run, a replay): keep drawing. */
@@ -42,6 +44,11 @@ export const world = {
 export function setWorld(patch: Partial<typeof world>) {
   Object.assign(world, patch)
   for (const l of listeners) l()
+}
+/** The flight is over, or the reader has gone elsewhere: the page comes back (`data-flight` in index.css). */
+export function endFlight() {
+  world.fly = null
+  delete document.documentElement.dataset.flight
 }
 export function onWorld(fn: () => void) {
   listeners.add(fn)
