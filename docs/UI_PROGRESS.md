@@ -137,6 +137,15 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   the other kinds only when the model had doubts. Four new versions of "Look inside the run" were shown; **the user kept the old
   one** and asked for a clearer tab bar: the open tab is now filled (`ui/tabs.tsx`).
 
+- 2026-12-26, U5 fourth review by the user:
+  - **The page holds still while a run is shown** (`Steady.tsx`): every sentence, row and fact that is already stored is laid out
+    unseen in its place, so the page has its final size from the start. Measured over one recorded run: 13 to 17 movements before,
+    none on desktop now, one on a phone (the decision comes above the evidence). A live run settles in its first quarter second in
+    demo mode; with a real model a row can still grow once, when its finding arrives.
+  - **Findings, Agents and What-if share one row layout** (`investigation/Row.tsx`) and two sizes. Steps is unchanged. Without a model
+    the joint cause only repeats the findings, so it is left out there.
+  - "Recorded run, synthetic data" above the title is gone; the explanation of "synthetic" is on the line in the sidebar.
+
 ## U5: what was built
 
 - **Every page state is read from the run's steps** (`lib/case.ts`, tested): moment, sentence, progress line, readings, likely

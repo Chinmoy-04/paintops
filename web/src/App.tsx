@@ -8,6 +8,7 @@ import { PaintPass } from "@/components/site/PaintPass"
 import { SiteMenu } from "@/components/site/SiteMenu"
 import { ThemePicker } from "@/components/site/ThemePicker"
 import { Wordmark } from "@/components/site/Wordmark"
+import { Term } from "@/components/Term"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { NAV, navName } from "@/lib/nav"
@@ -95,7 +96,9 @@ function Sidebar({ route }: { route: Route }) {
           {health.isError ? "API unreachable" : health.data ? "API connected" : "Checking API"}
         </span>
         <WriteControls><ModelSwitch /></WriteControls>
-        <span>Synthetic plant data only.</span>
+        <span>
+          <Term id="synthetic">Synthetic</Term> plant data only.
+        </span>
       </div>
     </aside>
   )

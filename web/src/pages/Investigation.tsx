@@ -6,6 +6,7 @@ import { Inside } from "@/components/case/Inside"
 import { Outcome } from "@/components/case/Outcome"
 import { Specimen } from "@/components/case/Specimen"
 import { StageLine } from "@/components/case/StageLine"
+import { Steady } from "@/components/case/Steady"
 import { Term } from "@/components/Term"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -50,6 +51,9 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
     if (document.activeElement === document.body) title.current?.focus({ preventScroll: true })
   }, [])
 
+  // what is already stored of the run says how much room the page will need, so nothing moves while it is shown
+  const end = useMemo(() => readCase(run.steps), [run.steps])
+  const sentences = useMemo(() => [...new Map(run.steps.flatMap((s, i) => (s.namespace ? [] : [sayNow(readCase(run.steps, i + 1))])).map((x) => [x.now + x.why, x])).values()], [run.steps])
   const { now, why } = sayNow(c)
   const stages = stagesOf(c)
   const event = c.event ?? d?.event
@@ -86,8 +90,6 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
             <ArrowLeftIcon className="size-4" aria-hidden />
             All scenarios
           </a>
-          {/* where the case stands is said once, by the sentence below the title */}
-          <span className="rounded-full bg-background/80 px-3 py-1 text-muted-foreground">{run.recorded ? "Recorded run, " : ""}<Term id="synthetic">synthetic</Term> data</span>
           {d?.fork_of && (
             <a href={`#/compare/${d.fork_of}/${run.id}`} className="flex items-center gap-1 underline underline-offset-4">
               <GitForkIcon className="size-3.5" aria-hidden />
@@ -105,16 +107,13 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
               "Investigation"
             )}
           </h1>
-          {term && (
-            <p>
-              <Term id={term}>{TERMS[term].plain.replace(/^./, (x) => x.toUpperCase())}</Term>
-            </p>
-          )}
+          {event && <p>{term ? <Term id={term}>{TERMS[term].plain.replace(/^./, (x) => x.toUpperCase())}</Term> : "The defect has no name yet"}</p>}
         </div>
         {run.steps.length ? (
           <>
-            <div className="flex max-w-[36rem] flex-col gap-1 sm:min-h-[5.5rem]">
-              <p ref={status} tabIndex={-1} className={cn("text-xl leading-snug outline-none font-semibold text-balance md:text-2xl", c.waitsFor && "text-st-wait")} role="status">
+            <Steady sizes={sentences.map((x) => <Sentence key={x.now} {...x} />)} className="min-h-[7.5rem] max-w-[36rem]">
+             <div className="flex flex-col gap-1">
+              <p ref={status} tabIndex={-1} className={cn(NOW, "outline-none", c.waitsFor && "text-st-wait")} role="status">
                 {now}
               </p>
               <p className="text-pretty">{why}</p>
@@ -123,7 +122,8 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
                   Go to your decision
                 </button>
               )}
-            </div>
+             </div>
+            </Steady>
             <div className="flex max-w-[48rem] flex-col gap-2">
               <StageLine stages={stages} waiting={c.waitsFor === "decision"} onGo={(id) => playback.seek(endOfStage(run.steps, id))} />
               <PlaybackBar playback={{ ...playback, toEnd: () => (playback.toEnd(), status.current?.focus({ preventScroll: true })) }} total={run.steps.length} live={run.state === "live"} deciding={deciding} />
@@ -154,7 +154,7 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
                 }}
               />
             )}
-            <Evidence c={c} detail={d} focus={focus} onFocus={setFocus} />
+            <Evidence c={c} end={end} detail={d} focus={focus} onFocus={setFocus} />
           </div>
           <div className="min-w-0">
             {canDecide ? (
@@ -193,12 +193,20 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
   )
 }
 
+const NOW = "text-xl leading-snug font-semibold text-balance md:text-2xl"
+const Sentence = ({ now, why }: { now: string; why: string }) => (
+  <div className="flex flex-col gap-1">
+    <p className={NOW}>{now}</p>
+    <p className="text-pretty">{why}</p>
+  </div>
+)
+
 /** Says when the page does not show the newest state, and leads back to it. */
 function PlaybackBar({ playback, total, live, deciding }: { playback: ReturnType<typeof usePlayback>; total: number; live: boolean; deciding: boolean }) {
   const { at, playing, replaying, play, pause, toEnd } = playback
   const button = "pointer-coarse:h-11"
   return (
-    <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm">
+    <div className="flex min-h-8 flex-wrap items-center gap-2 text-sm pointer-coarse:min-h-11">
       {playing ? (
         <>
           <Button variant="outline" size="sm" className={button} onClick={pause}>
@@ -210,7 +218,7 @@ function PlaybackBar({ playback, total, live, deciding }: { playback: ReturnType
             Skip ahead
           </Button>
           {/* with a real model the steps can come slower than they are shown: then this would not be true */}
-          {(at < total - 2 || !live) && <span className="text-muted-foreground">Shown slower than it ran, so that you can follow.</span>}
+          {(at < total - 2 || !live) && <span className="text-muted-foreground max-sm:hidden">Shown slower than it ran, so that you can follow.</span>}
         </>
       ) : replaying && !deciding ? (
         <>

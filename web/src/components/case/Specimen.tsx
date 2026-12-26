@@ -54,7 +54,7 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
               "The model gave no answer."
             )}
           </p>
-          {answered && probs.length > 1 && <ul className="flex flex-col gap-1.5" aria-label="How likely the model finds each kind">
+          {probs.length > 1 && <ul className={cn("flex flex-col gap-1.5", !answered && "invisible")} aria-label="How likely the model finds each kind">
             {probs.slice(0, 4).map(([cls, p], i) => (
               <li key={cls} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.75rem] items-center gap-2 text-sm">
                 <span className={cn("truncate", i === 0 && "font-semibold")}>{name(cls)}</span>
@@ -71,7 +71,7 @@ export function Specimen({ detail, seen, asking, onLabelled }: { detail: Investi
             </p>
           )}
           {answered && img.error && <p className="text-sm break-words text-muted-foreground">{img.error}</p>}
-          {answered && img.model_version && <p className="text-sm text-muted-foreground">Model {img.model_version}</p>}
+          {img.model_version && <p className={cn("text-sm text-muted-foreground", !answered && "invisible")}>Model {img.model_version}</p>}
         </div>
       </div>
       {asking && (

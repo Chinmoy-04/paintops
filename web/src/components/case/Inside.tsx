@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 import { StageMap } from "@/components/case/StageMap"
 import { FlowGraph } from "@/components/graph/FlowGraph"
 import { AgentPanel } from "@/components/investigation/AgentPanel"
+import { Row, Says } from "@/components/investigation/Row"
 import { FindingsPanel } from "@/components/investigation/FindingsPanel"
 import { NodePanel } from "@/components/investigation/NodePanel"
 import { Scrubber } from "@/components/investigation/Scrubber"
@@ -88,24 +89,25 @@ function Details({ run, playback }: { run: RunSource; playback: Playback }) {
           <div className="min-w-0">{view && <NodePanel run={view} selected={selected} steps={steps} upto={playback.at} />}</div>
         </div>
       </TabsContent>
-      <TabsContent value="findings" className="max-w-4xl p-5">
-        {d ? <FindingsPanel detail={d} /> : <Skeleton className="h-60" />}
+      <TabsContent value="findings">
+        {d ? <FindingsPanel detail={d} /> : <Skeleton className="m-5 h-60" />}
       </TabsContent>
-      <TabsContent value="agents" className="max-w-4xl p-5">
+      <TabsContent value="agents">
         <AgentPanel id={run.id} refreshKey={`${d?.updated_at}-${steps.length}`} known={run.recorded?.agent} />
       </TabsContent>
-      <TabsContent value="time" className="max-w-4xl p-5">
-        <p className="pb-4 text-sm">
-          After each step the run saves a <Term id="checkpoint">checkpoint</Term>. From there you can start a <Term id="fork">fork</Term>, a copy with other facts, and compare the two.
-        </p>
-        {run.recorded ? (
-          <p className="text-sm text-muted-foreground">This needs a live run. A recording cannot be changed.</p>
-        ) : d ? (
+      <TabsContent value="time">
+        <Row name={<Term id="fork">Fork</Term>}>
+          <Says>Copy this run from any step, change a fact, and compare the two.</Says>
+          <p className="text-muted-foreground">
+            {run.recorded ? "This needs a live run: a recording cannot be changed." : "The original stays as it is. A copy cannot be approved and is not remembered."}
+          </p>
+        </Row>
+        {run.recorded ? null : d ? (
           <WriteControls>
             <TimeTravelPanel detail={d} running={run.state === "live"} />
           </WriteControls>
         ) : (
-          <Skeleton className="h-60" />
+          <Skeleton className="m-5 h-60" />
         )}
       </TabsContent>
     </Tabs>
