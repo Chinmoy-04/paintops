@@ -13,8 +13,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
 | U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | merged | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
-| U6 | Control room, review and tickets | PR open | [39](https://github.com/Chinmoy-04/paintops/pull/39) |
-| U7 | Under the hood | not started | |
+| U6 | Control room, review and tickets | merged | [39](https://github.com/Chinmoy-04/paintops/pull/39) |
+| U7 | Under the hood | PR open | |
 | U8 | Final polish and release | not started | |
 
 ## Decisions
@@ -503,7 +503,47 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - Checked by script in the browser: scenario, live graph, revise, approve, ticket, next stop; menu by keyboard; reload in the
   middle of the story; reduced motion; WebGL off; API stopped; old 3D floor and Demo view. Python suite: 210 passed, 2 skipped.
 
+## U7: what was built
+
+- **Knowledge graph** (`pages/KnowledgeGraph.tsx`): asks "Has this happened before?" for one defect in one booth. The answer is the
+  number of old reports and why each is linked. Beside it the trail runs through the real plant at night (`components/kg/PlantTrail.tsx`,
+  `lib/trail.ts`): the start is lit in cyan, the booth of the incident in the paint colour. Drag or arrow keys turn the plant. "All links"
+  is a 3D model of anything in the graph, one or two steps far; "List" says the same as sentences. Phones, and browsers
+  without the live 3D, read the trail as steps.
+- **Workflows** (`pages/Workflows.tsx`, `lib/paths.ts`): choose one of eight things that can happen to a report and its way lights up in the
+  real graph. A step shows what it does and its name in the code; a specialist also shows the small graph inside it.
+  `tests/paths.test.ts` reads `app/graph/builder.py` and fails when a step or an edge changes.
+- **Retrieval** (`components/search/SearchFlow.tsx`): one search as the route of each passage through BM25, vectors, fusion, reranker
+  and citation check, shown stage by stage. An example search is already there. All switches and the view of one investigation are kept.
+- **Observability** (`components/charts/Columns.tsx`): one sentence first, then run time and model calls for each investigation, with a
+  shared pointer; every column opens its investigation. Tokens get a chart only when there are any. Table and links are kept.
+- **Compare** (`pages/Compare.tsx`, `lib/compare.ts`): what was changed, "Did it matter?", what is different; what is the same is folded.
+- Pictures: [`ui/u7-before-after.webp`](ui/u7-before-after.webp), [`ui/u7-pages.webp`](ui/u7-pages.webp) (every page),
+  [`ui/u7-phone.webp`](ui/u7-phone.webp).
+
+### U7: decisions
+
+- 2026-12-26: the first still of the knowledge graph (an abstract ring) was **hard to understand and not striking enough** for the user.
+  The plant itself became the map, and the user approved that. The ring stayed as "All links".
+- The charts are ported in behaviour, not in code: SubspaceAD's chart folder is about 13,000 lines and needs `@visx`, which is not in the
+  plan's list of packages. Growing bars, the shared pointer and the round axis steps are in two small files.
+- The knowledge graph moved from the pipes above the booths (plan) to the plant seen from above. Compare looks down on the booths.
+- Only booths and reports are placed by data. A batch, a paint and a line have no place of their own in the plant; they hang between.
+
+### U7: measurements
+
+- Knowledge graph while it is turned, dev build, RTX 5060 laptop, high tier: about 9 ms a frame, 237 draw calls. At rest it draws nothing.
+- Memory: 121 geometries and 41 textures after each of four tours of all pages; no growth.
+- Contrast: 0 misses at 1440x900 (1,131 lines) and 390x844 (708) and 768x1024 (993).
+- Checked by script in the browser: scenario, live run, revise, approve, ticket; 1440x900, 768x1024 and 390x844; reduced motion, WebGL off,
+  API stopped; the new pages in four colours. Web tests: 57. Python suite: 211 passed, 2 skipped.
+
 ## Known gaps
+
+- **U7 was not checked** in Docker, with the real model (so the token chart was not seen with data), on a real phone, or in the five
+  other colours. The console still shows Fiber's `THREE.Clock` warning.
+- The trails open with fisheye craters for every booth; not every booth has a report about them, and then the page says so.
+- In "All links" a name that has no room is hidden until the model is turned or the point is hovered. The list has all names.
 
 - **U6 was not checked** in Docker, against a server that is really read-only, on a real phone, or with a photo that waits for a name
   (its row in the inbox was built but not seen with data).
@@ -534,7 +574,15 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U7)
+## Next phase: start here (U8)
+
+- Every page has its final layout. The plan's U8 section is the list of what is left, optimisation last.
+- To ask the user before removing: `sims/booth.html`, `web/public/models/cars.glb`.
+- `lib/use-picture.ts` says whether a page may draw over the live world. The control room has the same logic of its own; they can be joined.
+- `components/graph/FlowGraph.tsx` (React Flow) is now used by the investigation page only.
+- `docs/DEMO.md`, README and the demo GIF still show the old pages.
+
+### Notes from U6
 
 - Reuse from U6: `Scale` and `Readings` (a value against normal), `Reasons` and `useCases()` (why a case exists), `SeverityMark`,
   `boothName()`, `defectName()` and `ticketTitle()` for the words.

@@ -36,7 +36,7 @@ export const NEXT_STOP: Record<Exclude<Route["name"], "home" | "demo">, { route:
   recorded: { route: { name: "workflows" }, label: "Workflows", why: "The same steps as one drawing, with every possible path." },
   review: { route: { name: "tickets" }, label: "Tickets", why: "What an approval creates." },
   tickets: { route: { name: "retrieval" }, label: "Retrieval", why: "How the agents found the procedures a ticket cites." },
-  retrieval: { route: { name: "graph" }, label: "Knowledge graph", why: "How booths, batches, defects and documents connect." },
+  retrieval: { route: { name: "graph" }, label: "Knowledge graph", why: "Has it happened before? How the agents find out." },
   graph: { route: { name: "observability" }, label: "Observability", why: "What each run cost in time and tokens." },
   observability: { route: { name: "control" }, label: "Control room", why: "The whole plant, live." },
   workflows: { route: { name: "retrieval" }, label: "Retrieval", why: "What one agent's search does, stage by stage." },

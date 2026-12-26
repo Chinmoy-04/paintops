@@ -51,6 +51,8 @@ scene, or the other way round, look broken.
   explains it on hover, focus or tap. All explanations are in `web/src/content/terms.ts`, checked against the code.
 - Plain first: one sentence says what is happening and why, then the readings, then everything else on request.
 - One yellow button at a time. A choice says what it will do before it is clicked.
+- **A page that explains how something works starts with the question it answers**, in plain words, and lets the reader pick a case
+  ("Has this happened before?", "What can happen to a report?", "Did it matter?"). The full view is one click away.
 - What a run shows comes from its stored steps only (`lib/case.ts`), never from a script of our own.
 
 ## Type
@@ -113,6 +115,9 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 - **One event per chapter on Home**, driven by the scroll and nothing else, so it also runs backwards.
 - Lettering in the scene only where it belongs to an object (a bar's value, a layer's name), one name at a time. No numbered
   marks. The page always says the same in real text.
+- **A lit way** (Knowledge graph, Workflows): cyan is the way the agents take, drawn link by link; the signature paint marks where it
+  ends. Everything not on the way stays thin and grey.
+- Pages may draw over the world: it calls `world.over` with its camera in every frame (`components/kg/PlantTrail.tsx`).
 - In charts "before" is dark grey and "after" is the signature paint: copper light bars in the scene.
 - The loading screen paints the car: ink, primer, then the theme's paint under a lamp. The lamp stands where the real progress
   stands; never add a bar or a spinner beside it.

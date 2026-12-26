@@ -228,10 +228,10 @@ export const PLACES = {
   review: at({ day: 1, px: 10.6, py: 1.8, pz: 4.6, tx: 4.2, ty: 1.4, fov: 32, wait: 1, key: 0.5, wall: 0.5 }),
   tickets: at({ day: 1, px: 13.2, py: 1.6, pz: 4.4, tx: 6.6, ty: 1.2, fov: 32, ok: 1, dist: 3 }),
   workflows: at({ px: 7.5, py: 4.4, pz: 4.2, tx: 1.5, ty: 2.6, tz: -1.6, fov: 34, xray: 1, proc: 1, key: 0.6, wall: 0.6 }),
-  graph: at({ px: -4.8, py: 4.3, pz: 4.6, tx: 1.5, ty: 2.4, tz: -1.6, fov: 34, xray: 1, proc: 1, hist: 0.6, key: 0.6, wall: 0.6 }),
+  graph: at({ px: 36, py: 32, pz: 20, tx: -12.5, ty: 3, tz: -1, fov: 35, sx: 0.215, sy: 0.07, dist: 24, plant: 1, key: 0.3, wall: 0.3 }),
   retrieval: at({ day: 1, px: 0.5, py: 2.0, pz: -2.95, tx: 4.6, ty: 1.4, tz: -7.8, fov: 46, plant: 1, dist: 6 }),
   observability: at({ day: 1, px: 21, py: 1.8, pz: 1.4, tx: 14.8, ty: 1.4, fov: 40, tunnel: 1, dist: 12, key: 0.6, wall: 0.4 }),
-  compare: at({ day: 1, px: 15, py: 6.5, pz: 0.2, tx: 3, ty: 0.6, tz: -4.4, fov: 38, plant: 1 }),
+  compare: at({ day: 1, px: 25, py: 17, pz: -1, tx: -7, ty: 0, tz: -4.5, fov: 30, sx: 0.25, sy: -0.27, dist: 24, plant: 1 }),
 } satisfies Record<string, State>
 export type Place = keyof typeof PLACES
 
@@ -321,6 +321,13 @@ export function controlState(booth: string | null, narrow = false): State {
   if (!b) return s
   const k = 0.1
   return { ...s, px: s.px + (b.x - s.tx) * k * 0.6, tx: s.tx + (b.x - s.tx) * k, tz: s.tz + (b.z - s.tz) * k, pz: s.pz + (b.z - s.tz) * k * 0.6 }
+}
+
+/** The knowledge graph: the plant at night. `turn` is how far the reader has dragged the camera round it, in radians. */
+export function graphState(turn: number, narrow = false): State {
+  const s = { ...placeState("graph", narrow) }
+  const [dx, dz] = [s.px - s.tx, s.pz - s.tz]
+  return { ...s, px: s.tx + dx * Math.cos(turn) - dz * Math.sin(turn), pz: s.tz + dx * Math.sin(turn) + dz * Math.cos(turn) }
 }
 
 /** The close-up of one booth, from four places. */

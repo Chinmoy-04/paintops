@@ -1,20 +1,25 @@
 import { useQuery } from "@tanstack/react-query"
 import { ActivityIcon, ExternalLinkIcon, InfoIcon } from "lucide-react"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
+import { Columns } from "@/components/charts/Columns"
+import { ticks } from "@/components/charts/scale"
 import { ErrorNote, PageHeader, Section } from "@/components/page"
-import { StatusBadge, SyntheticStamp } from "@/components/status"
+import { StatusBadge } from "@/components/status"
+import { Term } from "@/components/Term"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api } from "@/lib/api"
-import { ago, shortId, words } from "@/lib/format"
+import { ago, shortId } from "@/lib/format"
+import { boothName, defectName } from "@/lib/plant"
+import { href } from "@/lib/router"
 import type { Observability as Data } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const secs = (v: number | null | undefined) => (v == null ? "-" : v < 10 ? `${v.toFixed(2)} s` : `${v.toFixed(1)} s`)
 const count = (v: number) => v.toLocaleString()
-const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const title = (r: Data["investigations"][number]) => (r.defect_type ? `${defectName(r.defect_type)} in ${boothName(r.booth_id)}` : shortId(r.investigation_id))
 
 function ExternalLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
   return (
@@ -25,30 +30,73 @@ function ExternalLink({ href, children, className }: { href: string; children: R
   )
 }
 
-function Tiles({ d }: { d: Data }) {
+/** The two times on one line: how long a usual run takes, and a slow one. */
+function Times({ d }: { d: Data }) {
+  const { p50_s: mid, p95_s: slow, mean_s: mean, start_runs: n } = d.latency
+  if (mid == null || slow == null) return null
+  const top = ticks(slow).at(-1)!
+  const at = (v: number) => `${(v / top) * 100}%`
+  return (
+    <section className="panel flex min-w-0 flex-col gap-5 p-5" aria-label="Time for a first run">
+      <h2 className="text-lg font-semibold">From report to conclusion</h2>
+      <p className="max-w-[34ch] text-2xl leading-snug font-semibold text-balance">Half of the runs took less than {secs(mid)}.</p>
+      <div className="flex flex-col gap-2">
+        <div className="relative mt-7 h-3 rounded-full bg-muted" aria-hidden>
+          <span className="time-fill absolute inset-y-0 left-0 rounded-full bg-paint/35" style={{ width: at(slow) }} />
+          <span className="time-fill absolute inset-y-0 left-0 rounded-full bg-paint" style={{ width: at(mid) }} />
+          <span className="absolute bottom-5 -translate-x-1/2 text-sm" style={{ left: at(mid) }}>p50</span>
+          <span className="absolute bottom-5 -translate-x-1/2 text-sm" style={{ left: at(slow) }}>p95</span>
+        </div>
+        <div className="flex justify-between text-sm text-muted-foreground" aria-hidden><span>0 s</span><span>{top} s</span></div>
+      </div>
+      <dl className="grid grid-cols-3 gap-4 text-sm">
+        <div><dt className="text-muted-foreground"><Term id="p50">p50</Term></dt><dd className="text-base font-semibold">{secs(mid)}</dd></div>
+        <div><dt className="text-muted-foreground"><Term id="p95">p95</Term></dt><dd className="text-base font-semibold">{secs(slow)}</dd></div>
+        <div><dt className="text-muted-foreground">Average</dt><dd className="text-base font-semibold">{secs(mean)}</dd></div>
+      </dl>
+      <p className="text-sm text-muted-foreground">Measured over {n} first runs, before a person decides.</p>
+    </section>
+  )
+}
+
+/** What the language model was asked for, in numbers. */
+function Use({ d }: { d: Data }) {
   const tokens = d.model.prompt_tokens + d.model.completion_tokens
-  const items = [
-    { label: "Running now", value: count(d.runs_in_progress), hot: d.runs_in_progress > 0 },
-    { label: "Run time p50", value: secs(d.latency.p50_s), note: `${d.latency.start_runs} first runs` },
-    { label: "Run time p95", value: secs(d.latency.p95_s), note: `mean ${secs(d.latency.mean_s)}` },
-    { label: "Model calls", value: count(d.model.calls), note: d.model.name },
-    { label: "Tokens", value: count(tokens), note: `${count(d.model.prompt_tokens)} in, ${count(d.model.completion_tokens)} out` },
-    {
-      label: "Estimated cost",
-      value: `$${d.cost.estimated.toFixed(2)}`,
-      note: d.cost.per_1k_tokens ? `$${d.cost.per_1k_tokens} per 1k tokens` : "local model, priced at $0",
-    },
+  const scripted = d.model.name === "demo_scripted"
+  const rows: [ReactNode, string, string][] = [
+    [<Term id="model_call">Model calls</Term>, count(d.model.calls), scripted ? "answered by the script" : d.model.name],
+    [<Term id="token">Tokens</Term>, count(tokens), scripted && !tokens ? "none in demo mode" : `${count(d.model.prompt_tokens)} in, ${count(d.model.completion_tokens)} out`],
+    ["Estimated cost", `$${d.cost.estimated.toFixed(2)}`, d.cost.per_1k_tokens ? `$${d.cost.per_1k_tokens} per 1,000 tokens` : "local model, priced at $0"],
+    ["Running now", count(d.runs_in_progress), ""],
   ]
   return (
-    <dl className="grid grid-cols-2 gap-px panel overflow-hidden bg-border sm:grid-cols-3 xl:grid-cols-6">
-      {items.map((it) => (
-        <div key={it.label} className="flex flex-col gap-1 bg-card px-4 py-3">
-          <dt className="text-xs text-muted-foreground">{it.label}</dt>
-          <dd className={cn("tabular text-2xl font-semibold", it.hot && "text-st-run")}>{it.value}</dd>
-          {it.note && <dd className="truncate text-xs text-muted-foreground">{it.note}</dd>}
-        </div>
-      ))}
-    </dl>
+    <section className="panel flex min-w-0 flex-col p-5" aria-label="Model use">
+      <h2 className="pb-3 text-lg font-semibold">What the model did</h2>
+      <dl className="flex flex-1 flex-col justify-between divide-y divide-border">
+        {rows.map(([label, value, note], i) => (
+          <div key={i} className="grid flex-1 grid-cols-[1fr_auto] content-center items-baseline gap-x-4 py-2.5">
+            <dt>{label}</dt>
+            <dd className={cn("text-xl font-semibold", i === 3 && d.runs_in_progress > 0 && "text-st-run")}>{value}</dd>
+            {note && <dd className="col-span-2 text-sm text-muted-foreground">{note}</dd>}
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}
+
+/** The last investigations, oldest first. All charts share the same runs and the same pointer. */
+function Charts({ rows }: { rows: Data["investigations"] }) {
+  const [active, setActive] = useState<string | null>(null)
+  const runs = [...rows].reverse()
+  const columns = (value: (r: Data["investigations"][number]) => number) =>
+    runs.map((r) => ({ key: r.investigation_id, value: value(r), label: title(r), note: ago(r.last_run_at), href: href({ name: "investigation", id: r.investigation_id }) }))
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <Columns title="Run time" unit="seconds for each investigation, all its runs added" columns={columns((r) => r.duration_s)} format={secs} active={active} onActive={setActive} />
+      <Columns title="Model calls" unit="for each investigation" columns={columns((r) => r.model_calls)} format={count} active={active} onActive={setActive} />
+      {rows.some((r) => r.tokens > 0) && <Columns title="Tokens" unit="for each investigation" columns={columns((r) => r.tokens)} format={count} active={active} onActive={setActive} className="xl:col-span-2" />}
+    </div>
   )
 }
 
@@ -61,10 +109,9 @@ export function Observability() {
       <PageHeader
         title="Observability"
         meta={
-          <>
-            <span>The last {d?.runs_measured ?? "…"} graph runs, updated every 5 s.</span>
-            <SyntheticStamp />
-          </>
+          <p className="max-w-[62ch] text-base">
+            How long the agents take and how much they ask the model, over {d ? `the last ${d.runs_measured} runs` : "the last runs"}.
+          </p>
         }
         actions={
           d && (
@@ -82,7 +129,11 @@ export function Observability() {
           <Skeleton className="h-24" />
         ) : (
           <>
-            <Tiles d={d} />
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <Times d={d} />
+              <Use d={d} />
+            </div>
+            {d.investigations.length > 1 && <Charts rows={d.investigations} />}
             {!d.tracing && (
               <Alert>
                 <InfoIcon />
@@ -130,7 +181,7 @@ export function Observability() {
                         <TableRow key={r.investigation_id}>
                           <TableCell>
                             <a href={`#/investigations/${r.investigation_id}`} className="flex flex-col hover:underline">
-                              <span>{r.defect_type ? sentence(`${words(r.defect_type)} at ${r.booth_id}`) : r.investigation_id}</span>
+                              <span>{title(r)}</span>
                               <span className="font-mono text-xs text-muted-foreground">{r.investigation_id}</span>
                             </a>
                           </TableCell>

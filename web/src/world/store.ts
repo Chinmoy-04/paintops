@@ -1,5 +1,5 @@
 import { flushSync } from "react-dom"
-import { caseLit, caseState, closeUp, controlState, LAST, PLACES, placeState, plantState, storyState, type BoothView, type CaseView, type Place, type State } from "./stations"
+import { caseLit, caseState, closeUp, controlState, graphState, LAST, PLACES, placeState, plantState, storyState, type BoothView, type CaseView, type Place, type State } from "./stations"
 
 // What the pages tell the 3D world, outside React: the canvas reads it every frame, and scrolling must not re-render.
 
@@ -33,6 +33,10 @@ export const world = {
   shown: false,
   /** The booth of the close-up: its coat, its line speed in m/min, and where the reader looks from. */
   close: { id: "BOOTH-03", coat: "clear", speed: 3.5, view: "front" as BoothView, turn: { x: 0, y: 0 } },
+  /** The knowledge graph: the booths at the two ends of the trail, how far the reader has turned the plant, and who draws over it. */
+  trail: null as { from: string; to: string | null } | null,
+  turn: 0,
+  over: null as ((camera: { projectionMatrix: { elements: number[] }; matrixWorldInverse: { elements: number[] } }, width: number, height: number) => void) | null,
   /** The names of the booth's layers in chapter 7: the world keeps them on their layers. */
   tags: [] as HTMLElement[],
   /** The page's own bars and words over the results in chapter 5: the world keeps them in place. */
@@ -67,6 +71,7 @@ export function goalState(): State {
   if (world.view.kind === "story") return world.highlight && world.view.progress >= LAST - 0.02 ? plantState(world.highlight, false, world.narrow) : storyState(world.view.progress, world.narrow)
   if (world.view.place === "control") return controlState(world.highlight, world.narrow)
   if (world.view.place === "booth") return closeUp(world.close.view, world.close.turn, world.narrow)
+  if (world.view.place === "graph") return graphState(world.turn, world.narrow)
   return world.view.place === "investigation" && world.case ? caseState(world.case, world.narrow) : placeState(world.view.place, world.narrow)
 }
 export const isPlace = (name: string): name is Place => name in PLACES

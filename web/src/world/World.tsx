@@ -26,7 +26,7 @@ declare global {
 
 const tag = new Vector3()
 /** What the page on screen adds to the picture (build.ts, Extra). */
-const extra = (fly?: Flight | null) => ({ signs: world.signs, pulses: world.pulses, flying: Boolean(fly), air: fly?.swapped && (fly.x || fly.z) ? Math.min(1, fly.since / 0.8) : 1, close: (fly ? fly.swapped : world.view.kind === "place" && world.view.place === "booth") ? world.close : null })
+const extra = (fly?: Flight | null) => ({ signs: world.signs, pulses: world.pulses, trail: world.trail, flying: Boolean(fly), air: fly?.swapped && (fly.x || fly.z) ? Math.min(1, fly.since / 0.8) : 1, close: (fly ? fly.swapped : world.view.kind === "place" && world.view.place === "booth") ? world.close : null })
 /** On the way into a booth: where the camera came from, in the axes of that booth, and whether the detailed booth stands there yet. */
 type Flight = { id: string; from: State; x: number; z: number; t: number; swapped: boolean; since: number }
 const FLIGHT = 2.4 // seconds
@@ -414,6 +414,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
         el.style.transform = `translate3d(${Math.min(((tag.x + 1) / 2) * size.width, size.width - 210).toFixed(1)}px, ${(((1 - tag.y) / 2) * size.height).toFixed(1)}px, 0)`
       })
     }
+    world.over?.(camera, size.width, size.height)
     if (world.chart) placeChart(world.chart, plant.chart, camera, size.width, size.height)
     if (world.booths.length) {
       const control = world.view.kind === "place" && world.view.place === "control"
@@ -452,7 +453,7 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       return
     }
     // Home is alive; behind a work page the world stops once the camera has arrived.
-    if (document.visibilityState === "visible" && (story || moving || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
+    if (document.visibilityState === "visible" && (story || moving || plant.trailMoves(world.trail) || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
   }, 1)
   return null
 }
