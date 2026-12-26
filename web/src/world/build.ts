@@ -36,7 +36,7 @@ const SHELL_Y = P.skidTop - 0.07
 const RATE = phaseRate(P.nominal) * 0.55 // the guns' strokes per second, calmer than the real ones
 
 /** What a page adds to the state: the signs of the control room, and the booth of the close-up. */
-export type Extra = { signs: Record<string, Sign>; pulses: Record<string, number>; close: { id: string; coat: string; speed: number } | null; flying: boolean; air: number }
+export type Extra = { signs: Record<string, Sign>; pulses: Record<string, number>; trail: { from: string; to: string | null } | null; close: { id: string; coat: string; speed: number } | null; flying: boolean; air: number }
 export type BuildOptions = { air: number; reflection: number; shadow: number; softShadow: boolean; traffic: number; mist: number; points: number }
 type Solids = Map<string, BufferGeometry>
 type Level = "high" | "medium" | "low"
@@ -702,6 +702,29 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     frameColor.needsUpdate = true
   }
 
+  // ------------------------------------------------------------------ the knowledge graph's trail: its first and its last booth as lines of light
+  const outline = own(new EdgesGeometry(mergeGeometries([...gather(["Walls", "WallSteel"].map((n) => node(n, true))).values()].map((g) => g.clone().translate(-1, 0, 0))), 28))
+  const ends = [c.agent, c.glow].map((color) => {
+    const lit = uniform(0)
+    const m = own(new LineBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor }))
+    m.colorNode = v3(color).mul(lit)
+    const lines = new LineSegments(outline, m)
+    plant.add(lines)
+    return { lines, lit, id: null as string | null }
+  })
+  const trailAt = (trail: Extra["trail"], dt: number) =>
+    ends.forEach((end, i) => {
+      const id = (i ? trail?.to : trail?.from) ?? null
+      const at = spots.find((s) => s.id === end.id)
+      // it goes out where it was before it lights up somewhere else
+      end.lit.value += ((id && id === end.id ? 0.55 : 0) - end.lit.value) * (1 - Math.exp(-7 * dt))
+      if (id !== end.id && end.lit.value < 0.03) end.id = id
+      if (at) end.lines.position.set(at.x, 0, at.z)
+      end.lines.visible = Boolean(at) && end.lit.value > 0.002
+    })
+  /** The lines still change while the camera rests. */
+  const trailMoves = (trail: Extra["trail"]) => ends.some((end, i) => ((i ? trail?.to : trail?.from) ?? null) !== end.id || Math.abs(end.lit.value - (end.id ? 0.55 : 0)) > 0.005)
+
   // Every other booth has its own pair of robots at work, seen from above. The aisle's instruments stand where one of them would.
   const crew = others.flatMap((s, i) => [-1, 1].filter((side) => !(side === 1 && s.z < 0 && s.x === 1)).map((side) => ({ booth: i, side })))
   const rig = makeArm(1, new Group(), 0, false, true)
@@ -941,6 +964,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     uSigns.value = s.signs
     floorSigns.visible = s.signs > 0.01
     if (floorSigns.visible) signsAt(extra, dt, time)
+    trailAt(extra.trail, dt)
     const rate = close ? phaseRate(close.speed) : RATE
     u.time.value = time
     u.key.value = s.key
@@ -1151,6 +1175,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     haze: grain,
     pose,
     swap,
+    trailMoves,
     tagAt,
     chart,
     showAll,

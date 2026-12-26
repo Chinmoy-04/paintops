@@ -94,6 +94,30 @@ const OTHER_TERMS = {
   demo_scripted: { label: "Demo mode", plain: "scripted agents, real tools", explain: "In demo mode a fixed script chooses the tools instead of a language model, so it needs no graphics card. The tools, rules and the pause are the real ones." },
 } satisfies Record<string, TermEntry>
 
-export const TERMS = { ...DEFECT_TERMS, ...NODE_TERMS, ...TOOL_TERMS, ...OTHER_TERMS }
+/** Searching the documents (app/rag/pipeline.py, bm25.py, query.py, rerank.py, citations.py). */
+const SEARCH_TERMS = {
+  passage: { label: "Passage", plain: "a short piece of a document", explain: "Documents are cut into short pieces, also called chunks, so that a search can point at the exact lines that matter." },
+  query_rewrite: { label: "Query rewrite", plain: "adds the words the documents use", explain: "Fixed rules add words to the question: other names for the defect, and readings that stand out, such as high humidity." },
+  metadata_filter: { label: "Filters", plain: "leaves out what cannot apply", explain: "Only documents about this defect and this kind of booth stay in the search." },
+  bm25: { label: "BM25", plain: "search by exact words", explain: "Scores a passage by the search words it contains. Rare words count more. It is good at names and codes." },
+  vectors: { label: "Vectors", plain: "search by meaning", explain: "Turns text into numbers that stand for its meaning and finds the passages closest to the question, also when the words differ." },
+  fusion: { label: "Fusion", plain: "joins the two lists", explain: "Reciprocal rank fusion: a passage gets points for its place in each list, so one that both searches found moves up. The scores themselves are not compared." },
+  reranker: { label: "Reranker", plain: "reads the best ones again", explain: "A cross-encoder model reads the question together with each of the first 12 passages and sorts them again. It is slower, so it reads only those." },
+  parent_section: { label: "Parent section", plain: "the whole section round a passage", explain: "The search matches a short passage; the agent then gets the whole section it stands in, so nothing is out of context." },
+  citation_check: { label: "Citation check", plain: "is the quote really there?", explain: "Python checks that the document exists, that it contains the quoted text and that it is about this defect. Anything else is removed." },
+} satisfies Record<string, TermEntry>
+
+/** The knowledge graph (app/rag/graph.py) and the measurements (app/api/observability.py). */
+const INSIDE_TERMS = {
+  knowledge_graph: { label: "Knowledge graph", plain: "a map of what belongs to what", explain: "Things in the plant and the links between them, built from the plant tables and the documents. The agents follow it to find past incidents." },
+  hop: { label: "Step", plain: "one link away", explain: "Also called a hop: one link from one thing to the next. The agents follow at most three to reach a document." },
+  p50: { label: "p50", plain: "the middle run", explain: "The median: half of the runs were faster, half were slower." },
+  p95: { label: "p95", plain: "nearly the slowest", explain: "19 of 20 runs were faster than this. It shows the slow cases that an average hides." },
+  model_call: { label: "Model call", plain: "one question to the model", explain: "Each time an agent asks the language model what to do next. In demo mode the script answers and it is counted the same way." },
+  token: { label: "Token", plain: "a piece of a word", explain: "Language models read and write text in pieces of words. Their number decides time and cost. Demo mode uses none." },
+  trace: { label: "Trace", plain: "the full record of a run", explain: "Every step of a run with its start and its duration, under one number. With tracing on, it opens in Langfuse." },
+} satisfies Record<string, TermEntry>
+
+export const TERMS = { ...DEFECT_TERMS, ...NODE_TERMS, ...TOOL_TERMS, ...OTHER_TERMS, ...SEARCH_TERMS, ...INSIDE_TERMS }
 export type TermId = keyof typeof TERMS
 export const isTerm = (id: string): id is TermId => id in TERMS

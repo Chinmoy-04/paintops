@@ -1,272 +1,246 @@
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  MarkerType,
-  Position,
-  ReactFlow,
-  useNodesInitialized,
-  useReactFlow,
-  type Edge,
-  type Node,
-  type NodeProps,
-} from "@xyflow/react"
-import { useQuery } from "@tanstack/react-query"
-import { NetworkIcon } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useQueries, useQuery } from "@tanstack/react-query"
+import { BoxIcon, ListIcon, RouteIcon } from "lucide-react"
+import { useState } from "react"
+import { Graph3D, KIND_ICON } from "@/components/kg/Graph3D"
+import { PlantTrail, type Trail } from "@/components/kg/PlantTrail"
 import { ErrorNote, PageHeader, Section } from "@/components/page"
-import { SyntheticStamp } from "@/components/status"
+import { Term } from "@/components/Term"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api } from "@/lib/api"
-import { words } from "@/lib/format"
-import { href } from "@/lib/router"
-import type { KgEntity, KgEntityDetail } from "@/lib/types"
+import { docTitle, entityName, KIND_LABEL, KINDS, kindName, verb } from "@/lib/kg"
+import { boothName, defectName } from "@/lib/plant"
+import { href, navigate } from "@/lib/router"
+import { plain } from "@/lib/search"
+import { incidentTitle, placeOf, stopsOf, whyLinked, type Stop } from "@/lib/trail"
+import type { KgEntityDetail, KgRelated } from "@/lib/types"
+import { usePicture } from "@/lib/use-picture"
 import { cn } from "@/lib/utils"
 
-const KINDS = ["booth", "line", "equipment", "batch", "material", "defect", "document"]
 const DEFECTS = ["orange_peel", "runs_sags", "dust_inclusion", "uneven_coverage", "fisheye_craters", "color_mismatch"]
 const DEFAULT_ENTITY = "BOOTH-05"
-const selectClass =
-  "h-8 rounded-lg border border-input bg-input/30 px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+const selectClass = "h-8 rounded-lg border border-input bg-input/30 px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
 
-type EntityNodeType = Node<{ entity: KgEntity; centre: boolean }, "entity">
-const hidden = "!size-1 !min-h-0 !min-w-0 !border-0 !bg-transparent"
-
-/** An entity as a small zone; the one being explored carries the ring. */
-function EntityNode({ data }: NodeProps<EntityNodeType>) {
-  const e = data.entity
+/** The same graph as text: every link as a sentence, the chosen thing's own links first. */
+function LinkList({ detail, centre }: { detail: KgEntityDetail; centre: string }) {
+  const by = new Map(detail.entities.map((e) => [e.id, e]))
+  const own = (e: { source: string; target: string }) => e.source === centre || e.target === centre
+  const Name = ({ id }: { id: string }) => {
+    const e = by.get(id)
+    return id === centre ? <strong className="font-semibold">{e ? entityName(e) : id}</strong> : <a className="underline decoration-foreground/30 underline-offset-4 hover:decoration-current" href={href({ name: "graph", entity: id })}>{e ? entityName(e) : id}</a>
+  }
   return (
-    <div
-      className={cn(
-        "flex w-44 flex-col gap-0.5 rounded-md border bg-popover px-2.5 py-1.5 ",
-        data.centre ? "flagged border-foreground [--flag-color:var(--foreground)]" : "border-border hover:border-muted-foreground",
-      )}
-    >
-      <Handle type="target" position={Position.Top} className={hidden} />
-      <span className="text-[0.65rem] tracking-wide text-muted-foreground uppercase">
-        {e.kind === "document" ? String(e.doc_type ?? "document") : e.kind}
-      </span>
-      <span className="truncate font-mono text-xs" title={e.label}>
-        {e.kind === "document" || e.kind === "defect" ? e.label : e.id}
-      </span>
-      <Handle type="source" position={Position.Bottom} className={hidden} />
+    <ul className="panel divide-y divide-border text-sm">
+      {[...detail.edges].sort((a, b) => Number(own(b)) - Number(own(a)) || a.relation.localeCompare(b.relation)).map((e) => (
+        <li key={`${e.source}|${e.relation}|${e.target}`} className="px-4 py-2.5">
+          <Name id={e.source} /> <span className="text-muted-foreground">{verb(e.relation, true)}</span> <Name id={e.target} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type View = "plant" | "model" | "list"
+const VIEWS = [["plant", "Trails", RouteIcon], ["model", "All links", BoxIcon], ["list", "List", ListIcon]] as const
+function ViewChoice({ view, onView }: { view: View; onView: (v: View) => void }) {
+  return (
+    <ToggleGroup variant="outline" aria-label="Show" value={[view]} onValueChange={(v) => v[0] && onView(v[0] as View)} className="relative z-20">
+      {VIEWS.map(([id, label, Icon]) => <ToggleGroupItem key={id} value={id}><Icon aria-hidden /> {label}</ToggleGroupItem>)}
+    </ToggleGroup>
+  )
+}
+
+/** The plant knowledge graph: first the trails the agents follow from a booth to old incidents, then everything that is linked. */
+export function KnowledgeGraph({ entity }: { entity?: string }) {
+  const centre = entity ?? DEFAULT_ENTITY
+  const isBooth = centre.startsWith("BOOTH-") && !centre.includes(":")
+  const [wish, setWish] = useState<View>("plant")
+  // only a booth has trails; on a phone the model has no room for its names, so the list comes first there
+  const view = wish === "plant" && !isBooth ? (matchMedia("(min-width: 40rem)").matches ? "model" : "list") : wish
+  const onView = (v: View) => {
+    setWish(v)
+    if (v === "plant" && !isBooth) navigate({ name: "graph", entity: DEFAULT_ENTITY })
+  }
+  return view === "plant" ? <Trails booth={centre} onView={onView} /> : <Links centre={centre} as={view} onView={onView} />
+}
+
+/** Has this happened before? One booth, one defect, and the reports the agents would find. */
+function Trails({ booth, onView }: { booth: string; onView: (v: View) => void }) {
+  const [defect, setDefect] = useState("fisheye_craters")
+  const [picked, setPicked] = useState({ at: "", id: "" }) // a choice counts for its own booth and defect only
+  const pick = picked.at === `${booth}/${defect}` ? picked.id : null
+  const setPick = (id: string) => setPicked({ at: `${booth}/${defect}`, id })
+  const picture = usePicture()
+  const detail = useQuery({ queryKey: ["kg-entity", booth, 1, defect], queryFn: () => api.kgEntity(booth, 1, defect), placeholderData: (p) => p })
+  const docs = (detail.data?.related_documents ?? []).filter((d) => d.doc_type === "incident")
+  const same = docs.filter((d) => d.matches_defect)
+  const other = docs.filter((d) => !d.matches_defect)
+  const chosen = docs.find((d) => d.doc_id === pick) ?? same.at(-1) ?? null // the longest trail first: a report nobody would have found by looking at this booth alone
+  const shown = chosen && !same.includes(chosen) ? [...same, chosen] : same
+  // where each incident happened is a link of the report itself
+  const places = useQueries({ queries: shown.map((d) => ({ queryKey: ["kg-entity", d.doc_id, 1, ""], queryFn: () => api.kgEntity(d.doc_id, 1), staleTime: Infinity })) })
+  const start = detail.data?.entity.id ?? booth
+  const trails: Trail[] = shown.map((d, i) => {
+    const stops = stopsOf(start, d)
+    const booths = (places[i].data?.entities ?? []).filter((e) => e.kind === "booth").map((e) => e.id).sort()
+    return { id: d.doc_id, stops, end: placeOf(stops, booths) }
+  })
+
+  const row = (d: KgRelated) => {
+    const stops = stopsOf(start, d)
+    return <Report key={d.doc_id} doc={d} stops={stops} open={d === chosen} steps={!picture} onOpen={() => setPick(d.doc_id)} />
+  }
+  return (
+    <div className="grid gap-x-8 gap-y-6 px-5 pt-10 pb-10 md:pt-14 lg:px-8 xl:min-h-[calc(100dvh-5rem)] xl:grid-cols-[25rem_minmax(0,1fr)]">
+      <div className="relative z-20 flex min-w-0 flex-col gap-5">
+        <h1 className="display text-[clamp(1.9rem,3.1vw,2.9rem)] text-paint">Knowledge graph</h1>
+        <p className="text-base text-pretty">
+          Has this happened before? The agents start at the booth and follow what it <Term id="knowledge_graph">shares</Term> with other booths until they reach an old report.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <select className={selectClass} aria-label="Defect" value={defect} onChange={(e) => setDefect(e.target.value)}>
+            {DEFECTS.map((x) => <option key={x} value={x}>{defectName(x)}</option>)}
+          </select>
+          <span>in</span>
+          <select className={selectClass} aria-label="Booth" value={booth} onChange={(e) => navigate({ name: "graph", entity: e.target.value })}>
+            {Array.from({ length: 9 }, (_, i) => `BOOTH-0${i + 1}`).map((id) => <option key={id} value={id}>{boothName(id)}</option>)}
+          </select>
+        </div>
+        {detail.isError ? <ErrorNote error={detail.error} /> : !detail.data ? <Skeleton className="h-56" /> : (
+          <>
+            <section className="panel overflow-hidden" aria-labelledby="found">
+              <h2 id="found" className="px-4 pt-3.5 pb-3 text-lg font-semibold" aria-live="polite">
+                {same.length ? (same.length === 1 ? "Yes, in 1 old report" : `Yes, in ${same.length} old reports`) : "No report of this yet"}
+              </h2>
+              {same.length ? <ul>{same.map(row)}</ul> : <p className="border-t border-border px-4 py-3">No linked report is about this defect. The agents say so in their evidence.</p>}
+            </section>
+            {other.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  {other.length === 1 ? "1 linked report is" : `${other.length} linked reports are`} about other defects
+                </summary>
+                <ul className="panel mt-2 overflow-hidden">{other.map(row)}</ul>
+              </details>
+            )}
+          </>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="self-end max-xl:self-start"><ViewChoice view="plant" onView={onView} /></div>
+        {picture && detail.data && <PlantTrail start={start} trails={trails} chosen={chosen?.doc_id ?? null} onStart={(id) => navigate({ name: "graph", entity: id })} onChoose={setPick} />}
+      </div>
     </div>
   )
 }
-const nodeTypes = { entity: EntityNode }
 
-/** Frame the graph once every node has been measured (fitView on mount can run earlier). */
-function FitWhenReady() {
-  const ready = useNodesInitialized()
-  const { fitView } = useReactFlow()
-  useEffect(() => {
-    if (ready) void fitView({ padding: 0.1 })
-  }, [ready, fitView])
-  return null
+/** One old incident: why it is linked, and, when chosen, what it says. */
+function Report({ doc, stops, open, steps, onOpen }: { doc: KgRelated; stops: Stop[]; open: boolean; steps: boolean; onOpen: () => void }) {
+  return (
+    <li className="border-t border-border first:border-t-0 [h2+ul>&]:first:border-t">
+      <button type="button" aria-expanded={open} onClick={onOpen} className={cn("flex w-full flex-col gap-0.5 px-4 py-3 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/60 focus-visible:ring-inset", open && "pb-1.5")}>
+        <span className={cn("text-base leading-snug font-semibold", open && "text-paint")}>{incidentTitle(doc)}</span>
+        <span className="text-sm">{whyLinked(stops)}</span>
+      </button>
+      {open && (
+        <div className="flex flex-col gap-2 px-4 pb-3.5 text-sm">
+          {steps && (
+            <ol className="flex flex-col gap-1">
+              {stops.map((s) => <li key={s.id}>{s.by && <span className="text-muted-foreground">{s.by} </span>}{s.name}</li>)}
+            </ol>
+          )}
+          {doc.quote && <blockquote className="line-clamp-4 text-muted-foreground">{plain(doc.quote)}</blockquote>}
+          <a className="self-start font-mono underline decoration-foreground/30 underline-offset-4 hover:decoration-current" href={href({ name: "graph", entity: doc.doc_id })}>{doc.doc_id}</a>
+        </div>
+      )}
+    </li>
+  )
 }
 
-/** Rings by hop distance from the centre, each ring's nodes spread evenly. */
-function radialLayout(detail: KgEntityDetail, centre: string): { nodes: EntityNodeType[]; edges: Edge[] } {
-  const adj = new Map<string, string[]>()
-  for (const e of detail.edges) {
-    adj.set(e.source, [...(adj.get(e.source) ?? []), e.target])
-    adj.set(e.target, [...(adj.get(e.target) ?? []), e.source])
-  }
-  const depth = new Map([[centre, 0]])
-  const queue = [centre]
-  while (queue.length) {
-    const cur = queue.shift()!
-    for (const n of adj.get(cur) ?? []) {
-      if (depth.has(n)) continue
-      depth.set(n, depth.get(cur)! + 1)
-      queue.push(n)
-    }
-  }
-  const rings = new Map<number, KgEntity[]>()
-  for (const ent of detail.entities) {
-    const d = depth.get(ent.id) ?? 1
-    rings.set(d, [...(rings.get(d) ?? []), ent])
-  }
-  const nodes: EntityNodeType[] = []
-  for (const [d, ents] of rings) {
-    ents.sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id))
-    const radius = d * Math.max(170, ents.length * 24)
-    ents.forEach((ent, i) => {
-      const angle = (2 * Math.PI * i) / ents.length - Math.PI / 2
-      nodes.push({
-        id: ent.id,
-        type: "entity",
-        position: { x: Math.cos(angle) * radius - 88, y: Math.sin(angle) * radius - 20 },
-        data: { entity: ent, centre: ent.id === centre },
-        draggable: false,
-      })
-    })
-  }
-  const edges: Edge[] = detail.edges.map((e) => ({
-    id: `${e.source}|${e.relation}|${e.target}`,
-    source: e.source,
-    target: e.target,
-    type: "straight",
-    label: words(e.relation),
-    labelStyle: { fill: "var(--muted-foreground)", fontSize: 10 },
-    labelBgStyle: { fill: "var(--background)" },
-    style: { stroke: "var(--lane)", strokeWidth: 1.5 },
-    markerEnd: { type: MarkerType.ArrowClosed, color: "var(--lane)", width: 14, height: 14 },
-  }))
-  return { nodes, edges }
-}
-
-/** Explore the plant knowledge graph: an entity, its neighbours, and the documents linked to it. */
-export function KnowledgeGraph({ entity }: { entity?: string }) {
-  const centre = entity ?? DEFAULT_ENTITY
+/** Any thing, everything it is linked to, and the documents those links lead to. */
+function Links({ centre, as, onView }: { centre: string; as: "model" | "list"; onView: (v: View) => void }) {
   const [text, setText] = useState("")
   const [kind, setKind] = useState("booth")
   const [hops, setHops] = useState(1)
   const [defect, setDefect] = useState("")
-  const list = useQuery({ queryKey: ["kg-entities", text, kind], queryFn: () => api.kgEntities(text, kind || undefined) })
-  const detail = useQuery({ queryKey: ["kg-entity", centre, hops, defect], queryFn: () => api.kgEntity(centre, hops, defect || undefined) })
-  const flow = useMemo(() => (detail.data ? radialLayout(detail.data, centre) : null), [detail.data, centre])
+  const list = useQuery({ queryKey: ["kg-entities", text, kind], queryFn: () => api.kgEntities(text, kind || undefined), placeholderData: (p) => p })
+  const detail = useQuery({ queryKey: ["kg-entity", centre, hops, defect], queryFn: () => api.kgEntity(centre, hops, defect || undefined), placeholderData: (p) => p })
+  const d = detail.data
+  const name = d ? entityName(d.entity) : ""
+  const docs = d?.related_documents ?? []
 
   return (
     <div className="flex flex-col">
-      <PageHeader
-        title="Knowledge graph"
-        meta={
-          <>
-            <span>Booths, lines, equipment, batches, materials, defects and documents, built from the plant tables and the SOP library.</span>
-            <SyntheticStamp />
-          </>
-        }
-      />
-      <div className="grid gap-6 px-5 py-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8 2xl:grid-cols-[240px_minmax(0,1fr)_380px]">
-        <Section title="Entities">
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search ids and names" aria-label="Search entities" />
-          <div className="flex flex-wrap gap-1" role="group" aria-label="Kind">
-            {["", ...KINDS].map((k) => (
-              <button
-                key={k || "all"}
-                type="button"
-                aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-                className={cn("h-6 rounded-full border px-2 text-xs", kind === k ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground")}
-              >
-                {k || "all"}
-              </button>
-            ))}
+      <PageHeader title="Knowledge graph" meta={<p className="max-w-[62ch] text-base">Everything the agents know about the plant, and how it is linked. Choose a thing to see what it is connected to.</p>} />
+      <div className="grid gap-x-8 gap-y-8 px-5 pb-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section className="flex min-w-0 flex-col gap-3" aria-label="Connections">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">
+              {name} {d && d.entity.id !== name && <span className="font-mono text-sm font-normal text-muted-foreground">{d.entity.id}</span>}
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <ToggleGroup variant="outline" aria-label="How far to follow the links" value={[String(hops)]} onValueChange={(v) => v[0] && setHops(Number(v[0]))}>
+                <ToggleGroupItem value="1">1 step</ToggleGroupItem>
+                <ToggleGroupItem value="2">2 steps</ToggleGroupItem>
+              </ToggleGroup>
+              <ViewChoice view={as} onView={onView} />
+            </div>
           </div>
-          {list.isError ? (
-            <ErrorNote error={list.error} />
-          ) : (
-            <ul className="flex max-h-60 flex-col overflow-y-auto lg:max-h-[560px]">
-              {list.data?.map((e) => (
-                <li key={e.id}>
-                  <a
-                    href={href({ name: "graph", entity: e.id })}
-                    aria-current={e.id === centre ? "true" : undefined}
-                    className={cn("flex flex-col rounded-sm px-2 py-1 text-sm hover:bg-card", e.id === centre && "bg-accent")}
-                  >
-                    <span className="truncate font-mono text-xs">{e.id}</span>
-                    <span className="truncate text-xs text-muted-foreground">{e.label}</span>
-                  </a>
+          {detail.isError ? <ErrorNote error={detail.error} /> : !d ? <Skeleton className="h-[30rem]" /> : as === "list" ? <LinkList detail={d} centre={d.entity.id} /> : <Graph3D detail={d} centre={d.entity.id} onOpen={(id) => navigate({ name: "graph", entity: id })} />}
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-8">
+          <Section title="Start from">
+            <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search names and numbers" aria-label="Search the graph" />
+            <select className={selectClass} aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">Everything</option>
+              {KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            </select>
+            {list.isError ? <ErrorNote error={list.error} /> : (
+              <ul className="panel max-h-56 overflow-y-auto p-1.5">
+                {list.data?.length === 0 && <li className="px-2 py-1.5 text-sm text-muted-foreground">Nothing has that name.</li>}
+                {list.data?.map((e) => {
+                  const Icon = KIND_ICON[e.kind]
+                  return (
+                    <li key={e.id}>
+                      <a href={href({ name: "graph", entity: e.id })} aria-current={e.id === centre ? "true" : undefined} className={cn("flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-accent/60", e.id === centre && "bg-accent")}>
+                        {Icon && <Icon className="size-4 shrink-0 text-st-run" aria-hidden />}
+                        <span className="truncate" title={e.label}>{entityName(e)}</span>
+                        <span className="ml-auto shrink-0 text-muted-foreground">{e.kind === "equipment" ? String(e.id).split(":")[0].replace("BOOTH-0", "Booth ") : e.kind === "booth" ? String(e.booth_type) : kindName(e)}</span>
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </Section>
+
+          <Section title="Documents it leads to">
+            <label className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+              Best passage for
+              <select className={selectClass} value={defect} onChange={(e) => setDefect(e.target.value)}>
+                <option value="">any defect</option>
+                {DEFECTS.map((x) => <option key={x} value={x}>{defectName(x)}</option>)}
+              </select>
+            </label>
+            {d && docs.length === 0 && <p className="text-sm text-muted-foreground">No document within three steps.</p>}
+            <ol className="flex flex-col gap-3">
+              {docs.map((doc) => (
+                <li key={doc.doc_id} className="panel flex flex-col gap-2 p-4 text-sm">
+                  <a href={href({ name: "graph", entity: doc.doc_id })} className="text-base leading-snug font-medium hover:underline">{docTitle(doc.title, doc.doc_id)}</a>
+                  <p className="text-muted-foreground">
+                    <span className="font-mono">{doc.doc_id}</span>, {doc.hops} <Term id="hop">{doc.hops > 1 ? "steps" : "step"}</Term> away{doc.matches_defect && <span className="text-foreground">, about this defect</span>}
+                  </p>
+                  <details>
+                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Path and passage</summary>
+                    <ol className="mt-2 flex flex-col gap-1 font-mono text-xs break-words text-muted-foreground">{doc.path.map((step) => <li key={step}>{step}</li>)}</ol>
+                    {doc.quote && <blockquote className="mt-2 whitespace-pre-line">{doc.quote}</blockquote>}
+                  </details>
                 </li>
               ))}
-            </ul>
-          )}
-        </Section>
-
-        <Section
-          title={centre}
-          aside={
-            <span className="flex items-center gap-2">
-              Hops
-              {[1, 2].map((h) => (
-                <button
-                  key={h}
-                  type="button"
-                  aria-pressed={hops === h}
-                  onClick={() => setHops(h)}
-                  className={cn("size-6 rounded-full border text-xs", hops === h ? "border-foreground text-foreground" : "border-border")}
-                >
-                  {h}
-                </button>
-              ))}
-            </span>
-          }
-        >
-          {detail.isError ? (
-            <ErrorNote error={detail.error} />
-          ) : !flow ? (
-            <Skeleton className="h-[640px]" />
-          ) : (
-            <div className="panel h-[640px] overflow-hidden">
-              {/* Uncontrolled (default nodes), remounted per view, so React Flow measures the
-                  nodes itself and fitView frames them. */}
-              <ReactFlow
-                key={`${centre}|${hops}`}
-                defaultNodes={flow.nodes}
-                defaultEdges={flow.edges}
-                nodeTypes={nodeTypes}
-                onNodeClick={(_, n) => {
-                  if (n.id !== centre) window.location.hash = href({ name: "graph", entity: n.id })
-                }}
-                minZoom={0.2}
-                nodesConnectable={false}
-                proOptions={{ hideAttribution: true }}
-              >
-                <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="var(--lane)" />
-                <Controls showInteractive={false} />
-                <FitWhenReady />
-              </ReactFlow>
-            </div>
-          )}
-          <p className="text-xs text-muted-foreground">Click an entity to explore from it. Arrows point from source to target.</p>
-        </Section>
-
-        <Section title="Linked documents" aside="graph_lookup, up to 3 hops" className="lg:col-span-2 2xl:col-span-1">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            For defect
-            <select className={selectClass} value={defect} onChange={(e) => setDefect(e.target.value)}>
-              <option value="">Any</option>
-              {DEFECTS.map((x) => (
-                <option key={x} value={x}>
-                  {words(x)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {detail.data && detail.data.related_documents.length === 0 && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <NetworkIcon className="size-4" aria-hidden />
-              No document within 3 hops.
-            </div>
-          )}
-          <ol className="flex flex-col gap-3">
-            {detail.data?.related_documents.map((d) => (
-              <li key={d.doc_id} className="flex flex-col gap-1.5 panel p-3">
-                <div className="flex flex-wrap items-baseline gap-2 text-sm">
-                  <a href={href({ name: "graph", entity: d.doc_id })} className="font-mono hover:underline">
-                    {d.doc_id}
-                  </a>
-                  <span className="text-xs text-muted-foreground">
-                    {d.doc_type}, {d.hops} hop{d.hops > 1 ? "s" : ""}
-                  </span>
-                  {d.matches_defect && (
-                    <span className="ml-auto rounded-sm border border-st-ok/40 bg-st-ok/10 px-1.5 text-xs text-st-ok">about this defect</span>
-                  )}
-                </div>
-                <p className="text-sm">{d.title}</p>
-                <ol className="flex flex-col font-mono text-[0.7rem] text-muted-foreground">
-                  {d.path.map((step) => (
-                    <li key={step}>{step}</li>
-                  ))}
-                </ol>
-                {d.quote && <blockquote className="border-l-2 border-border pl-2 text-xs whitespace-pre-line text-muted-foreground">{d.quote}</blockquote>}
-              </li>
-            ))}
-          </ol>
-        </Section>
+            </ol>
+          </Section>
+        </div>
       </div>
     </div>
   )
