@@ -7,10 +7,12 @@ import type { InvestigationDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { LabelForm } from "@/components/vision/LabelForm"
 
-/** A report that came with a photo: the photo, where the model looked, and its answer, from left to right. */
-export function Specimen({ detail, asking, onLabelled }: { detail: InvestigationDetail; asking: boolean; onLabelled: () => Promise<void> }) {
+/** A report that came with a photo: the photo, where the model looked, and its answer, from left to right. `seen`: the model has looked. */
+export function Specimen({ detail, seen, asking, onLabelled }: { detail: InvestigationDetail; seen: boolean; asking: boolean; onLabelled: () => Promise<void> }) {
   const img = detail.image
   if (!img) return null
+  // the steps can be ahead of the details, which are fetched again when the run pauses or ends
+  const answered = seen && img.status !== "pending"
   const probs = Object.entries(img.probabilities ?? {}).sort((a, b) => b[1] - a[1])
   const name = (id: string) => (id in DEFECT_TERMS ? DEFECT_TERMS[id as keyof typeof DEFECT_TERMS].label : words(id).replace(/^./, (x) => x.toUpperCase()))
   const sure = (img.confidence ?? 0) >= 0.995 ? "over 99" : Math.round((img.confidence ?? 0) * 100)
@@ -27,7 +29,7 @@ export function Specimen({ detail, asking, onLabelled }: { detail: Investigation
         <figure className="flex flex-col gap-2">
           <div className="relative aspect-square overflow-hidden rounded-sm bg-background">
             <img src={apiUrl(img.image_url)} alt="" className="size-full object-cover" />
-            {img.heatmap_url ? (
+            {!answered ? null : img.heatmap_url ? (
               <div className="specimen-scan absolute inset-0">
                 <img src={apiUrl(img.heatmap_url)} alt="The same photo with the areas marked that counted for the answer" className="size-full object-cover" />
               </div>
@@ -41,7 +43,9 @@ export function Specimen({ detail, asking, onLabelled }: { detail: Investigation
         </figure>
         <div className="flex min-w-0 flex-col gap-2.5">
           <p className="text-sm">
-            {img.predicted_type ? (
+            {!answered ? (
+              "The model is looking at the photo."
+            ) : img.predicted_type ? (
               <>
                 The answer: <strong className="font-semibold">{isTerm(img.predicted_type) ? <Term id={img.predicted_type} /> : name(img.predicted_type)}</strong>, <span className="tabular">{sure}%</span> sure
               </>
@@ -50,7 +54,7 @@ export function Specimen({ detail, asking, onLabelled }: { detail: Investigation
             )}
           </p>
           <ul className="flex flex-col gap-1.5" aria-label="How likely the model finds each kind">
-            {probs.slice(0, 4).map(([cls, p], i) => (
+            {answered && probs.slice(0, 4).map(([cls, p], i) => (
               <li key={cls} className="grid grid-cols-[minmax(0,7.5rem)_1fr_2.75rem] items-center gap-2 text-xs">
                 <span className={cn("truncate", i === 0 && "font-semibold")}>{name(cls)}</span>
                 <span className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -60,19 +64,19 @@ export function Specimen({ detail, asking, onLabelled }: { detail: Investigation
               </li>
             ))}
           </ul>
-          {img.label && img.labelled_by && (
+          {answered && img.label && img.labelled_by && (
             <p className="text-sm">
               {img.labelled_by} named it: <strong className="font-semibold">{name(img.label)}</strong>. The person's answer counts.
             </p>
           )}
-          {img.error && <p className="text-xs break-words text-muted-foreground">{img.error}</p>}
-          {img.model_version && <p className="text-xs text-muted-foreground">Model {img.model_version}</p>}
+          {answered && img.error && <p className="text-xs break-words text-muted-foreground">{img.error}</p>}
+          {answered && img.model_version && <p className="text-xs text-muted-foreground">Model {img.model_version}</p>}
         </div>
       </div>
       {asking && (
         <div className="flagged flex flex-col gap-3 rounded-md p-4">
           <p className="text-sm">
-            <strong className="font-semibold">What do you see?</strong> The model was not sure enough to use its own answer. The investigation goes on with yours.
+            <strong className="font-semibold">What do you see?</strong> {img.predicted_type ? "The model was not sure enough to use its own answer." : "The model gave no answer."} The investigation goes on with yours.
           </p>
           <WriteControls>
             <LabelForm investigationId={detail.investigation_id} suggested={img.predicted_type} onDone={onLabelled} />

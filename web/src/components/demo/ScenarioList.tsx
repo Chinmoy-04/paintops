@@ -68,7 +68,7 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
             <label
               key={s.name}
               className={cn(
-                "flex min-h-13 cursor-pointer items-center gap-3 border-b border-border px-4 py-2.5 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg last:border-b-0 has-focus-visible:ring-3 has-focus-visible:ring-ring/60",
+                "flex min-h-13 cursor-pointer items-center gap-3 border-b border-border px-4 py-2.5 lg:[@media(max-height:820px)]:min-h-9 lg:[@media(max-height:820px)]:py-1.5 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg last:border-b-0 has-focus-visible:ring-3 has-focus-visible:ring-ring/60",
                 on ? "bg-accent" : "hover:bg-accent/50",
               )}
             >
@@ -76,9 +76,10 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
               <span className={cn("grid size-5 shrink-0 place-items-center rounded-full border-2", on ? "border-paint" : "border-foreground/45")} aria-hidden>
                 <span className={cn("size-2.5 rounded-full bg-paint transition-transform duration-200", !on && "scale-0")} />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{s.title}</span>
-                <span className="block text-sm text-muted-foreground">{DEFECT_TERMS[s.defect].plain}</span>
+              {/* one line per scenario on a short screen, so that the button below stays in view */}
+              <span className="min-w-0 flex-1 lg:[@media(max-height:820px)]:flex lg:[@media(max-height:820px)]:items-baseline lg:[@media(max-height:820px)]:gap-2">
+                <span className="block shrink-0 font-semibold">{s.title}</span>
+                <span className="block text-sm text-muted-foreground">{"line" in s ? s.line : DEFECT_TERMS[s.defect].plain}</span>
               </span>
               <span className="tabular shrink-0 text-sm">{s.booth.replace("BOOTH-0", "Booth ")}</span>
             </label>

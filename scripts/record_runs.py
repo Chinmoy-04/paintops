@@ -1,6 +1,6 @@
 """Record real demo runs for the web UI's "Recorded run" (web/public/runs/*.json).
 
-    .venv/Scripts/python.exe scripts/record_runs.py
+    .venv/Scripts/python.exe scripts/record_runs.py [scenario ...]
 
 Every scenario runs once in DEMO_MODE on a fresh, temporary database. When a run pauses for a
 person, the database and the checkpoints are copied, and each decision is recorded from its own
@@ -10,6 +10,7 @@ Run it again after a change to the graph, the specialists or the scenarios.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -43,7 +44,12 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.database import session as db  # noqa: E402
 from app.main import app  # noqa: E402
+from app.services import vision  # noqa: E402
 from app.services.scenarios import SCENARIOS  # noqa: E402
+from vision.service import app as vision_app  # noqa: E402
+
+# The real vision model, in this process: no second server is needed.
+vision.vision_client = lambda: TestClient(vision_app, base_url="http://vision")
 
 
 def close_database() -> None:
@@ -66,9 +72,15 @@ def read(client: TestClient, investigation: str, after: int = 0) -> dict:
     """The state the page shows, and the steps stored after `after`."""
     base = f"/api/investigations/{investigation}"
     steps = client.get(f"{base}/steps").json()
+    detail = client.get(base).json()
+    if after:
+        detail["image"] = None  # the page keeps the one from the start: a decision does not change it
+    if image := detail["image"]:  # there is no API behind a recording, so it holds the pictures
+        for key in ("image_url", "heatmap_url"):
+            image[key] = "data:image/png;base64," + base64.b64encode(client.get(image[key]).content).decode()
     return {
         "steps": [slim(s) for s in steps if s["seq"] > after],
-        "detail": client.get(base).json(),
+        "detail": detail,
         "agent": client.get(f"{base}/agent").json(),
     }
 
@@ -130,7 +142,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     empty = WORK / "empty"
     shutil.copytree(LIVE, empty)
-    for name in SCENARIOS:
+    for name in sys.argv[1:] or SCENARIOS:
         restore("empty")
         for old in WORK.glob("pause-*"):
             shutil.rmtree(old)

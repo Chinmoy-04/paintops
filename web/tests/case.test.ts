@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
+import { SCENARIOS } from "../src/content/story.ts"
 import { TERMS } from "../src/content/terms.ts"
 import { endOfStage, likelyReason, readCase, readingsOf, sayCritic, sayNow, stagesOf, viewOf } from "../src/lib/case.ts"
 import type { Step } from "../src/lib/types.ts"
@@ -91,6 +92,29 @@ test("a photo without a name yet has a sentence and no defect", () => {
   assert.equal(c.waitsFor, "label")
   assert.equal(viewOf(c, null).defect, null)
   assert.match(sayNow(c).now, /name the defect/)
+  const photo = { ...event, image_id: "i" }
+  const off = readCase([step(1, "node", "intake", { event: photo }), step(2, "node", "classify_defect", { event: photo, vision: { error: "Vision service failed" } }), step(3, "interrupt", "label_image", {})])
+  assert.match(sayNow(off).now, /did not answer/)
+})
+
+test("the photo scenario: no name first, then the model's name, then an ordinary case that a person decides", () => {
+  const { steps, detail } = load("booth06_photo").start
+  const at = (node: string) => readCase(steps, steps.findIndex((s: Step) => s.kind === "node" && s.node === node) + 1)
+  assert.equal(at("intake").photo, "new")
+  assert.equal(viewOf(at("intake"), null).defect, null)
+  assert.match(sayNow(at("intake")).now, /photo has arrived/)
+  assert.equal(at("classify_defect").photo, "seen")
+  assert.match(sayNow(at("classify_defect")).now, /named the defect: colour mismatch\./)
+  assert.equal(readCase(steps).moment, "waiting")
+  assert.equal(likelyReason(readCase(steps)), null, "the booth itself is healthy")
+  assert.match(detail.image.image_url, /^data:image\/png;base64,/)
+  assert.equal(readCase(start).photo, null)
+})
+
+test("the Demo lists the backend's scenarios, and each has a recorded run", () => {
+  const names = [...app("services/scenarios.py").matchAll(/^ {4}"(\w+)": Scenario\(/gm)].map((m) => m[1])
+  assert.deepEqual(SCENARIOS.map((s) => s.name), names)
+  assert.deepEqual(readdirSync(runs).map((f) => f.replace(".json", "")).sort(), [...names].sort())
 })
 
 test("a stage of the progress line leads to the end of that stage", () => {
@@ -121,7 +145,7 @@ test("every scenario's booth has a place, and the camera stays above the roofs o
   assert.deepEqual(boothPlace("BOOTH-03"), { x: 1, z: 9 })
   assert.deepEqual(boothPlace("BOOTH-05"), { x: -15, z: 0 })
   assert.equal(boothPlace("BOOTH-10"), null)
-  for (const b of ["BOOTH-03", "BOOTH-05", "BOOTH-07", "BOOTH-08"]) assert.ok(plantState(b, true).py > 10)
+  for (const { booth } of SCENARIOS) assert.ok(boothPlace(booth) && plantState(booth, true).py > 10)
 })
 
 // ---------------------------------------------------------------- the explanations

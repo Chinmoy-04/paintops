@@ -138,7 +138,16 @@ export const SCENARIOS = [
     story: "A single defect in a healthy booth, and the camera was not very sure ({model_confidence|camera confidence} 0.65).",
     expect: "The first time it is only watched, and no ticket is proposed.",
   },
-] as const satisfies readonly { name: string; title: string; defect: string; booth: string; story: string; expect: string }[]
+  {
+    name: "booth06_photo",
+    title: "A photo to check",
+    line: "only a picture, the defect has no name yet",
+    defect: "color_mismatch",
+    booth: "BOOTH-06",
+    story: "This report is only a photo, and nobody has named the defect. The {vision_model|vision model} looks at it first and marks where it looked.",
+    expect: "The booth looks normal, but the model is very sure of the defect. So you decide. If the model is not available, you name the defect first.",
+  },
+] as const satisfies readonly { name: string; title: string; defect: string; booth: string; line?: string; story: string; expect: string }[]
 export type Scenario = (typeof SCENARIOS)[number]
 
 export const MODEL_CREDITS = [

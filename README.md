@@ -196,7 +196,7 @@ docker compose --profile gpu up -d vllm                    # now also serves pai
 
 `web/` (Vite, React, TypeScript, Tailwind, shadcn/ui, React Flow, React Three Fiber):
 
-- **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the four named scenarios. In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
+- **Control room**: a *Shift* view (booth floor in 2D or 3D, the plant feed, KPIs) and a *Demo* view that starts the five named scenarios (one of them from a photo). In 3D, a booth opens a close-up simulator with gauges fed by its telemetry.
 - **Investigation**: the live agent graph (nodes light up as steps stream in, with tool calls per specialist), a replay scrubber, the findings, and approve / revise / reject (with an editable draft). *Agents* shows the recalled memory, the plan (what the supervisor added and why) and the critic's review; *Time travel* forks the run from a checkpoint with edits, or re-runs it on the other model (A/B, Phase 12), and opens a side-by-side comparison. The sidebar switches the model new runs use (base or fine-tuned).
 - **Review inbox**, **Tickets**, and **Workflows** (the LangGraph graph as the API describes it).
 - **Retrieval**: one SOP search stage by stage (rewritten query, BM25, vectors, fused, reranked, cited with the citation check's verdict), with a switch per technique; each investigation links to its own search.

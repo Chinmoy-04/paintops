@@ -113,7 +113,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   - A **revision needs a comment** in the interface (the API still accepts one without).
   - The specialists' names and `BOOTH-03` stay as they are; plain words stand beside them.
   - The recorded runs are made in demo mode (scripted agents, real tools and rules), not with the real model.
-  - No photo scenario was added: the photo panel appears when a report has a photo (upload in the control room, or n8n).
+
+- 2026-12-26, U5 review by the user: **a Demo scenario with a photo** was asked for and added (`booth06_photo`). The other choices
+  above were accepted, except that the user asked why the reference study was skipped. There was no good reason: it was in the
+  plan and possible. It is still open.
 
 ## U5: what was built
 
@@ -130,8 +133,12 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - **Explanations** (`content/terms.ts`, `Term.tsx`): 69 terms, by hover, focus or tap. `tests/case.test.ts` fails when the
   backend has a defect, step or tool without one. `<Term id>` and `{id|words}` in text (`Explained`) are ready for U6 and U7.
 - **Photo, heatmap, answer** (`Specimen.tsx`), with the label form when the model is not sure.
-- **Recorded runs** (`#/recorded/<scenario>`): `scripts/record_runs.py` records all four scenarios and, for orange peel, every possible
-  decision (8 paths) as real continuations of one saved run. Used when the API is off or read-only, and offered otherwise.
+- **Photo scenario** (`booth06_photo`, booth 6): the report is only a photo (`app/services/photos/`, made by `vision/generate.py`,
+  not a training image). The panel shows the photo first and the heatmap and answer when that step comes. The model is over 99% sure, and
+  from 95% an existing rule calls the severity high, so a person decides although the booth is normal. Without the vision service
+  the person names the defect. The recording holds the pictures and was made with the real vision model.
+- **Recorded runs** (`#/recorded/<scenario>`): `scripts/record_runs.py` records all five scenarios and, for orange peel and the photo, every possible
+  decision (8 paths each) as real continuations of one saved run. Used when the API is off or read-only, and offered otherwise.
 - Pictures: [`ui/u5-demo.webp`](ui/u5-demo.webp), [`ui/u5-phone.webp`](ui/u5-phone.webp), [`ui/u5-more.webp`](ui/u5-more.webp).
 
 ## U5: measurements
@@ -140,10 +147,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   The booth rests while it waits for a person and after the end; it draws only while a run or a replay is going.
 - Memory: 119 geometries and 29 textures on medium before and after a tour with an approval; no growth.
 - Text contrast: 0 misses at 1440x900 (1,345 lines) and 390x844 (740), approved, rejected, waiting and label pages included.
-- A recorded run is 7 to 15 KB compressed. The page's own code is 389 KB compressed.
+- A recorded run is 7 to 15 KB compressed, the one with a photo 74 KB. The page's own code is 389 KB compressed.
 - Checked in the browser: live run, revise, reject, approve; recorded run; photo with a sure and an unsure answer; reduced motion;
   WebGL off; API stopped; 768x1024; two other themes. **By keyboard alone, live, from the list to an approved ticket.**
-- `npm run lint`, `npm run build`, 27 web tests, 210 Python tests (2 skipped).
+- `npm run lint`, `npm run build`, 29 web tests, 211 Python tests (2 skipped).
 
 ## U4: what was built
 

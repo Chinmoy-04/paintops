@@ -1,6 +1,6 @@
 // Where an investigation stands, in plain words, read from its stored steps alone. The same function serves a live run, a
 // replay at any position and a recorded run, so the page never says something the steps do not show. No React here: tests/case.test.ts.
-import type { TermId } from "../content/terms.ts"
+import { TERMS, type TermId } from "../content/terms.ts"
 import type { CaseView, Focus, Moment } from "../world/stations.ts"
 import type { AgentState, Finding, InvestigationDetail, Step, TicketDraft } from "./types"
 
@@ -22,6 +22,8 @@ export type Case = {
   /** What the run waits for, if it waits for a person. */
   waitsFor: "decision" | "label" | null
   event: InvestigationDetail["event"]
+  /** The report came with a photo, and whether the vision model has looked at it ("failed": the service gave no answer). */
+  photo: "new" | "seen" | "failed" | null
   recurrence: number | null
   planned: SpecialistName[]
   specialists: SpecialistView[]
@@ -54,7 +56,8 @@ const ENDINGS: Record<string, Case["ending"]> = {
 type Payload = Partial<{
   error: string
   tool: string
-  event: Case["event"]
+  event: Case["event"] & { image_id?: string | null }
+  vision: { error?: string | null }
   recurrence_count: number
   specialists_planned: string[]
   findings: Finding[]
@@ -73,7 +76,7 @@ const ownerOf = (s: Step) => (s.namespace ? s.namespace.split(":")[0] : s.node).
 
 export function readCase(steps: Step[], upto = steps.length): Case {
   const c: Case = {
-    moment: "report", waitsFor: null, event: null, recurrence: null, planned: [], specialists: [], critique: null, secondRound: false, severity: null,
+    moment: "report", waitsFor: null, event: null, photo: null, recurrence: null, planned: [], specialists: [], critique: null, secondRound: false, severity: null,
     cause: null, route: null, draft: null, revisions: 0, reviewer: null, comment: null, ticketId: null, last: null, running: false, error: null, ending: null,
   }
   const find = (name: string) => c.specialists.find((s) => s.name === name)
@@ -98,6 +101,8 @@ export function readCase(steps: Step[], upto = steps.length): Case {
     c.last = step.node
     if (step.node === "label_image" || step.node === "human_review") c.waitsFor = null
     if (p.event) c.event = p.event
+    if (p.event?.image_id) c.photo ??= "new"
+    if (step.node === "classify_defect" && c.photo) c.photo = p.vision?.error ? "failed" : "seen"
     if (p.recurrence_count !== undefined) c.recurrence = p.recurrence_count
     if (p.specialists_planned) {
       const planned = p.specialists_planned
@@ -216,7 +221,10 @@ export function sayNow(c: Case): { now: string; why: string } {
         ? { now: "The report could not be used.", why: "It is incomplete or names an unknown defect, so no investigation was started." }
         : { now: "The run stopped before it was finished.", why: "Nothing was decided and no ticket was created. You can start the scenario again." }
     case "report":
+      if (c.waitsFor === "label" && c.photo === "failed") return { now: "The vision model did not answer. Please name the defect.", why: "Its service could not be reached. The investigation goes on with your answer." }
       if (c.waitsFor === "label") return { now: "The vision model is not sure what it sees. Please name the defect.", why: "Below its confidence limit it does not guess. The investigation goes on with your answer." }
+      if (c.photo === "new") return { now: "A photo has arrived from the line.", why: "The vision model looks at it first, to find out which defect it shows." }
+      if (c.last === "classify_defect" && c.photo && defectOf(c.event)) return { now: `The vision model has named the defect: ${TERMS[defectOf(c.event) as TermId]?.label.toLowerCase()}.`, why: "It was sure enough, so its answer is used and the investigation goes on." }
       if (c.last === "triage") return { now: "Looking for similar earlier cases.", why: "The first run after a start takes about ten seconds longer, because the search has to load." }
       if (c.recurrence !== null) return { now: "The report is in. Now the specialists are chosen.", why: `The same defect was reported ${times(c.recurrence)} within an hour in this booth, this report included.` }
       return { now: "A defect report has arrived from the line.", why: "First it is checked, and similar earlier cases are looked up." }

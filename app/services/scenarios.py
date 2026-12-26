@@ -7,8 +7,10 @@ data window, so the specialists see the planted telemetry, maintenance, and batc
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 from sqlalchemy import func, select
@@ -23,9 +25,10 @@ from app.schemas.event import InspectionEventCreate
 @dataclass(frozen=True)
 class Scenario:
     booth_id: str
-    defect_type: str
-    model_confidence: float
+    defect_type: str | None  # None: the vision model names it from the photo
+    model_confidence: float | None
     description: str
+    photo: str | None = None  # a file in app/services/photos
 
 
 SCENARIOS: dict[str, Scenario] = {
@@ -47,7 +50,17 @@ SCENARIOS: dict[str, Scenario] = {
         "BOOTH-08", "runs_sags", 0.65,
         "A single low-confidence defect on a healthy booth. Expected: monitor only, no ticket.",
     ),
+    # The photo is vision/generate.py render_png("color_mismatch", 29): not one of the training images.
+    "booth06_photo": Scenario(
+        "BOOTH-06", None, None,
+        "A panel photo without a defect name; the vision model sees a colour mismatch. "
+        "The booth is healthy, but an answer this sure counts as high severity. Expected: action "
+        "required, waits for review. Without the vision service it first waits for a person's label.",
+        photo="booth06_color_mismatch.png",
+    ),
 }
+
+PHOTOS = Path(__file__).parent / "photos"
 
 SCENARIO_LEAD = timedelta(minutes=5)
 
@@ -81,6 +94,7 @@ def build_scenario_event(session: Session, name: str) -> InspectionEventCreate:
         body_id=f"CAR-SCN-{new_uuid()[:6].upper()}",
         defect_type=scenario.defect_type,  # type: ignore[arg-type]
         model_confidence=scenario.model_confidence,
+        image=base64.b64encode((PHOTOS / scenario.photo).read_bytes()).decode() if scenario.photo else None,
         telemetry=telemetry,
         source=f"scenario:{name}",
     )

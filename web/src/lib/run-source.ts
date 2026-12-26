@@ -71,7 +71,8 @@ export function useRecordedRun(scenario: string): RunSource {
     id: r?.start.detail.investigation_id ?? "",
     steps,
     state: r ? "idle" : recording.isError ? "error" : "connecting",
-    detail: now?.detail,
+    // the photo is stored once, with the start
+    detail: now && { ...now.detail, image: r!.start.detail.image },
     graph: r?.graph,
     error: recording.error,
     recorded: now ? { agent: now.agent } : null,

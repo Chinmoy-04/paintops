@@ -149,6 +149,7 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
             {d?.image && (
               <Specimen
                 detail={d}
+                seen={c.photo === "seen" || c.photo === "failed"}
                 asking={c.waitsFor === "label" && !older}
                 onLabelled={async () => {
                   playback.pause()

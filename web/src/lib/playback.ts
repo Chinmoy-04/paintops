@@ -9,6 +9,9 @@ function hold(step: Step): number {
   if (step.kind === "run_started" || step.kind === "run_finished") return 150
   if (step.namespace && step.kind === "node") return 45
   if (step.kind === "tool_call" || step.kind === "tool_result") return 170
+  // time to look at the photo, and then at the model's answer
+  const event = step.payload.event as { image_id?: string | null } | undefined
+  if (event?.image_id && (step.node === "intake" || step.node === "classify_defect")) return 1900
   return step.node === "critique" || step.node === "synthesise" ? 1000 : 480
 }
 
