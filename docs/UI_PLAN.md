@@ -230,6 +230,7 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Automated smoke test of every page in CI, and long-term caching for models in nginx
 - Remove the old `sims/booth.html` and unused code, after asking you
 - Update `DESIGN.md`, `PRODUCT.md`, README, `DEMO.md` and the demo GIF
+- README short and good-looking, with GIFs, a chart and tables; its details in files of their own (*added on 2026-12-26, asked for by the user*)
 - **Optimisation, the last building step**, once every page looks final (*added on 2026-12-25, asked for by the user*). Home keeps a strong laptop's graphics card at 100% on a 165 Hz screen; many devices cannot do that. In this order, each measured before and after:
   1. Home draws at most 60 frames a second, however fast the screen is
   2. About 30 a second while nobody scrolls, moves the mouse or touches, and back to full speed at once, without a visible jerk

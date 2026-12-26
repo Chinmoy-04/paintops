@@ -1,3 +1,4 @@
+import { boothName } from "./plant.ts"
 import type { Route } from "./router"
 
 /** The menu's three groups, in the order of the path through the app. */
@@ -24,6 +25,13 @@ export const NAV: { group: string; items: { route: Route; label: string }[] }[] 
 
 /** Pages without a menu entry of their own light up the one they belong to. */
 export const navName = (route: Route) => (route.name === "investigation" || route.name === "compare" ? "review" : route.name === "recorded" ? "demo" : route.name === "booth" ? "control" : route.name)
+
+/** What the browser's tab, history and bookmarks call each page. */
+export const pageTitle = (route: Route) => {
+  if (route.name === "home") return "PaintOps: agents that investigate, a person who decides"
+  const name = { booth: "id" in route ? boothName(route.id) : "Booth", investigation: "Investigation", recorded: "Recorded run", compare: "Compare runs" }[route.name as string] ?? NAV.flatMap((g) => g.items).find((i) => i.route.name === route.name)!.label
+  return `${name} | PaintOps`
+}
 
 /**
  * "Next stop": Home, Demo, live investigation, review, ticket, how it searched, knowledge graph, observability,

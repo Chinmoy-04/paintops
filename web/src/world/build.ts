@@ -12,6 +12,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { NUMBERS } from "@/content/story"
 import { currentLook } from "@/lib/look"
+import { asset, bytesOf } from "@/lib/asset"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
 import { BAY, carPaint, colors, GUN_X, HALF_W, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
 import { caustics, detail, fresnel, makeSurfaces, softShadow, surfaceMap, toView } from "./surface"
@@ -70,7 +71,6 @@ function gather(roots: Object3D[], base?: Object3D): Solids {
 /** `onShare` hears how much has arrived, 0 to 1. */
 export async function loadModels(level: Level, onShare: (share: number) => void): Promise<Models> {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const base = import.meta.env.BASE_URL
   const files: number[] = []
   const load = async (path: string) => {
     const n = files.push(0) - 1
@@ -78,7 +78,7 @@ export async function loadModels(level: Level, onShare: (share: number) => void)
       files[n] = share
       onShare(files.reduce((a, b) => a + b, 0) / files.length)
     }
-    const { scene } = await loader.loadAsync(`${base}${path}.glb`, (e) => e.total && arrived(Math.min(1, e.loaded / e.total)))
+    const { scene } = await loader.loadAsync(asset(`${path}.glb`), (e) => arrived(Math.min(1, e.loaded / bytesOf(`${path}.glb`))))
     arrived(1)
     scene.updateMatrixWorld(true)
     return scene

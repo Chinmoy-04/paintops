@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 382" width="880" height="382" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="Before and after: right procedure 0.61 to 0.95; false alarms 100% to 7%; claims backed by tool results 0.64 to 0.84; planted problems found 93% to 96%">
+<rect x="330" y="10" width="14" height="14" rx="3" fill="#6f777d"/><text x="352" y="22" font-size="14" fill="#f0f6fc">Before</text><rect x="420" y="10" width="14" height="14" rx="3" fill="#cc7a43"/><text x="442" y="22" font-size="14" fill="#f0f6fc">After</text>
+<path d="M0 46H880" stroke="#3d444d"/>
+<text x="0" y="84" font-size="17" font-weight="600" fill="#f0f6fc">Finds the right procedure</text><text x="0" y="105" font-size="14" fill="#9198a1">Mean reciprocal rank, 1 is perfect</text>
+<path d="M330 68h197.3a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-197.3z" fill="#6f777d"/><path d="M330 90h309.5a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-309.5z" fill="#cc7a43"/>
+<text x="541.3" y="82.5" font-size="15" fill="#f0f6fc">0.61<tspan dx="8" font-size="14" fill="#9198a1">vectors only</tspan></text>
+<text x="653.5" y="104.5" font-size="15" font-weight="700" fill="#f0f6fc">0.95<tspan dx="8" font-size="14" font-weight="400" fill="#9198a1">full search pipeline</tspan></text>
+<path d="M0 130H880" stroke="#3d444d"/>
+<text x="0" y="168" font-size="17" font-weight="600" fill="#f0f6fc">False alarms before the critic</text><text x="0" y="189" font-size="14" fill="#9198a1">Lower is better</text>
+<path d="M330 152h326.0a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-326.0z" fill="#6f777d"/><path d="M330 174h19.1a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-19.1z" fill="#cc7a43"/>
+<text x="670" y="166.5" font-size="15" fill="#f0f6fc">100%<tspan dx="8" font-size="14" fill="#9198a1">base 3B model</tspan></text>
+<text x="363.1" y="188.5" font-size="15" font-weight="700" fill="#f0f6fc">7%<tspan dx="8" font-size="14" font-weight="400" fill="#9198a1">fine-tuned</tspan></text>
+<path d="M0 214H880" stroke="#3d444d"/>
+<text x="0" y="252" font-size="17" font-weight="600" fill="#f0f6fc">Claims backed by tool results</text><text x="0" y="273" font-size="14" fill="#9198a1">Share accepted by the judge, 1 is all</text>
+<path d="M330 236h207.2a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-207.2z" fill="#6f777d"/><path d="M330 258h273.2a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-273.2z" fill="#cc7a43"/>
+<text x="551.2" y="250.5" font-size="15" fill="#f0f6fc">0.64<tspan dx="8" font-size="14" fill="#9198a1">base 3B model</tspan></text>
+<text x="617.2" y="272.5" font-size="15" font-weight="700" fill="#f0f6fc">0.84<tspan dx="8" font-size="14" font-weight="400" fill="#9198a1">fine-tuned</tspan></text>
+<path d="M0 298H880" stroke="#3d444d"/>
+<text x="0" y="346" font-size="17" font-weight="600" fill="#f0f6fc">Planted problems found</text>
+<path d="M330 320h302.9a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-302.9z" fill="#6f777d"/><path d="M330 342h312.8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-312.8z" fill="#cc7a43"/>
+<text x="646.9000000000001" y="334.5" font-size="15" fill="#f0f6fc">93%<tspan dx="8" font-size="14" fill="#9198a1">base 3B model</tspan></text>
+<text x="656.8" y="356.5" font-size="15" font-weight="700" fill="#f0f6fc">96%<tspan dx="8" font-size="14" font-weight="400" fill="#9198a1">fine-tuned</tspan></text>
+</svg>

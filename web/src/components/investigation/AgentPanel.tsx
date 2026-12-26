@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api"
 import { words } from "@/lib/format"
 import { nodeLabel } from "@/lib/graph"
+import { boothName } from "@/lib/plant"
 import type { AgentState } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -40,7 +41,7 @@ function Memory({ a }: { a: AgentState }) {
             <a href={`#/investigations/${c.investigation_id}`} className="font-mono underline underline-offset-4">
               {c.investigation_id.slice(0, 8)}
             </a>{" "}
-            {words(c.defect_type)} at {c.booth_id}, <Outcome outcome={c.outcome} />
+            {words(c.defect_type)} at {boothName(c.booth_id)}, <Outcome outcome={c.outcome} />
             <span className="tabular text-muted-foreground">, similarity {c.score.toFixed(2)}</span>
           </p>
           {c.suspected_cause && <p className="text-muted-foreground">{c.suspected_cause}</p>}
@@ -50,7 +51,7 @@ function Memory({ a }: { a: AgentState }) {
       ))}
       {issues.map((i) => (
         <p key={i.defect_type}>
-          Known issue at {i.booth_id}: {words(i.defect_type)}
+          Known issue at {boothName(i.booth_id)}: {words(i.defect_type)}
           <span className="tabular text-muted-foreground">
             , approved {i.approved}, rejected {i.rejected}, monitored {i.monitored}
           </span>

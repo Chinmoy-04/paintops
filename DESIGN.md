@@ -80,6 +80,8 @@ scene, or the other way round, look broken.
 2. The title in the display face and the signature colour (`PageHeader`).
 3. Panels on the dimmed scene.
 4. The same ending: one "Next stop" link (`NextStop`, order in `web/src/lib/nav.ts`).
+5. A title of its own in the browser's tab (`pageTitle`), and one `ErrorNote` when data is missing: what happened, and *Try again*.
+   A wait of more than a few seconds says why.
 
 ## Motion: three movements
 
@@ -96,7 +98,11 @@ libraries. `prefers-reduced-motion` gives still pictures, no pinning, no reveals
 
 - `stations.ts` holds the whole story as numbers: the same scroll position always gives the same picture.
 - Tiers (`tier.ts`): high, medium, low, still. Chosen from the device, only ever lowered. `?tier=low` forces one.
-- Behind app pages it draws until the camera has arrived, then stops. The control room's plant moves while it is on screen, at about 30 frames a second.
+- **Pace** (`pacer` in `tier.ts`): at most 60 pictures a second on any screen, 30 after a second and a half without input. Every
+  picture is asked for through `invalidate()` in `World.tsx`; never start a loop of your own.
+- When frames stay late, the resolution goes down 15 % first, then a tier's effects, then the resolution again (`lowerQuality`).
+- Behind app pages it draws until the camera has arrived, then stops. The control room's plant moves while it is on screen.
+- Files in `public/` are addressed with `asset()` (`lib/asset.ts`): the hash in the address lets browsers keep them for good.
 - **The booth is a new installation:** white panels, glowing filter ceiling, pale polished floor, satin light-grey
   steel, neutral white light. No stains, rust or dark metal. The signature paint appears only on the cars, the low light
   strip, the lane lines and a hint in the light.

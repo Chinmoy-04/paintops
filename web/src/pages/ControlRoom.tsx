@@ -134,7 +134,7 @@ export function ControlRoom() {
       <div className="flex flex-col gap-10 px-5 pb-6 lg:px-8">
         <Numbers s={stats.data} />
         <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-          <Cases rows={cases.data} booth={selected ?? null} onClear={() => setSelected(null)} />
+          <Cases rows={cases.data} error={cases.error} booth={selected ?? null} onClear={() => setSelected(null)} />
           <LiveFeed items={feed.items} connected={feed.connected} />
         </div>
         <Section title="Panel photos" aside="The vision model names the defect. Where it is not sure, a person does.">
@@ -312,7 +312,7 @@ function Numbers({ s }: { s: Stats | undefined }) {
   )
 }
 
-function Cases({ rows, booth, onClear }: { rows: InvestigationSummary[] | undefined; booth: string | null; onClear: () => void }) {
+function Cases({ rows, error, booth, onClear }: { rows: InvestigationSummary[] | undefined; error: unknown; booth: string | null; onClear: () => void }) {
   const shown = (rows ?? []).filter((r) => !booth || r.booth_id === booth).slice(0, 12)
   return (
     <Section
@@ -320,7 +320,7 @@ function Cases({ rows, booth, onClear }: { rows: InvestigationSummary[] | undefi
       aside={booth ? <button type="button" onClick={onClear} className="underline underline-offset-4 hover:text-foreground">Show all booths</button> : undefined}
     >
       {!rows ? (
-        <Skeleton className="h-40" />
+        error ? <p className="panel px-4 py-6 text-sm text-muted-foreground">The cases could not be read.</p> : <Skeleton className="h-40" />
       ) : shown.length === 0 ? (
         <Empty className="panel py-10">
           <EmptyHeader>

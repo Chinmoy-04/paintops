@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { abs, densityFogFactor, fog, luminance, max, mix, pass, positionWorld, screenSize, smoothstep, step, vec2, vec3, vec4 } from "three/tsl"
 import { ACESFilmicToneMapping, AmbientLight, BackSide, BoxGeometry, Color, Mesh, MeshBasicNodeMaterial, PerspectiveCamera, PMREMGenerator, RenderPipeline, Scene, WebGPURenderer, Vector3, type Node } from "three/webgpu"
 import { bloom } from "three/addons/tsl/display/BloomNode.js"
@@ -13,7 +13,7 @@ import { covered, report } from "./loading"
 import { colors, u, v3 } from "./paint"
 import { boothPlace, closeUp, damp, flightState, flown, LAST, storyState, SWAP, type State } from "./stations"
 import { endFlight, goalState, onWorld, setDay, world } from "./store"
-import { governor, lowerTier, SETTINGS, type Tier } from "./tier"
+import { BRISK, CALM, governor, lowerQuality, pacer, SETTINGS, type Quality, type Tier } from "./tier"
 
 type DrawTier = Exclude<Tier, "still">
 
@@ -30,6 +30,8 @@ const extra = (fly?: Flight | null) => ({ signs: world.signs, pulses: world.puls
 /** On the way into a booth: where the camera came from, in the axes of that booth, and whether the detailed booth stands there yet. */
 type Flight = { id: string; from: State; x: number; z: number; t: number; swapped: boolean; since: number }
 const FLIGHT = 2.4 // seconds
+/** So long after the last scroll, key or pointer movement the scene goes over to its calm pace. */
+const REST = 1500 // milliseconds
 /** How long the page transition needs until it covers the screen (`paint-pass` in index.css): the camera changes booths behind it. */
 const COVERED_AFTER = 0.4
 
@@ -131,7 +133,7 @@ async function rehearse(gl: WebGPURenderer, draw: () => unknown) {
 
 /** The one persistent canvas. It draws while Home is open or something moves, and rests otherwise. */
 export default function World({ tier: first, onReady, onFail }: { tier: DrawTier; onReady: () => void; onFail: () => void }) {
-  const [tier, setTier] = useState(first)
+  const [{ tier, scale }, setQuality] = useState<Quality>({ tier: first, scale: 1 })
   const [models, setModels] = useState<Models | null>(null)
   // the models stay when a slow device drops a tier: loading others would cost more than it saves
   useEffect(() => {
@@ -150,7 +152,7 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
     <Canvas
       frameloop="demand"
       shadows="percentage"
-      dpr={[1, set.dpr]}
+      dpr={Math.min(Math.max(1, window.devicePixelRatio), set.dpr) * scale}
       camera={{ fov: 30, near: 0.1, far: 160 }}
       style={{ pointerEvents: "none" }}
       gl={async (props) => {
@@ -162,7 +164,7 @@ export default function World({ tier: first, onReady, onFail }: { tier: DrawTier
       }}
       aria-hidden
     >
-      <Plant key={tier} tier={tier} first={first} models={models} onReady={onReady} onSlow={() => setTier((t) => lowerTier(t) ?? t)} />
+      <Plant key={tier} tier={tier} first={first} models={models} onReady={onReady} onSlow={() => setQuality((q) => lowerQuality(q) ?? q)} />
     </Canvas>
   )
 }
@@ -173,8 +175,29 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
   const camera = useThree((s) => s.camera) as unknown as PerspectiveCamera
   const size = useThree((s) => s.size)
   const get = useThree((s) => s.get)
-  const invalidate = useThree((s) => s.invalidate)
+  const advance = useThree((s) => s.advance)
   const set = SETTINGS[tier]
+
+  // Every picture is asked for here, not from Fiber's own loop, which draws as often as the screen refreshes.
+  const pace = useRef({ due: pacer(), gap: BRISK, asked: 0, input: 0 })
+  const invalidate = useCallback((gap = BRISK) => {
+    const clock = pace.current
+    clock.gap = gap
+    if (clock.asked) return
+    const tick = (now: number) => {
+      const draw = clock.due(now, clock.gap)
+      clock.asked = draw ? 0 : requestAnimationFrame(tick)
+      if (draw) advance(now)
+    }
+    clock.asked = requestAnimationFrame(tick)
+  }, [advance])
+  useEffect(() => {
+    const clock = pace.current
+    return () => {
+      cancelAnimationFrame(clock.asked)
+      clock.asked = 0
+    }
+  }, [])
 
   const plant = useMemo(() => buildWorld(models, set), [models, set])
   const pipeline = useMemo(() => {
@@ -297,12 +320,18 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
 
   // Draw when a page changes the view, the pointer moves or the window is shown again.
   useEffect(() => {
-    const off = onWorld(() => invalidate())
-    const wake = () => document.visibilityState === "visible" && invalidate()
+    const wake = () => {
+      pace.current.input = performance.now()
+      if (document.visibilityState === "visible") invalidate()
+    }
+    const off = onWorld(wake) // scrolling and the pointer arrive here too
+    const inputs = ["pointerdown", "keydown", "wheel"] as const
+    for (const name of inputs) window.addEventListener(name, wake, { passive: true })
     document.addEventListener("visibilitychange", wake)
-    invalidate()
+    wake()
     return () => {
       off()
+      for (const name of inputs) window.removeEventListener(name, wake)
       document.removeEventListener("visibilitychange", wake)
     }
   }, [invalidate, size])
@@ -310,13 +339,13 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
   const compiled = useRef(false)
   const hall = useRef<ReturnType<typeof colors> | null>(null)
   const cur = useRef<State | null>(null)
-  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0, dived: false, covered: 0, fly: null as Flight | null })
+  const look = useRef({ x: 0, y: 0, sweep: -20, time: 0, frames: 0, last: 0, plan: 0, at: -1, ease: 0, dived: false, covered: 0, gap: 0, fly: null as Flight | null })
   const gov = useMemo(() => governor(), [])
 
   useFrame((frame, rawDt) => {
     if (!compiled.current) return
     const camera = frame.camera as unknown as PerspectiveCamera
-    const dt = Math.min(rawDt, 1 / 30)
+    const dt = Math.min(rawDt, 1 / 20)
     const l = look.current
     // In the story the camera glides along its own path: what lags behind the scroll is above all the place in the story, or a
     // quick scroll would take the camera straight through the walls. After a jump of more than a chapter, or on the way from
@@ -434,7 +463,9 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
     const now = performance.now()
     const ms = now - l.last
     l.last = now
-    if (story && l.frames > 60 && gov.push(ms) === "lower" && lowerTier(tier)) return onSlow()
+    // only at the brisk pace: at the calm one a frame is late on purpose
+    if (story && l.frames > 60 && pace.current.gap === BRISK && l.gap === BRISK && gov.push(ms) === "lower") onSlow()
+    l.gap = pace.current.gap
     const info = gl.info
     window.__world = {
       tier,
@@ -447,13 +478,12 @@ function Plant({ tier, first, models, onReady, onSlow }: { tier: DrawTier; first
       textures: info.memory.textures,
       moving,
     }
-    // The control room is watched for hours: its plant runs at about 30 frames a second, and only while it is on screen.
-    if (world.shown && !moving && world.view.kind === "place" && world.view.place === "control") {
-      if (document.visibilityState === "visible") window.setTimeout(invalidate, 28)
-      return
-    }
-    // Home is alive; behind a work page the world stops once the camera has arrived.
-    if (document.visibilityState === "visible" && (story || moving || plant.trailMoves(world.trail) || world.busy || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01)) invalidate()
+    if (document.visibilityState !== "visible") return
+    // Home and the control room's plant are alive, at a calm pace while nobody does anything; behind a work page the world stops
+    // once the camera has arrived.
+    const led = moving || l.plan > 0 || l.frames < 4 || Math.abs(world.pointer.x - l.x) > 0.01
+    const alive = story || world.busy || plant.trailMoves(world.trail) || (world.shown && world.view.kind === "place" && world.view.place === "control")
+    if (led || alive) invalidate(led || now - pace.current.input < REST ? BRISK : CALM)
   }, 1)
   return null
 }

@@ -12,7 +12,8 @@ import { navigate } from "@/lib/router"
 import type { InvestigationDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { markStarted } from "@/world/store"
-import { Draft, readable } from "./Decision"
+import { ticketTitle } from "@/lib/plant"
+import { Draft } from "./Decision"
 
 /** The column beside the evidence while nobody has to decide: what comes next, or how it ended. */
 export function Outcome({ c, detail, recorded }: { c: Case; detail: InvestigationDetail | undefined; recorded: boolean }) {
@@ -21,7 +22,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
     return (
       <Box icon={CheckIcon} tone="text-st-ok" title="Your ticket">
         <p className="text-sm">
-          <strong className="font-semibold">{c.draft && readable(c.draft.title)}</strong>
+          <strong className="font-semibold">{c.draft && ticketTitle(c.draft.title)}</strong>
           <br />
           <span className="text-muted-foreground">
             Number <span className="font-mono text-foreground">{c.ticketId}</span>

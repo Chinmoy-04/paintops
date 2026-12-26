@@ -22,7 +22,10 @@ COPY . .
 # No secret is a VITE_ variable: everything in the bundle is public.
 ARG VITE_API_BASE=http://localhost:8000
 ENV VITE_API_BASE=$VITE_API_BASE
-RUN npm run build
+# The address people open the site at, for the picture shown when somebody shares it (optional).
+ARG VITE_SITE_URL=
+ENV VITE_SITE_URL=$VITE_SITE_URL
+RUN npm run build && node scripts/compress.mjs
 
 FROM nginx:1.29-alpine AS runtime
 # Security fixes published since the base image was built (the pipeline scans for them).

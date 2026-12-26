@@ -10,7 +10,7 @@ import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 
-// sharp is the glTF tool's own dependency (see scripts/models/prepare.mjs).
+// sharp is the glTF tool's own dependency.
 const sharp = createRequire(createRequire(import.meta.url).resolve("@gltf-transform/cli"))("sharp")
 const args = process.argv.slice(2)
 
@@ -104,14 +104,14 @@ const run = async (send, problems, list) => {
     await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: j.dpr ?? 1, mobile: w < 768 })
     await send("Emulation.setTouchEmulationEnabled", { enabled: w < 768 })
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: j.reduced ? "reduce" : "no-preference" }] })
-    await send("Network.setBlockedURLs", { urls: j.offline ? ["*:8000/*"] : [] })
+    await send("Network.setBlockedURLs", { urls: j.offline ? ["*:8000/*", ...(process.env.API ? [`${process.env.API}/*`] : [])] : [] })
     await send("Page.navigate", { url: "about:blank" })
     await send("Page.navigate", { url: j.url })
     // Ready = the 3D world has drawn some frames (or has come to rest) and nothing is loading; `wait` is the limit.
     for (let t = 0; t < wait; t += 250) {
       await sleep(250)
       const ready = await evaluate(
-        `document.readyState === "complete" && !document.querySelector('[data-slot=skeleton]') && (window.__world ? window.__world.frames > 30 : ${Boolean(j.nogl || j.reduced)}) && document.fonts.status === "loaded"`,
+        `document.readyState === "complete" && !document.querySelector('[data-slot=skeleton]') && (window.__world ? window.__world.frames > 30 || (window.__world.frames > 3 && !window.__world.moving) : ${Boolean(j.nogl || j.reduced)}) && document.fonts.status === "loaded"`,
       ).catch(() => false)
       if (ready) break
     }

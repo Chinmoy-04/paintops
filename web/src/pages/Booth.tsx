@@ -42,7 +42,7 @@ export function Booth({ id }: { id: string }) {
   return (
     <div className="grid gap-x-8 gap-y-6 px-5 pt-8 pb-4 lg:min-h-[calc(100dvh-9rem)] lg:grid-cols-[minmax(0,1fr)_24rem] lg:px-8">
       <div className="flex min-w-0 flex-col gap-4 max-lg:min-h-[58svh]">
-        <a href="#/control" className="flex items-center gap-1.5 self-start text-sm underline-offset-4 hover:underline">
+        <a href="#/control" className="flex min-h-8 items-center gap-1.5 self-start text-sm underline-offset-4 hover:underline pointer-coarse:min-h-11">
           <ArrowLeftIcon className="size-4" aria-hidden />
           Control room
         </a>

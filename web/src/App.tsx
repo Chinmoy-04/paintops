@@ -11,7 +11,7 @@ import { Wordmark } from "@/components/site/Wordmark"
 import { Term } from "@/components/Term"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
-import { NAV, navName } from "@/lib/nav"
+import { NAV, navName, pageTitle } from "@/lib/nav"
 import { href, useRoute, type Route } from "@/lib/router"
 import { cn } from "@/lib/utils"
 import { Booth } from "@/pages/Booth"
@@ -113,6 +113,7 @@ export function App() {
     if (place !== "booth") endFlight()
     if (isPlace(place)) setWorld({ view: { kind: "place", place }, highlight: null, dive: null })
   }, [route.name])
+  useEffect(() => void (document.title = pageTitle(route)), [route])
   const tone = useTone(route.name)
   return (
     <>

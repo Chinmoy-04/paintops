@@ -8,20 +8,20 @@ walkthrough** for questions and details.
 
 ## The 3-minute script
 
-Prepare as in *Before you start*, then have these ready: the Control room in **3D**, the
+Prepare as in *Before you start*, then have these ready: the Control room, the
 Mailpit inbox, and a finished investigation's trace in Langfuse. With a GPU, start the
 real model (part 7) and pick `paintops-ft` in the sidebar.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00 | Control room, 3D floor | "This is a paint shop: three lines, nine booths. All of it is synthetic. A camera flags defects all day. One is noise. The same one coming back in Booth 3 is not." |
-| 0:20 | **Demo** → run *booth03_orange_peel*; the graph lights up | "PaintOps does the first hour of looking things up. These agents work at the same time: the booth's air, its maintenance, the paint batch and procedures, and what happened before." |
-| 0:50 | **Findings** tab | "Humidity is up 20 points and nozzle cleaning is overdue. Each finding lists the tools it used." |
-| 1:05 | **Agents** tab | "A critic checks every claim against those tools and can send an agent back once. Then plain Python decides if this needs action. The model has no say in that." |
-| 1:20 | **Review** tab: name, comment, **Revise**, then **Approve** | "Here it stops. Nothing happens until a person decides. I ask for a change, I get a new draft, I approve, and exactly one ticket exists." |
+| 0:00 | Control room: the nine booths | "This is a paint shop: three lines, nine booths. All of it is synthetic. A camera flags defects all day. One is noise. The same one coming back in Booth 3 is not." |
+| 0:20 | **Demo**: *Orange peel*, **Start the investigation**; the booth turns to X-ray | "PaintOps does the first hour of looking things up. These agents work at the same time: the booth's air, its maintenance, the paint batch and procedures, and what happened before." |
+| 0:50 | *What the specialists found* | "Humidity is up 20 points and nozzle cleaning is overdue. Each finding lists the tools it used." |
+| 1:05 | *Look inside the run*, **Agents** | "A critic checks every claim against those tools and can send an agent back once. Then plain Python decides if this needs action. The model has no say in that." |
+| 1:20 | *Your decision*: name, comment, **Revise**, then **Approve** | "Here it stops. Nothing happens until a person decides. I ask for a change, I get a new draft, I approve, and exactly one ticket exists." |
 | 1:50 | Mailpit | "The emails went out by themselves, through n8n." |
-| 2:00 | Control room, **Panel images**: an unsure image, then label it | "Images work too. This panel is clean, but the model thinks it might be dust. It is only 67% sure, so it asks. I overrule it." |
-| 2:20 | Run *booth03_orange_peel* again, **Agents** tab | "The same defect again. Now it remembers the last case, and what I said about it." |
+| 2:00 | Control room, **Panel photos**: an unsure image, then label it | "Images work too. This panel is clean, but the model thinks it might be dust. It is only 67% sure, so it asks. I overrule it." |
+| 2:20 | Start *Orange peel* again, *Look inside the run*, **Agents** | "The same defect again. Now it remembers the last case, and what I said about it." |
 | 2:35 | Langfuse trace, then Grafana | "Every step, tool call and token of every run can be traced and measured." |
 | 2:50 | Control room | "Forty test cases, forty routed correctly, and never a ticket without a person. That is PaintOps." |
 
@@ -51,20 +51,20 @@ and uses the real model.
    - n8n: http://localhost:5678
    - API docs: http://localhost:8000/docs
 
-## 1. The problem (1 minute) — Control room, Shift view
+## 1. The problem (1 minute): Control room
 
 - A paint shop: 1 plant, 3 lines, 9 booths (primer → base → clear). A camera flags
   defects such as orange peel or fisheye craters.
 - One defect is usually noise. A defect that keeps coming back in one booth needs
   someone to investigate: the booth's air, its equipment, the paint batch, the SOPs.
 - PaintOps does that first investigation with agents, then **asks a person**.
-- Point at the booth floor and the plant feed. Switch **2D / 3D** to show the 3D floor.
+- Point at the plant: only booths that need a look are marked. Choose Booth 7 and **Go into the booth**; **Plan** shows the same as a flat map.
 
 ## 2. A real problem: orange peel in BOOTH-03 (3 minutes)
 
-1. Open **Demo** (top right of the Control room) and click **Run scenario** on
-   *booth03_orange_peel*. The investigation opens by itself.
-2. Watch the **live graph**: Intake → Triage (it counts recent orange peel in this
+1. Open **Demo**, keep *Orange peel* and click **Start the investigation**. The camera flies into
+   the booth and the investigation opens by itself.
+2. Watch the progress line and the evidence arrive. The steps behind it (*Look inside the run*): Intake → Triage (it counts recent orange peel in this
    booth: 3 in the last hour on fresh data) → Plan → the specialists run **in
    parallel** → Synthesise → Route.
 3. Click each specialist to show its **tool calls** and **finding**:
@@ -86,7 +86,7 @@ and uses the real model.
    "(rev 1)". Two revisions at most.
 3. Click **Approve**. Exactly one ticket is created; open **Tickets** to show it.
 4. In Mailpit, show the **"ticket created"** email.
-5. Use the **replay scrubber** to step back through the run: every step is stored.
+5. Click **Watch it again** to replay the run: every step is stored.
 
 ## 4. Not every defect is a problem (1 minute)
 
@@ -126,7 +126,7 @@ DEMO_MODE=false docker compose --profile gpu up -d api
 
 (In PowerShell, set the variable first: `$env:DEMO_MODE="false"`.) Run
 **booth03_orange_peel** again: the specialists' tool calls and findings now come from
-the model on the GPU (a run takes about 15 seconds), and the Findings panel names the
+the model on the GPU (a run takes about 15 seconds), and *Look inside the run*, **Findings** names the
 model under "Analysis provider". If the fine-tuned adapter exists, pick `paintops-ft` in
 the sidebar first. Afterwards: `docker compose up -d api` (back to demo mode) and
 `docker compose stop vllm` to free the GPU.

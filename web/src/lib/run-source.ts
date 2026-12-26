@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
 import { api } from "./api"
+import { asset } from "./asset"
 import { useInvestigationStream, type StreamState } from "./sse"
 import type { AgentState, Decision, GraphShape, InvestigationDetail, Step, TicketDraftEdit } from "./types"
 
@@ -54,7 +55,7 @@ type Part = { steps: Step[]; detail: InvestigationDetail; agent: AgentState }
 type Recording = { scenario: string; graph: GraphShape; start: Part; after: Record<string, Part> }
 
 const load = async (scenario: string): Promise<Recording> => {
-  const res = await fetch(`${import.meta.env.BASE_URL}runs/${encodeURIComponent(scenario)}.json`)
+  const res = await fetch(asset(`runs/${scenario}.json`))
   // a server for single-page apps answers with the page itself when the file does not exist
   if (!res.ok || !res.headers.get("content-type")?.includes("json")) throw new Error("There is no recording of this scenario.")
   return res.json()

@@ -34,7 +34,7 @@ export function Compare({ left, right }: { left: string; right: string }) {
         meta={
           <>
             {event && <p className="w-full text-base">{defectName(event.defect_type)} in {boothName(event.booth_id)}: did the change lead to another result?</p>}
-            <a href={`#/investigations/${left}`} className="flex items-center gap-1.5 underline decoration-foreground/30 underline-offset-4 hover:decoration-current">
+            <a href={`#/investigations/${left}`} className="flex min-h-8 items-center gap-1.5 text-sm underline pointer-coarse:min-h-11 decoration-foreground/30 underline-offset-4 hover:decoration-current">
               <ArrowLeftIcon className="size-4" aria-hidden />
               Back to the original
             </a>

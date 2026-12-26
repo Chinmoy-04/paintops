@@ -41,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit, base: string = API_B
   try {
     res = await fetch(`${base}${path}`, init)
   } catch {
-    throw new ApiError(0, `Cannot reach the PaintOps API at ${base || window.location.origin}. Is uvicorn running?`)
+    throw new ApiError(0, `The PaintOps server does not answer (${base || window.location.origin}).`)
   }
   if (!res.ok) {
     let detail = res.statusText
