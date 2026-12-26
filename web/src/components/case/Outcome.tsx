@@ -1,19 +1,22 @@
 import { ArrowRightIcon, CheckIcon, EyeIcon, HandIcon, OctagonXIcon, XIcon, type LucideIcon } from "lucide-react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { ReactNode } from "react"
+import { useReadOnly } from "@/components/read-only"
 import { Term } from "@/components/Term"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { nextScenario } from "@/content/story"
+import { api } from "@/lib/api"
 import type { Case } from "@/lib/case"
+import { navigate } from "@/lib/router"
 import type { InvestigationDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { markStarted } from "@/world/store"
 import { Draft, readable } from "./Decision"
 
 /** The column beside the evidence while nobody has to decide: what comes next, or how it ended. */
 export function Outcome({ c, detail, recorded }: { c: Case; detail: InvestigationDetail | undefined; recorded: boolean }) {
-  const again = (primary: boolean) => (
-    <a href="#/demo" className={cn(buttonVariants({ size: "lg", variant: primary ? "default" : "outline" }), "pointer-coarse:h-11")}>
-      Try another scenario
-    </a>
-  )
+  const again = (primary: boolean) => <Onward source={(c.event ?? detail?.event)?.source} primary={primary} recorded={recorded} />
   if (c.moment === "approved")
     return (
       <Box icon={CheckIcon} tone="text-st-ok" title="One ticket was created">
@@ -45,7 +48,7 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
       <Box icon={XIcon} tone="text-st-fail" title="No ticket was created">
         <p className="text-sm text-muted-foreground">The draft was rejected. The reason is stored, so a similar case will get a second look.</p>
         {c.comment && <p className="text-sm">Comment: "{c.comment}"</p>}
-        <div>{again(true)}</div>
+        <div className="flex flex-wrap gap-2">{again(true)}</div>
         {c.draft && <Draft draft={c.draft} />}
       </Box>
     )
@@ -55,14 +58,14 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
         <p className="text-sm text-muted-foreground">
           {c.ending === "no_defect" ? "The panel in the photo is good." : "No person is asked while a defect is rare and not serious. If it keeps coming back, the same rule asks for your decision."}
         </p>
-        <div>{again(true)}</div>
+        <div className="flex flex-wrap gap-2">{again(true)}</div>
       </Box>
     )
   if (c.moment === "failed")
     return (
       <Box icon={OctagonXIcon} tone="text-st-fail" title="The run did not finish">
         <p className="text-sm break-words text-muted-foreground">{c.error ?? "The report did not pass its check."}</p>
-        <div>{again(true)}</div>
+        <div className="flex flex-wrap gap-2">{again(true)}</div>
       </Box>
     )
   return (
@@ -78,6 +81,51 @@ export function Outcome({ c, detail, recorded }: { c: Case; detail: Investigatio
       </ol>
       {detail?.fork_of && <p className="text-sm text-muted-foreground">This run is a what-if copy, so it cannot be approved.</p>}
     </Box>
+  )
+}
+
+/** The next scenario by name, started from here, and the way back to all of them. */
+function Onward({ source, primary, recorded }: { source: string | null | undefined; primary: boolean; recorded: boolean }) {
+  const qc = useQueryClient()
+  const readOnly = useReadOnly()
+  const next = nextScenario(source)
+  const run = useMutation({
+    mutationFn: (name: string) => api.runScenario(name),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ["stats"] })
+      markStarted(res.investigation_id)
+      navigate({ name: "investigation", id: res.investigation_id })
+    },
+  })
+  const look = (main: boolean) => cn(buttonVariants({ size: "lg", variant: main ? "default" : "outline" }), "pointer-coarse:h-11")
+  if (!next)
+    return (
+      <a href="#/demo" className={look(primary)}>
+        Try a scenario
+      </a>
+    )
+  return (
+    <>
+      {recorded || readOnly ? (
+        <a href={`#/recorded/${next.name}`} className={look(primary)}>
+          Next: {next.title}
+          <ArrowRightIcon data-icon="inline-end" />
+        </a>
+      ) : (
+        <Button size="lg" variant={primary ? "default" : "outline"} className="pointer-coarse:h-11" disabled={run.isPending} onClick={() => run.mutate(next.name)}>
+          Next: {next.title}
+          {run.isPending ? <Spinner data-icon="inline-end" /> : <ArrowRightIcon data-icon="inline-end" />}
+        </Button>
+      )}
+      <a href="#/demo" className={look(false)}>
+        All scenarios
+      </a>
+      {run.isError && (
+        <p role="alert" className="basis-full text-sm text-st-fail">
+          It did not start. {run.error.message}
+        </p>
+      )}
+    </>
   )
 }
 

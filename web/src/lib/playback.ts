@@ -7,7 +7,7 @@ import type { Step } from "./types"
 /** How long a step stays the newest one, in ms: the graph's own steps longest, an agent's inner steps short. */
 function hold(step: Step): number {
   if (step.kind === "run_started" || step.kind === "run_finished") return 150
-  if (step.namespace && step.kind === "node") return 45
+  if (step.namespace && step.kind === "node") return step.payload.tool_log ? 380 : 45 // a result has just appeared
   if (step.kind === "tool_call" || step.kind === "tool_result") return 170
   // time to look at the photo, and then at the model's answer
   const event = step.payload.event as { image_id?: string | null } | undefined

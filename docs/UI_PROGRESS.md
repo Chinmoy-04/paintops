@@ -106,7 +106,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - 2026-12-26, U5: **the user asked for no questions during the phase** and will review afterwards. Claude chose, and these can be
   changed: the stills of the four key moments were not shown for approval first; no fresh browser study of reference sites and
   no `build-awwwards-quality-sites` this time; the choices below.
-  - A run watched from its start is **shown slower than it ran** (about 12 s instead of 1.5), with Pause and Skip ahead.
+  - A run watched from its start is **shown slower than it ran** (about 16 s for orange peel instead of 1.5), with Pause and Skip ahead.
   - The page is **daylit again after any ending**: green lamp and the car moves on after an approval, red lamp and the car stays
     after a rejection, no lamp when the case is only watched.
   - Demo: **choose first, then one yellow button**, instead of four yellow buttons. Orange peel is preselected.
@@ -119,9 +119,9 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   plan and possible.
 - 2026-12-26, U5: **the reference study, done after the build**: resolve.ai (incidents), incident.io (investigations) and the
   Heidelberg Materials CCUS Experience (choosing in 3D; its zones did not open in the test, so only the overview was seen).
-  Confirmed: evidence and approval on one screen, labelled booths, no intro cards before the choice. Proposed, waiting for the user:
-  each specialist row starts with its conclusion in words; every lookup shows its result as it arrives; the end of a case offers the
-  next scenario by name.
+  Confirmed: evidence and approval on one screen, labelled booths, no intro cards before the choice. Agreed with
+  the user and built the same day: each specialist row starts with its conclusion in words; results show as they arrive; the end of
+  a case offers the next scenario by name.
 
 ## U5: what was built
 
@@ -137,6 +137,10 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   agents work, "All checks" of a specialist moves the camera to what it looks at, yellow barrier, green or red lamp (`fail`).
 - **Explanations** (`content/terms.ts`, `Term.tsx`): 69 terms, by hover, focus or tap. `tests/case.test.ts` fails when the
   backend has a defect, step or tool without one. `<Term id>` and `{id|words}` in text (`Explained`) are ready for U6 and U7.
+- **Rows of evidence** (`Evidence.tsx`): first a conclusion (`concludes()` in `lib/case.ts`, built from the tool results; when they do
+  not settle it, the finding's own words), then the readings. While a specialist works, its readings appear lookup by lookup, from
+  the `tool_log` in its stored steps. With the equipment agent over A2A that log is not in the steps, so its readings come at its end.
+- **Onward** (`Outcome.tsx`): "Next: ..." starts the next scenario (`nextScenario()` in `story.ts`), live or recorded.
 - **Photo, heatmap, answer** (`Specimen.tsx`), with the label form when the model is not sure.
 - **Photo scenario** (`booth06_photo`, booth 6): the report is only a photo (`app/services/photos/`, made by `vision/generate.py`,
   not a training image). The panel shows the photo first and the heatmap and answer when that step comes. The model is over 99% sure, and
@@ -144,7 +148,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   the person names the defect. The recording holds the pictures and was made with the real vision model.
 - **Recorded runs** (`#/recorded/<scenario>`): `scripts/record_runs.py` records all five scenarios and, for orange peel and the photo, every possible
   decision (8 paths each) as real continuations of one saved run. Used when the API is off or read-only, and offered otherwise.
-- Pictures: [`ui/u5-demo.webp`](ui/u5-demo.webp), [`ui/u5-phone.webp`](ui/u5-phone.webp), [`ui/u5-more.webp`](ui/u5-more.webp).
+- Pictures: [`ui/u5-demo.webp`](ui/u5-demo.webp), [`ui/u5-phone.webp`](ui/u5-phone.webp), [`ui/u5-more.webp`](ui/u5-more.webp), and the newest rows and endings in [`ui/u5-study.webp`](ui/u5-study.webp).
 
 ## U5: measurements
 
@@ -155,7 +159,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 - A recorded run is 7 to 15 KB compressed, the one with a photo 74 KB. The page's own code is 389 KB compressed.
 - Checked in the browser: live run, revise, reject, approve; recorded run; photo with a sure and an unsure answer; reduced motion;
   WebGL off; API stopped; 768x1024; two other themes. **By keyboard alone, live, from the list to an approved ticket.**
-- `npm run lint`, `npm run build`, 29 web tests, 211 Python tests (2 skipped).
+- `npm run lint`, `npm run build`, 32 web tests, 211 Python tests (2 skipped).
 
 ## U4: what was built
 

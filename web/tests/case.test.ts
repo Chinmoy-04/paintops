@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
-import { SCENARIOS } from "../src/content/story.ts"
+import { nextScenario, SCENARIOS } from "../src/content/story.ts"
 import { TERMS } from "../src/content/terms.ts"
-import { endOfStage, likelyReason, readCase, readingsOf, sayCritic, sayNow, stagesOf, viewOf } from "../src/lib/case.ts"
+import { concludes, endOfStage, likelyReason, readCase, readingsOf, sayCritic, sayNow, stagesOf, viewOf } from "../src/lib/case.ts"
 import type { Step } from "../src/lib/types.ts"
 import { boothPlace, caseLit, caseState, CHANNELS, plantState, type Moment } from "../src/world/stations.ts"
 
@@ -83,6 +83,40 @@ test("the reason names only readings that are out of the normal range", () => {
 test("a finding from another model, without known tool results, is still shown", () => {
   const f = { specialist: "environment", status: "ok", hypothesis: "It is humid.", confidence: 0.8, evidence: [], tool_calls: [{ name: "compare_telemetry", args: {}, result: "text" }, { name: "new_tool", args: {} }] }
   assert.deepEqual(readingsOf(f, "orange_peel"), [])
+})
+
+test("every finding of every recorded run starts with a plain conclusion", () => {
+  const said = (name: string) => Object.fromEntries(readCase(load(name).start.steps).specialists.map((s) => [s.name, concludes(s.name, s.finding!, load(name).start.detail.event.defect_type)]))
+  assert.deepEqual(said("booth03_orange_peel"), {
+    environment: "The air is more humid, slower and warmer than normal.",
+    equipment: "Spray nozzle service is overdue and this defect is frequent here.",
+    process: "The paint looks normal.",
+    history: "Most reports here come from shift A.",
+  })
+  assert.equal(said("booth07_dust").environment, "The filter is more clogged than normal.")
+  assert.equal(said("booth07_dust").history, "Other booths on this line have the defect too.")
+  assert.equal(said("line02_fisheye").process, "The paint is too thin and the batch was changed 6 hours before.")
+  for (const s of SCENARIOS) for (const line of Object.values(said(s.name))) assert.match(line!, /^[A-Z][^_]+\.$/)
+  const env = orange.start.detail.findings.find((f: { specialist: string }) => f.specialist === "environment")
+  assert.equal(concludes("environment", { ...env, confidence: 0.2 }, "orange_peel"), null, "weak, but with readings that are off: its own words")
+})
+
+test("results appear one by one while a specialist works", () => {
+  const seen: string[] = []
+  for (let i = 1; i <= start.length; i++) {
+    const s = readCase(start, i).specialists.find((x) => x.name === "environment")
+    if (s?.state !== "working") continue
+    const h = readingsOf({ tool_calls: s.log }, "orange_peel").find((r) => r.label === "Humidity")
+    const line = h ? `${h.value}|${h.normal}|${h.off}` : ""
+    if (seen.at(-1) !== line) seen.push(line)
+  }
+  assert.deepEqual(seen, ["", "70 %||false", "70 %|normally 50 %|false", "70 %|normally 50 %|true"])
+})
+
+test("the end of a scenario offers the next one, and the last leads to the first", () => {
+  assert.equal(nextScenario("scenario:booth03_orange_peel")?.name, "line02_fisheye")
+  assert.equal(nextScenario(`scenario:${SCENARIOS.at(-1)!.name}`)?.name, SCENARIOS[0].name)
+  assert.equal(nextScenario("synthetic_cv_inspection"), null)
 })
 
 test("a photo without a name yet has a sentence and no defect", () => {

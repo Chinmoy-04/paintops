@@ -149,6 +149,11 @@ export const SCENARIOS = [
   },
 ] as const satisfies readonly { name: string; title: string; defect: string; booth: string; line?: string; story: string; expect: string }[]
 export type Scenario = (typeof SCENARIOS)[number]
+/** The scenario after the one a report came from ("scenario:<name>"), or null when it came from elsewhere. */
+export function nextScenario(source: string | null | undefined): Scenario | null {
+  const i = SCENARIOS.findIndex((s) => source === `scenario:${s.name}`)
+  return i < 0 ? null : SCENARIOS[(i + 1) % SCENARIOS.length]
+}
 
 export const MODEL_CREDITS = [
   { title: "Generic Sport Coupé Car", author: "Márcio Meireles (MMC Works)", url: "https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882" },

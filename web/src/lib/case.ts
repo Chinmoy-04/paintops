@@ -14,8 +14,11 @@ export type SpecialistView = {
   /** The tool it is using, or used last. */
   tool: string | null
   calls: number
+  /** What its lookups have returned so far, before it reports. */
+  log: ToolCall[]
   finding: Finding | null
 }
+type ToolCall = NonNullable<Finding["tool_calls"]>[number]
 
 export type Case = {
   moment: Moment
@@ -56,6 +59,7 @@ const ENDINGS: Record<string, Case["ending"]> = {
 type Payload = Partial<{
   error: string
   tool: string
+  tool_log: ToolCall[]
   event: Case["event"] & { image_id?: string | null }
   vision: { error?: string | null }
   recurrence_count: number
@@ -97,6 +101,8 @@ export function readCase(steps: Step[], upto = steps.length): Case {
         s.calls++
       }
     }
+    // a specialist's lookups: their whole results are in its own "tools" steps
+    if (step.kind === "node" && step.namespace && p.tool_log) find(ownerOf(step))?.log.push(...p.tool_log)
     if (step.kind !== "node" || step.namespace) continue
     c.last = step.node
     if (step.node === "label_image" || step.node === "human_review") c.waitsFor = null
@@ -107,7 +113,7 @@ export function readCase(steps: Step[], upto = steps.length): Case {
     if (p.specialists_planned) {
       const planned = p.specialists_planned
       c.planned = SPECIALISTS.filter((n) => planned.includes(n))
-      c.specialists = c.planned.map((name) => ({ name, state: "working", tool: null, calls: 0, finding: null }))
+      c.specialists = c.planned.map((name) => ({ name, state: "working", tool: null, calls: 0, log: [], finding: null }))
     }
     for (const f of p.findings ?? p.reviewed_findings ?? []) {
       const s = find(f.specialist)
@@ -120,7 +126,7 @@ export function readCase(steps: Step[], upto = steps.length): Case {
       c.critique = p.critique
       const back = Object.keys(p.critique.send_back ?? {})
       c.secondRound = back.length > 0
-      for (const s of c.specialists) if (back.includes(s.name)) s.state = "working"
+      for (const s of c.specialists) if (back.includes(s.name)) Object.assign(s, { state: "working", log: [] })
     }
     if (p.route) c.route = p.route
     if (p.ticket_draft) c.draft = p.ticket_draft
@@ -253,17 +259,28 @@ export function sayNow(c: Case): { now: string; why: string } {
 
 // ---------------------------------------------------------------- what a specialist found, as readings
 
-/** `off`: outside what is normal. `short` is the same in a few words, for the summary sentence. */
-export type Reading = { term: TermId | null; label: string; value: string; normal: string; off: boolean; short: string }
+/** `off`: outside what is normal. `short` is the same in a few words, for the summary sentence; `says` for the row's conclusion. */
+export type Reading = { term: TermId | null; label: string; value: string; normal: string; off: boolean; short: string; says?: string }
 
 type Row = { last_hour_mean: number; baseline_mean: number; delta: number; beyond_demo_threshold: boolean }
 const METRICS: [TermId, string, string, number][] = [["humidity_pct", "Humidity", "%", 0], ["airflow_m_s", "Airflow", "m/s", 2], ["temperature_c", "Temperature", "°C", 1], ["filter_dp_pa", "Filter pressure", "Pa", 0]]
+/** The air compared with normal: [more, less]. */
+const AIR: Partial<Record<TermId, [string, string]>> = { humidity_pct: ["more humid", "drier"], airflow_m_s: ["faster", "slower"], temperature_c: ["warmer", "colder"] }
 const sentence = (s: string) => s.replaceAll("_", " ").replace(/^./, (x) => x.toUpperCase())
 const PART: Record<string, string> = { spray_nozzle: "Spray nozzle", exhaust_filter: "Exhaust filter", booth_hvac: "Air conditioning (HVAC)" }
 
-/** The numbers behind a finding, taken from its recorded tool results. Unknown shapes give an empty list. */
-export function readingsOf(f: Finding, defect: string | null): Reading[] {
+/** The numbers behind a finding, or behind the lookups so far, taken from the recorded tool results. Unknown shapes give an empty list. */
+export function readingsOf(f: Pick<Finding, "tool_calls" | "sop_references">, defect: string | null): Reading[] {
   const out: Reading[] = []
+  const resultOf = (name: string) => f.tool_calls?.findLast((t) => t.name === name)?.result as Record<string, { mean?: number; last_hour_mean?: number }> | undefined
+  if (!resultOf("compare_telemetry")) {
+    // not compared yet: the values as they are, and the normal ones as soon as they have been read
+    const [last, usual] = [resultOf("get_telemetry_window"), resultOf("get_telemetry_baseline")]
+    for (const [id, label, unit, digits] of METRICS) {
+      const [now, normal] = [last?.[id]?.last_hour_mean, usual?.[id]?.mean]
+      if (typeof now === "number") out.push({ term: id, label, value: `${now.toFixed(digits)} ${unit}`, normal: typeof normal === "number" ? `normally ${normal.toFixed(digits)} ${unit}` : "", off: false, short: "" })
+    }
+  }
   for (const call of f.tool_calls ?? []) {
     const r = call.result as Record<string, never> | null | undefined
     if (!r || typeof r !== "object") continue
@@ -276,36 +293,40 @@ export function readingsOf(f: Finding, defect: string | null): Reading[] {
         out.push({
           term: id, label, value: `${row.last_hour_mean.toFixed(digits)} ${unit}`, normal: `normally ${row.baseline_mean.toFixed(digits)} ${unit}`, off: row.beyond_demo_threshold,
           short: `${label.toLowerCase()} is ${way} ${by} ${id === "humidity_pct" ? "points" : unit}`,
+          says: AIR[id]?.[way === "up" ? 0 : 1],
         })
       }
     } else if (call.name === "get_maintenance_history") {
       const overdue = (r.overdue_vs_demo_interval ?? []) as { component: string; days_since: number; demo_interval_days: number }[]
       for (const o of overdue) {
         const part = PART[o.component] ?? sentence(o.component)
-        out.push({ term: null, label: part, value: `serviced ${Math.round(o.days_since)} days ago`, normal: `due every ${o.demo_interval_days} days`, off: true, short: `${part.toLowerCase()} service is overdue` })
+        out.push({ term: null, label: part, value: `serviced ${Math.round(o.days_since)} days ago`, normal: `due every ${o.demo_interval_days} days`, off: true, short: `${part.toLowerCase()} service is overdue`, says: `${part.toLowerCase()} service is overdue` })
       }
       if (!overdue.length) out.push({ term: null, label: "Maintenance", value: "nothing overdue", normal: "", off: false, short: "maintenance is up to date" })
     } else if (call.name === "get_booth_defect_mix" && defect) {
       const [same, total] = [Number((r.by_defect as Record<string, number> | undefined)?.[defect] ?? 0), Number(r.total ?? 0)]
-      out.push({ term: null, label: "This booth, last 24 hours", value: `${same} of ${total} defects are of this kind`, normal: "", off: same >= 3, short: `${same} defects of this kind in a day` })
+      out.push({ term: null, label: "This booth, last 24 hours", value: `${same} of ${total} defects are of this kind`, normal: "", off: same >= 3, short: `${same} defects of this kind in a day`, says: "this defect is frequent here" })
     } else if (call.name === "get_active_material_batch" && r.batch) {
       const b = r.batch as { viscosity_s: number; hours_since_start: number }
       const [low, high] = (r.viscosity_demo_band_s ?? []) as number[]
-      out.push({ term: "viscosity", label: "Paint viscosity", value: `${b.viscosity_s} s`, normal: low ? `normal band ${low} to ${high} s` : "", off: r.viscosity_in_demo_band === false, short: `the paint is too ${b.viscosity_s < low ? "thin" : "thick"}` })
+      out.push({ term: "viscosity", label: "Paint viscosity", value: `${b.viscosity_s} s`, normal: low ? `normal band ${low} to ${high} s` : "", off: r.viscosity_in_demo_band === false, short: `the paint is too ${b.viscosity_s < low ? "thin" : "thick"}`, says: `the paint is too ${b.viscosity_s < low ? "thin" : "thick"}` })
       const fresh = b.hours_since_start <= 12 // RECENT_BATCH_HOURS in specialists/process.py
-      out.push({ term: "batch", label: "Paint batch", value: `in use for ${Math.round(b.hours_since_start)} hours`, normal: fresh ? "changed recently" : "", off: fresh, short: `the paint batch was changed ${Math.round(b.hours_since_start)} hours before` })
+      out.push({ term: "batch", label: "Paint batch", value: `in use for ${Math.round(b.hours_since_start)} hours`, normal: fresh ? "changed recently" : "", off: fresh, short: `the paint batch was changed ${Math.round(b.hours_since_start)} hours before`, says: `the batch was changed ${Math.round(b.hours_since_start)} hours before` })
     } else if (call.name === "get_recurrence_pattern" && r.by_booth) {
       const booths = Object.keys(r.by_booth).length
       out.push({ term: "recurrence", label: "Whole plant, last 48 hours", value: `${r.total} reports`, normal: `in ${booths} booth${booths === 1 ? "" : "s"}`, off: false, short: "" })
       const shifts = Object.entries((r.this_booth_by_shift ?? {}) as Record<string, number>).sort((a, b) => b[1] - a[1])
       const all = shifts.reduce((n, [, k]) => n + k, 0)
       // the limits of specialists/history.py: at least 4 reports, 70 % of them in one shift
-      if (all) out.push({ term: null, label: "This booth, by shift", value: `${shifts[0][1]} of ${all} in shift ${shifts[0][0]}`, normal: "", off: all >= 4 && shifts[0][1] / all >= 0.7, short: `most reports come from shift ${shifts[0][0]}` })
+      if (all) out.push({ term: null, label: "This booth, by shift", value: `${shifts[0][1]} of ${all} in shift ${shifts[0][0]}`, normal: "", off: all >= 4 && shifts[0][1] / all >= 0.7, short: `most reports come from shift ${shifts[0][0]}`, says: `most reports here come from shift ${shifts[0][0]}` })
+      const near = Object.entries((r.same_line_other_booths ?? {}) as Record<string, number>).filter(([, k]) => k >= 2).map(([b]) => b)
+      if (near.length) out.push({ term: null, label: "Same defect on this line", value: `also at ${list(near)}`, normal: "", off: true, short: "", says: "other booths on this line have the defect too" })
     } else if (call.name === "recall_similar_cases" && typeof r.count === "number") {
       out.push({ term: null, label: "Similar past cases", value: r.count ? String(r.count) : "none yet", normal: "", off: false, short: "" })
     }
   }
-  const docs = [...new Set((f.sop_references ?? []).map((d) => d.doc_id))]
+  const found = resultOf("search_sops") as unknown
+  const docs = [...new Set((f.sop_references ?? (Array.isArray(found) ? (found as { doc_id: string }[]) : [])).map((d) => d.doc_id))]
   if (docs.length) out.push({ term: "sop", label: "Procedures that apply", value: docs.join(", "), normal: "", off: false, short: "" })
   // a tool that was called twice (a second round) counts once, with its newest result
   return [...new Map(out.map((r) => [r.label, r])).values()].sort((a, b) => Number(b.off) - Number(a.off))
@@ -315,6 +336,26 @@ export function readingsOf(f: Finding, defect: string | null): Reading[] {
 export function strengthOf(f: Finding): { text: string; level: 0 | 1 | 2 } {
   if (f.status === "failed") return { text: "Not checked", level: 0 }
   return f.confidence >= 0.75 ? { text: "Strong signal", level: 2 } : f.confidence >= 0.5 ? { text: "Signal", level: 1 } : { text: "Nothing unusual", level: 0 }
+}
+
+const NORMAL: Record<SpecialistName, string> = {
+  environment: "The booth's air looks normal.",
+  equipment: "Nothing is overdue, and this defect is still rare here.",
+  process: "The paint looks normal.",
+  history: "No pattern: the defect looks local to this booth.",
+}
+
+/** What a finding means, in one sentence made from its readings. Null when they do not settle it: then the finding's own words are shown. */
+export function concludes(name: SpecialistName, f: Finding, defect: string | null): string | null {
+  const off = readingsOf(f, defect).filter((r) => r.off)
+  if (strengthOf(f).level === 0) return off.length || f.confidence === 0 ? null : NORMAL[name]
+  const said = off.flatMap((r) => r.says ?? [])
+  if (name === "environment") {
+    const filter = off.find((r) => r.term === "filter_dp_pa")
+    const parts = [said.length && `the air is ${list(said)} than normal`, filter && (filter.short.includes(" up ") ? "the filter is more clogged than normal" : "the filter pressure is lower than normal")].filter((x) => typeof x === "string")
+    return parts.length ? `${sentence(parts.join(", and "))}.` : null
+  }
+  return said.length ? `${sentence(list(said))}.` : null
 }
 
 /** The likely reason in one line, strongest finding first, or null when no specialist found a signal. */

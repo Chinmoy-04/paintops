@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Term } from "@/components/Term"
 import { Spinner } from "@/components/ui/spinner"
 import { isTerm, NODE_TERMS, TOOL_TERMS } from "@/content/terms"
-import { defectOf, FOCUS, readingsOf, sayCritic, strengthOf, type Case, type Reading, type SpecialistView } from "@/lib/case"
+import { concludes, defectOf, FOCUS, readingsOf, sayCritic, strengthOf, type Case, type Reading, type SpecialistView } from "@/lib/case"
 import { clean, words } from "@/lib/format"
 import type { InvestigationDetail } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -11,7 +11,7 @@ import type { Focus } from "@/world/stations"
 
 type Props = { c: Case; detail: InvestigationDetail | undefined; focus: Focus | null; onFocus: (f: Focus | null) => void }
 
-/** What the specialists look at and what they found: one row each, the numbers first, the rest on request. */
+/** What the specialists look at and what they found: one row each, the conclusion first, then its numbers, the rest on request. */
 export function Evidence({ c, detail, focus, onFocus }: Props) {
   const critic = sayCritic(c)
   const defect = defectOf(c.event)
@@ -53,6 +53,7 @@ function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | n
   const f = s.finding
   const strength = f ? strengthOf(f) : null
   const readings = f && f.status !== "failed" ? readingsOf(f, defect) : []
+  const conclusion = f && f.status !== "failed" ? concludes(s.name, f, defect) : null
   const off = readings.filter((r) => r.off)
   const shown = open ? readings : off.length ? off : readings.slice(0, 1)
   const working = s.state === "working"
@@ -70,17 +71,21 @@ function Row({ s, defect, on, onFocus }: { s: SpecialistView; defect: string | n
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         {working ? (
-          <p className="text-sm text-muted-foreground" aria-live="off">
-            {s.tool && s.tool in TOOL_TERMS ? `It ${TOOL_TERMS[s.tool as keyof typeof TOOL_TERMS].plain}.` : "Choosing what to look up first."}
-          </p>
+          <>
+            <p className="text-sm text-muted-foreground" aria-live="off">
+              {s.tool && s.tool in TOOL_TERMS ? `It ${TOOL_TERMS[s.tool as keyof typeof TOOL_TERMS].plain}.` : "Choosing what to look up first."}
+            </p>
+            <Readings rows={readingsOf({ tool_calls: s.log }, defect)} />
+          </>
         ) : f?.status === "failed" ? (
           <p className="text-sm">This check did not finish, so nothing is claimed about it. {f.error}</p>
         ) : (
           <>
-            {shown.length > 0 ? <Readings rows={shown} /> : <p className="text-sm">{clean(f?.hypothesis)}</p>}
+            <p className="font-medium text-pretty">{conclusion ?? clean(f?.hypothesis)}</p>
+            {shown.length > 0 && <Readings rows={shown} />}
             {open && f && (
               <div className="flex flex-col gap-2 border-t border-border pt-2.5 text-sm">
-                {shown.length > 0 && (
+                {conclusion && (
                   <p>
                     <Term id="hypothesis" className="font-semibold">
                       Hypothesis
@@ -137,10 +142,11 @@ function Signal({ level }: { level: 0 | 1 | 2 }) {
 const together = (s: string) => s.replace(/(\d) (%|m\/s|°C|Pa|s|days|hours)(?=\W|$)/g, "$1\u00a0$2")
 
 function Readings({ rows }: { rows: Reading[] }) {
+  if (!rows.length) return null
   return (
     <dl className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
       {rows.map((r) => (
-        <div key={r.label} className="min-w-0">
+        <div key={r.label} className="reading min-w-0">
           <dt className="text-xs text-muted-foreground">{r.term ? <Term id={r.term}>{r.label}</Term> : r.label}</dt>
           <dd>
             <span className={cn("tabular", r.off && "font-semibold")}>{together(r.value)}</span>
