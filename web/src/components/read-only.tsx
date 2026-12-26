@@ -3,14 +3,14 @@ import type { ReactNode } from "react"
 import { api } from "@/lib/api"
 
 /** Phase 14: true in the public demo, where the API refuses every write (403). */
-function useReadOnly(): boolean {
+export function useReadOnly(): boolean {
   const health = useQuery({ queryKey: ["api-health"], queryFn: api.health, staleTime: 60_000, retry: 1 })
   return health.data?.read_only ?? false
 }
 
-/** Turns off every control inside it in the public demo (a disabled fieldset does that natively). */
-export function WriteControls({ children }: { children: ReactNode }) {
-  const readOnly = useReadOnly()
+/** Turns off every control inside it in the public demo (a disabled fieldset does that natively). `off`: they write nothing. */
+export function WriteControls({ children, off }: { children: ReactNode; off?: boolean }) {
+  const readOnly = useReadOnly() && !off
   return (
     <fieldset disabled={readOnly} className="contents">
       {children}

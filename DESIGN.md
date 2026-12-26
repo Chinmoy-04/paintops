@@ -34,14 +34,22 @@ scene, or the other way round, look broken.
 
 - `data-tone="light"` or `"dark"` on a container switches every token. Text always has the tone of the scene behind it.
 - Home: chapters 1, 2 and 5 to 9 are light; 3 and 4 (X-ray, waiting for a person) are dark (`LIT` in `stations.ts`).
-- App pages: light, except the live investigation, Workflows and the Knowledge graph, which show the X-ray (`toneOf` in
-  `App.tsx`).
+- App pages: light, except Workflows and the Knowledge graph, which show the X-ray (`toneOf` in `App.tsx`). An investigation
+  is dark while its agents work or wait for a person, and daylit as soon as it is decided (`useTone`, `caseLit`).
 - The 3D hall has the same switch (`day` in `stations.ts`): background, fog, floor and light move together. The colour
   of the lit hall on screen is `--day-hall`; measure it again if the light in the scene changes.
 - Nothing in the 3D scene appears or disappears in sight: it comes out of the haze, or was there before the camera turned.
 - One fixed haze (`.story-haze`) in the hall's own colour sits behind the story's text. No section has its own ground.
 - Between chapters the old text fades out before the new text fades in, and tone, light and haze change in the gap
   (`place()` in `Home.tsx`).
+
+## Words
+
+- The real term is always shown. The first time on a page a few plain words stand beside it, and `<Term>` (dotted underline)
+  explains it on hover, focus or tap. All explanations are in `web/src/content/terms.ts`, checked against the code.
+- Plain first: one sentence says what is happening and why, then the readings, then everything else on request.
+- One yellow button at a time. A choice says what it will do before it is clicked.
+- What a run shows comes from its stored steps only (`lib/case.ts`), never from a script of our own.
 
 ## Type
 
@@ -50,6 +58,10 @@ scene, or the other way round, look broken.
 - **Text:** Geist Variable.
 - **Mono:** system monospace, only for identifiers and code (booths, tickets, nodes, JSON).
 - Numbers in tables, stats and charts use `.tabular`.
+- **Three sizes in a panel:** its title (1.125rem), what it says (1rem), the details (0.875rem). Inside a panel, difference comes
+  from tone and weight, not from a fourth size.
+- **Text to read is page text, never drawn in the 3D picture:** the picture is rendered below the screen's resolution. The world
+  only keeps such text in place (`.results`, `.booth-buttons`).
 
 ## Shape
 

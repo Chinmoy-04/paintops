@@ -41,7 +41,8 @@ gather evidence. A human approves every ticket.
 - Defect types such as orange_peel, dust_inclusion, fisheye_craters, color_mismatch.
 - Booth telemetry: temperature (°C), humidity (%), airflow (m/s), filter differential
   pressure (Pa).
-- Demo scenarios: `booth03_orange_peel`, `line02_fisheye`, `booth07_dust`, `booth08_minor`.
+- Demo scenarios: `booth03_orange_peel`, `line02_fisheye`, `booth07_dust`, `booth08_minor`,
+  `booth06_photo` (starts from a photo).
 - A run takes about ten seconds and produces roughly forty steps.
 
 ## Capabilities and Constraints

@@ -114,5 +114,5 @@ export const api = {
     }),
 }
 
-/** Absolute URL of an image or heatmap path returned by the API. */
-export const apiUrl = (path: string) => `${API_BASE}${path}`
+/** Absolute URL of an image or heatmap path returned by the API. A recorded run holds the picture itself. */
+export const apiUrl = (path: string) => (path.startsWith("data:") ? path : `${API_BASE}${path}`)

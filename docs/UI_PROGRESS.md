@@ -12,7 +12,7 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U2 | The realistic booth | merged | [34](https://github.com/Chinmoy-04/paintops/pull/34) |
 | U3 | Paint, light and air | merged | [35](https://github.com/Chinmoy-04/paintops/pull/35) |
 | U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
-| U5 | Demo and live investigation | not started | |
+| U5 | Demo and live investigation | PR open | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
 | U6 | Control room, review and tickets | not started | |
 | U7 | Under the hood | not started | |
 | U8 | Final polish and release | not started | |
@@ -102,6 +102,87 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
   the finished site in a maximised Chrome window (RTX 5060 Laptop, Ryzen 7 250, 165 Hz, picture 2538x1238, high): Home uses 100% of the
   graphics card at 73 to 80 W, also at rest, with 108 to 136 frames a second, 7 to 11% of the processor and 0.9 GB of graphics memory.
   Tickets at rest and Home minimised: 0 to 1%, nothing drawn.
+
+- 2026-12-26, U5: **the user asked for no questions during the phase** and will review afterwards. Claude chose, and these can be
+  changed: the stills of the four key moments were not shown for approval first; no fresh browser study of reference sites and
+  no `build-awwwards-quality-sites` this time; the choices below.
+  - A run watched from its start is **shown slower than it ran** (about 16 s for orange peel instead of 1.5), with Pause and Skip ahead.
+  - The page is **daylit again after any ending**: green lamp and the car moves on after an approval, red lamp and the car stays
+    after a rejection, no lamp when the case is only watched.
+  - Demo: **choose first, then one yellow button**, instead of four yellow buttons. Orange peel is preselected.
+  - A **revision needs a comment** in the interface (the API still accepts one without).
+  - The specialists' names and `BOOTH-03` stay as they are; plain words stand beside them.
+  - The recorded runs are made in demo mode (scripted agents, real tools and rules), not with the real model.
+
+- 2026-12-26, U5 review by the user: **a Demo scenario with a photo** was asked for and added (`booth06_photo`). The other choices
+  above were accepted, except that the user asked why the reference study was skipped. There was no good reason: it was in the
+  plan and possible.
+- 2026-12-26, U5: **the reference study, done after the build**: resolve.ai (incidents), incident.io (investigations) and the
+  Heidelberg Materials CCUS Experience (choosing in 3D; its zones did not open in the test, so only the overview was seen).
+  Confirmed: evidence and approval on one screen, labelled booths, no intro cards before the choice. Agreed with
+  the user and built the same day: each specialist row starts with its conclusion in words; results show as they arrive; the end of
+  a case offers the next scenario by name.
+
+- 2026-12-26, U5 second review by the user: **the results chart was not sharp, the Demo had too much text, the evidence panel had too
+  many type sizes.** Changed:
+  - The chart's words and bars are page text and vector shapes laid over the 3D bars (`Results` in `Home.tsx`, `placeChart()` in
+    `World.tsx`); the 3D bars still fly in and hand over. The 3D bars now have the colour of the title.
+  - Demo: one line per scenario and one sentence for the chosen one. "What to expect" and the synthetic note are gone (the footer
+    says it).
+  - Evidence: one grid for all rows, two sizes under the title. The plain words beside a specialist's name are in its explanation
+    now, because each row starts with a plain conclusion. Report and severity are one line of facts.
+
+- 2026-12-26, U5 third review by the user: **the case header was cluttered and said things more than once.** The three badges are one
+  quiet line, the explanation is on the line under the title, and "approved" and "one ticket" are said once. The photo panel shows
+  the other kinds only when the model had doubts. Four new versions of "Look inside the run" were shown; **the user kept the old
+  one** and asked for a clearer tab bar: the open tab is now filled (`ui/tabs.tsx`).
+
+- 2026-12-26, U5 fourth review by the user:
+  - **The page holds still while a run is shown** (`Steady.tsx`): every sentence, row and fact that is already stored is laid out
+    unseen in its place, so the page has its final size from the start. Measured over one recorded run: 13 to 17 movements before,
+    none on desktop now, one on a phone (the decision comes above the evidence). A live run settles in its first quarter second in
+    demo mode; with a real model a row can still grow once, when its finding arrives.
+  - **Findings, Agents and What-if share one row layout** (`investigation/Row.tsx`) and two sizes. Steps is unchanged. Without a model
+    the joint cause only repeats the findings, so it is left out there.
+  - "Recorded run, synthetic data" above the title is gone; the explanation of "synthetic" is on the line in the sidebar.
+
+## U5: what was built
+
+- **Every page state is read from the run's steps** (`lib/case.ts`, tested): moment, sentence, progress line, readings, likely
+  reason. So live, replayed and recorded runs behave the same, and a replay changes the whole page, the booth included.
+- **Demo** (`ScenarioList.tsx`): a list and the booths themselves (`BoothButtons`, kept in place by `placeBooths()` in
+  `World.tsx`). The camera leans toward the choice, flies into it while the run starts, and changes to the detailed booth
+  behind the page transition (`world.dive`, `COVERED_AFTER`).
+- **Investigation** (`pages/Investigation.tsx`, `components/case/`): one sentence with its reason, five stages that lead to that
+  moment, the evidence as readings against normal, the decision beside it, the outcome. "Look inside the run" holds
+  everything the old page had: steps, tool calls, raw values, findings, memory, plan, critic, what-if runs, the full graph.
+- **The booth follows the case** (`caseState()` in `stations.ts`): the defect on the car (all five the paint can show), X-ray while
+  agents work, "All checks" of a specialist moves the camera to what it looks at, yellow barrier, green or red lamp (`fail`).
+- **Explanations** (`content/terms.ts`, `Term.tsx`): 69 terms, by hover, focus or tap. `tests/case.test.ts` fails when the
+  backend has a defect, step or tool without one. `<Term id>` and `{id|words}` in text (`Explained`) are ready for U6 and U7.
+- **Rows of evidence** (`Evidence.tsx`): first a conclusion (`concludes()` in `lib/case.ts`, built from the tool results; when they do
+  not settle it, the finding's own words), then the readings. While a specialist works, its readings appear lookup by lookup, from
+  the `tool_log` in its stored steps. With the equipment agent over A2A that log is not in the steps, so its readings come at its end.
+- **Onward** (`Outcome.tsx`): "Next: ..." starts the next scenario (`nextScenario()` in `story.ts`), live or recorded.
+- **Photo, heatmap, answer** (`Specimen.tsx`), with the label form when the model is not sure.
+- **Photo scenario** (`booth06_photo`, booth 6): the report is only a photo (`app/services/photos/`, made by `vision/generate.py`,
+  not a training image). The panel shows the photo first and the heatmap and answer when that step comes. The model is over 99% sure, and
+  from 95% an existing rule calls the severity high, so a person decides although the booth is normal. Without the vision service
+  the person names the defect. The recording holds the pictures and was made with the real vision model.
+- **Recorded runs** (`#/recorded/<scenario>`): `scripts/record_runs.py` records all five scenarios and, for orange peel and the photo, every possible
+  decision (8 paths each) as real continuations of one saved run. Used when the API is off or read-only, and offered otherwise.
+- Pictures: [`ui/u5-demo.webp`](ui/u5-demo.webp), [`ui/u5-phone.webp`](ui/u5-phone.webp), [`ui/u5-more.webp`](ui/u5-more.webp), and the newest rows and endings in [`ui/u5-study.webp`](ui/u5-study.webp).
+
+## U5: measurements
+
+- Frame time, frame rate cap off, development build, same laptop: high 4.2 to 6.7 ms, low 0.8 to 2.5 ms; at most 253 draw calls.
+  The booth rests while it waits for a person and after the end; it draws only while a run or a replay is going.
+- Memory: 119 geometries and 29 textures on medium before and after a tour with an approval; no growth.
+- Text contrast: 0 misses at 1440x900 (1,345 lines) and 390x844 (740), approved, rejected, waiting and label pages included.
+- A recorded run is 7 to 15 KB compressed, the one with a photo 74 KB. The page's own code is 389 KB compressed.
+- Checked in the browser: live run, revise, reject, approve; recorded run; photo with a sure and an unsure answer; reduced motion;
+  WebGL off; API stopped; 768x1024; two other themes. **By keyboard alone, live, from the list to an approved ticket.**
+- `npm run lint`, `npm run build`, 32 web tests, 211 Python tests (2 skipped).
 
 ## U4: what was built
 
@@ -369,6 +450,15 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 
 ## Known gaps
 
+- **U5's main test is still open: a newcomer has not tried it.** The plan asks the user to do this, ideally with somebody new.
+- U5 was not checked with the real model, in Docker, or against a server that is really read-only (the same path as with the
+  API stopped was checked).
+- Fisheye and dust only wait for a person after they came back, so with fresh data, and in their recordings, they end without a
+  decision. Orange peel is the one that always asks.
+- Uneven coverage has no shape in the paint, so the car shows no defect for it.
+- Headless Chrome with `UNCAPPED=1` never finishes a view transition and then stops drawing: measure before the approval.
+- `docs/DEMO.md` still describes the old tabs of the investigation page (U8 updates it).
+
 - **Not tried on a real phone or a weak laptop.** The low tier ran on this laptop's GPU at phone size.
 - `THREE.Clock` deprecation warning in the console: it comes from Fiber 9.8.2, not from our code.
 - Draw calls pass the guide value of 160 in the third and the last chapter, and high passes 1.2 million triangles in the last.
@@ -381,15 +471,21 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   textures of `surface.ts`; storing them as files would win that back (U8).
 - The small notes beside the light bars are about 11 px high on a 1440 px screen; the numbers and labels are larger.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
-- Offline, the Demo explains that the API is not running; the recorded run is U5.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U5)
+## Next phase: start here (U6)
+
+- Reuse from U5: `<Term>` and `terms.ts` for every technical word, `readingsOf()` for values against normal, `statusOf()`.
+- `placeBooths()` lays real buttons over booths in the shared world: the plant floor can use the same.
+- `plantState(booth, dive)` holds the lean and the flight; every booth is the same model, only the one at x = 1, z = 0 is
+  drawn in full, so a visit to any booth changes to that one behind the page transition.
+- After a change to the graph, the specialists or the scenarios: `python scripts/record_runs.py`, then `npm test`.
+- `ONLY=case node scripts/stills.mjs` renders only some stills. `raw` in `shoot.mjs` takes pictures while the camera moves.
+
+### Notes from U5 and before
 
 - **The user's priority for U5 (2026-12-25):** intuitive, correct technical terms, easy to understand, easy to use and
   navigate, and very good looking. The plan's U5 section now has rules and checks for each; read them before the stills.
-- Chapter 8 and the investigation page are untouched so far. `world.highlight` already lights the booth a card points at.
-- `run` and `shade` (two defects) work but no page shows them yet.
 - A new event: add a number to `CHANNELS` and `BASE`, give it keys, use it in `pose()`. `tests/world.test.ts` checks that each
   event starts from nothing and is complete while its text can be read.
 - Text inside the 3D goes on one shared canvas and mesh (`letter()` in `build.ts`), not a material for each word.

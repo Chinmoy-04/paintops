@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { ActivityIcon, FactoryIcon, HouseIcon, InboxIcon, NetworkIcon, PlayIcon, SearchCheckIcon, TicketIcon, WorkflowIcon, type LucideIcon } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useSyncExternalStore } from "react"
 import { ModelSwitch } from "@/components/models/ModelSwitch"
 import { ReadOnlyBanner, WriteControls } from "@/components/read-only"
 import { NextStop } from "@/components/site/NextStop"
@@ -8,6 +8,7 @@ import { PaintPass } from "@/components/site/PaintPass"
 import { SiteMenu } from "@/components/site/SiteMenu"
 import { ThemePicker } from "@/components/site/ThemePicker"
 import { Wordmark } from "@/components/site/Wordmark"
+import { Term } from "@/components/Term"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { NAV, navName } from "@/lib/nav"
@@ -16,14 +17,14 @@ import { cn } from "@/lib/utils"
 import { Compare } from "@/pages/Compare"
 import { ControlRoom } from "@/pages/ControlRoom"
 import { Home } from "@/pages/Home"
-import { Investigation } from "@/pages/Investigation"
+import { Investigation, RecordedRun } from "@/pages/Investigation"
 import { KnowledgeGraph } from "@/pages/KnowledgeGraph"
 import { Observability } from "@/pages/Observability"
 import { Retrieval } from "@/pages/Retrieval"
 import { ReviewInbox } from "@/pages/ReviewInbox"
 import { Tickets } from "@/pages/Tickets"
 import { Workflows } from "@/pages/Workflows"
-import { isPlace, setWorld } from "@/world/store"
+import { caseIsLit, isPlace, onWorld, setWorld } from "@/world/store"
 import { WorldLayer } from "@/world/WorldLayer"
 
 const ICONS: Partial<Record<Route["name"], LucideIcon>> = {
@@ -95,7 +96,9 @@ function Sidebar({ route }: { route: Route }) {
           {health.isError ? "API unreachable" : health.data ? "API connected" : "Checking API"}
         </span>
         <WriteControls><ModelSwitch /></WriteControls>
-        <span>Synthetic plant data only.</span>
+        <span>
+          <Term id="synthetic">Synthetic</Term> plant data only.
+        </span>
       </div>
     </aside>
   )
@@ -105,22 +108,29 @@ export function App() {
   const route = useRoute()
   const story = route.name === "home" || route.name === "demo"
   useEffect(() => {
-    if (isPlace(route.name)) setWorld({ view: { kind: "place", place: route.name }, highlight: null })
+    const place = route.name === "recorded" ? "investigation" : route.name
+    if (isPlace(place)) setWorld({ view: { kind: "place", place }, highlight: null, dive: null })
   }, [route.name])
+  const tone = useTone(route.name)
   return (
     <>
-      <WorldLayer work={!story} tone={toneOf(route.name)} />
+      <WorldLayer work={!story} tone={tone} />
       <PaintPass pass={route.name} />
-      {story ? <Home route={route} /> : <WorkPage key={route.name} route={route} />}
+      {story ? <Home route={route} /> : <WorkPage key={route.name} route={route} tone={tone} />}
     </>
   )
 }
 
 /** Pages about everyday production are daylit; pages that look inside the agents are dark, like the X-ray they show. */
-const toneOf = (page: Route["name"]) => (page === "investigation" || page === "workflows" || page === "graph" ? "dark" : "light")
+const toneOf = (page: Route["name"]) => (page === "workflows" || page === "graph" ? "dark" : "light")
+/** An investigation is dark while its agents work or wait for a person, and daylit once it is decided. */
+function useTone(page: Route["name"]) {
+  const lit = useSyncExternalStore(onWorld, caseIsLit)
+  return page === "investigation" || page === "recorded" ? (lit ? "light" : "dark") : toneOf(page)
+}
 
 /** Every page except Home: the menu on the left, the page's scene behind its header, and a next stop at the end. */
-function WorkPage({ route }: { route: Route }) {
+function WorkPage({ route, tone }: { route: Route; tone: "light" | "dark" }) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" })
     const onScroll = () => document.documentElement.style.setProperty("--scrolled", String(Math.min(1, window.scrollY / 220)))
@@ -132,12 +142,13 @@ function WorkPage({ route }: { route: Route }) {
     }
   }, [])
   return (
-    <div data-tone={toneOf(route.name)} className="flex min-h-dvh flex-col text-foreground md:flex-row">
+    <div data-tone={tone} className="flex min-h-dvh flex-col text-foreground md:flex-row">
       <Sidebar route={route} />
       <main className="page-in flex min-w-0 flex-1 flex-col">
         <ReadOnlyBanner />
         {route.name === "control" && <ControlRoom />}
         {route.name === "investigation" && <Investigation key={route.id} id={route.id} />}
+        {route.name === "recorded" && <RecordedRun key={route.scenario} scenario={route.scenario} />}
         {route.name === "review" && <ReviewInbox />}
         {route.name === "tickets" && <Tickets />}
         {route.name === "workflows" && <Workflows />}

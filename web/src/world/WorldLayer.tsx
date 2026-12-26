@@ -11,7 +11,10 @@ const World = lazy(() => import("./World"))
 
 /** The still that belongs to the current view. */
 function stillName(): string {
-  return world.view.kind === "story" ? `story-${world.view.chapter}` : world.view.place
+  if (world.view.kind === "story") return `story-${world.view.chapter}`
+  // an investigation has one for each moment; while agents work it is the page's own
+  const moment = world.view.place === "investigation" ? world.case?.moment : undefined
+  return moment && moment !== "evidence" && moment !== "challenge" && moment !== "failed" ? `case-${moment}` : world.view.place
 }
 
 class Guard extends Component<{ onFail: () => void; children: ReactNode }, { failed: boolean }> {
@@ -86,7 +89,7 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
           </Guard>
         </div>
       )}
-      {work && <div data-tone={tone} className="work-scrim absolute inset-0" />}
+      {work && <div data-tone={tone} data-place={still.startsWith("case-") ? "investigation" : still} className="work-scrim absolute inset-0" />}
     </div>
   )
 }

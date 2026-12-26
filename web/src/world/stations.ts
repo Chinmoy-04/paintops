@@ -18,6 +18,7 @@ export const CHANNELS = [
   "env", "equip", "proc", "hist", // what each specialist looks at
   "wait", // yellow: a person is needed
   "ok", // green: approved
+  "fail", // red: rejected, or the run failed
   "log", // the tool log of the second window fills
   "doubt", // the gauge of the fourth window rises, and stops too low
   "lap", // how many more bodies have come through since the first defect
@@ -47,7 +48,7 @@ export const LAST = CHAPTERS.length - 1
 
 const BASE: State = {
   px: 9.3, py: 1.25, pz: 4.6, tx: 2.9, ty: 1.0, tz: 0, fov: 30, sx: 0.17, sy: 0, dist: 0, key: 1, wall: 1,
-  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, day: 1,
+  xray: 0, env: 0, equip: 0, proc: 0, hist: 0, wait: 0, ok: 0, fail: 0, log: 0, doubt: 0, lap: 0, spot: 0, peel: 0, crater: 0, dust: 0, run: 0, shade: 0, blur: 0, focus: 1, tunnel: 0, mend: 0, chart: 0, explode: 0, plant: 0, flow: 0, day: 1,
 }
 
 /** In the aisle, in front of one of the neighbour's four windows. */
@@ -234,6 +235,81 @@ export type Place = keyof typeof PLACES
 
 export function placeState(place: Place, narrow = false): State {
   return narrow ? { ...phoneOf(PLACES[place]), sy: -0.36 } : PLACES[place]
+}
+
+// ---------------------------------------------------------------- one investigation (lib/case.ts says where it stands)
+
+/** What a specialist looks at in the booth: its air, its robots, its paint lines, the cars before this one. */
+export type Focus = "env" | "equip" | "proc" | "hist"
+export type Moment = "report" | "evidence" | "challenge" | "waiting" | "approved" | "rejected" | "closed" | "failed"
+export type CaseView = { moment: Moment; defect: string | null; busy: Focus[]; done: Focus[]; focus: Focus | null }
+
+/** The specialists' own views, as in chapter 3 of the story. */
+const LOOK_AT: Record<Focus, Partial<State>> = {
+  env: { px: 9.4, py: 2.3, pz: 5.4, tx: 2, ty: 1.55, tz: 0, fov: 40 },
+  equip: { px: 2, py: 1.75, pz: 5.1, tx: -0.5, ty: 1.35, tz: 1, fov: 32 },
+  proc: { px: 5.2, py: 1.7, pz: 3.3, tx: 0.6, ty: 2.55, tz: -2.3, fov: 42 },
+  hist: { px: 9.2, py: 5.6, pz: 6.8, tx: 3.4, ty: 0.6, tz: -4.2, fov: 40 },
+}
+const GATE_VIEW: Partial<State> = { px: 10.9, py: 1.7, pz: 2.7, tx: 3.9, ty: 1.2, tz: 0, fov: 32 }
+
+/** The defect on the car, where the paint can show it. Uneven coverage has no shape of its own in the paint shader. */
+const DEFECT: Record<string, Partial<State>> = {
+  orange_peel: { peel: 0.7, spot: 1 },
+  runs_sags: { run: 1 },
+  dust_inclusion: { dust: 1 },
+  fisheye_craters: { crater: 1 },
+  color_mismatch: { shade: 1 },
+}
+
+const MOMENTS: Record<Moment, Partial<State>> = {
+  report: { px: 7.4, py: 2.1, pz: 3.3, tx: 3.7, ty: 1.15, fov: 32, key: 0.75, wall: 0.7 },
+  evidence: { px: 7.6, py: 2.4, pz: 6.6, tx: 1.9, ty: 1.4, fov: 36, xray: 1, key: 0.6, wall: 0.5 },
+  challenge: { px: 7.2, py: 1.9, pz: 4.4, tx: 2.9, ty: 1.2, fov: 32, xray: 1, key: 0.5, wall: 0.45 },
+  waiting: { ...GATE_VIEW, xray: 0.85, wait: 1, key: 0.45, wall: 0.35 },
+  // solid again: in daylight, because production goes on. Only an approval lights the green lamp
+  approved: { px: 12.4, py: 1.7, pz: 4, tx: 6, ty: 1.2, tz: 0, fov: 34, ok: 1, day: 1, dist: 3 },
+  rejected: { ...GATE_VIEW, fail: 1, day: 1, key: 0.7, wall: 0.6 },
+  closed: { px: 12.4, py: 1.7, pz: 4, tx: 6, ty: 1.2, tz: 0, fov: 34, day: 1, dist: 3 },
+  failed: { px: 7.2, py: 1.9, pz: 4.4, tx: 2.9, ty: 1.2, fov: 32, xray: 1, fail: 1, key: 0.4, wall: 0.3 },
+}
+
+/** The booth of one investigation: solid when the report arrives, X-ray while agents work, solid when a person has decided. */
+export function caseState(c: CaseView, narrow = false): State {
+  const s = at({ ...(c.defect ? DEFECT[c.defect] : {}), ...MOMENTS[c.moment] })
+  if (s.xray > 0.5) {
+    for (const f of c.done) s[f] = 0.4
+    for (const f of c.busy) s[f] = 1
+    if (c.focus) {
+      for (const f of ["env", "equip", "proc", "hist"] as const) s[f] = f === c.focus ? 1 : 0
+      Object.assign(s, LOOK_AT[c.focus], { wait: 0 })
+    }
+  }
+  return narrow ? { ...phoneOf(s), sy: -0.33 } : { ...s, sx: 0.24, sy: -0.24 }
+}
+/** Which tone the page has at that moment: dark only while agents work or wait for a person (DESIGN.md, "Two tones"). */
+export const caseLit = (m: Moment) => MOMENTS[m].day === 1
+
+// ---------------------------------------------------------------- the nine booths, for the scenarios
+
+export const BOOTH_X = [-31, -15, 1] // primer, base, clearcoat
+export const LINE_Z = 9 // metres between paint lines
+export const LINES = [LINE_Z, 0, -LINE_Z] // PAINT-LINE-01 is nearest the high camera
+/** Where a booth stands ("BOOTH-05": the second booth of the second line). */
+export function boothPlace(id: string): { x: number; z: number } | null {
+  const n = Number(/^BOOTH-0([1-9])$/.exec(id)?.[1]) - 1
+  return Number.isNaN(n) ? null : { x: BOOTH_X[n % 3], z: LINES[Math.floor(n / 3)] }
+}
+
+/** Over the plant: leaning toward the chosen booth, or (`dive`) on the way down into it. */
+export function plantState(booth: string | null, dive: boolean, narrow = false): State {
+  const s = storyState(LAST, narrow)
+  if (narrow) s.sy -= 0.07 // clear of the text below
+  const b = booth ? boothPlace(booth) : null
+  if (!b) return s
+  if (dive) return { ...s, px: b.x + 15, py: 13.5, pz: b.z + 5, tx: b.x, ty: 1, tz: b.z, fov: narrow ? 48 : 36, sx: 0, sy: 0 }
+  const k = 0.14
+  return { ...s, px: s.px + (b.x - s.tx) * k * 0.6, tx: s.tx + (b.x - s.tx) * k, tz: s.tz + (b.z - s.tz) * k, pz: s.pz + (b.z - s.tz) * k * 0.6 }
 }
 
 /** Moves every channel of `cur` toward `goal` (exponential damping); returns true while something still moves. */

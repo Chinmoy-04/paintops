@@ -71,7 +71,7 @@ export function LabelForm({
           <Input id={`${id}-who`} value={labeller} onChange={(e) => setLabeller(e.target.value)} maxLength={128} className="h-8" required />
         </label>
       </div>
-      <Button type="submit" size={compact ? "sm" : "default"} disabled={save.isPending || !labeller.trim()}>
+      <Button type="submit" size={compact ? "sm" : "default"} disabled={save.isPending}>
         {save.isPending ? <Spinner data-icon="inline-start" /> : <TagIcon data-icon="inline-start" />}
         {save.isPending ? "Saving" : "Save label"}
       </Button>

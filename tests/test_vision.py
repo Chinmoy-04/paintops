@@ -165,6 +165,17 @@ def test_confident_image_is_classified_and_investigated(client: TestClient, visi
     assert gallery[0]["image_id"] == image["image_id"] and gallery[0]["booth_id"] == "BOOTH-03"
 
 
+def test_photo_scenario_is_named_by_the_model(client: TestClient, vision_in_process: None) -> None:  # noqa: F811
+    r = client.post("/api/scenarios/booth06_photo", headers=KEY)
+    assert r.status_code == 202, r.text
+    inv = r.json()["investigation_id"]
+    follow(client, inv)
+    detail = client.get(f"/api/investigations/{inv}").json()
+    assert detail["event"]["booth_id"] == "BOOTH-06" and detail["event"]["defect_type"] == "color_mismatch"
+    assert detail["image"]["status"] == "classified" and detail["image"]["heatmap_url"]
+    assert detail["severity"] == "high" and detail["status"] == "awaiting_approval"  # a very sure answer goes to a person
+
+
 def test_clean_panel_ends_with_no_defect(client: TestClient, vision_in_process: None) -> None:  # noqa: F811
     inv = post_and_wait(client, _image_event("2", "no_defect", CLEAN))["investigation_id"]
     detail = client.get(f"/api/investigations/{inv}").json()

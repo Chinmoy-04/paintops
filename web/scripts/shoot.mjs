@@ -2,7 +2,7 @@
 //   node scripts/shoot.mjs jobs.json        each job: {url, out, w, h, scroll, wait, eval, steps, ...}
 //   node scripts/shoot.mjs --sheet out.webp cols cellWidth a.png b.png ...   one contact sheet
 // Job fields: out (.png/.webp/.jpg), scroll (px, or "50%" of the page), wait (longest wait for the scene, ms), eval (JS run before
-// the shot; its value is printed), reduced (prefers-reduced-motion), nogl (WebGL and WebGPU off), offline (API blocked).
+// the shot; its value is printed), reduced (prefers-reduced-motion), raw (do not wait for the camera), nogl (WebGL and WebGPU off), offline (API blocked).
 // Every job prints console errors, so a set of shots is also a smoke test. Ported from the SubspaceAD site.
 import { spawn } from "node:child_process"
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -130,7 +130,7 @@ const run = async (send, problems, list) => {
         await sleep(step.settle ?? j.settle ?? 800)
       }
       // the camera glides to its place: wait until it has arrived
-      for (let t = 0; t < 6000 && (await evaluate("window.__world?.moving === true")); t += 150) await sleep(150)
+      for (let t = 0; !(step.raw ?? j.raw) && t < 6000 && (await evaluate("window.__world?.moving === true")); t += 150) await sleep(150)
       if (step.out) {
         const { data } = await send("Page.captureScreenshot", { format: "png" })
         mkdirSync(dirname(step.out), { recursive: true })

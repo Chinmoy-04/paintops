@@ -194,6 +194,7 @@ This phase is deliberately larger. It is built in five steps, each committed and
 - Investigation page redesigned: the X-ray booth reacting to real steps, the photo → heatmap → answer panel, clearer agent graph, findings, replay control
 - Review decision as the big moment: the line restarts on approval; a rejection or revision has its own response
 - Recorded run for offline and read-only use
+- A fifth scenario that starts from a photo, so the photo panel can be seen in the Demo (*added on 2026-12-26, asked for by the user*)
 - **Easy to understand, easy to use, technically correct, very good looking** (*added on 2026-12-25, asked for by the user*). These four weigh as much as the features above:
   1. **Correct terms, explained where they stand.** The real term is always shown (orange peel, filter differential pressure, critic, checkpoint, human in the loop), with a few plain words beside it the first time it appears on a page, and a short explanation on hover, keyboard focus or tap. All explanations live in one file, start from `NODE_INFO` in `lib/graph.ts`, and are checked against the code and docs; U6 and U7 reuse them
   2. **Plain first, detail on request.** One sentence at the top always says what is happening now and why. The summary comes first; tool calls, raw values and the full agent graph are one click away, and nothing the page shows today is lost

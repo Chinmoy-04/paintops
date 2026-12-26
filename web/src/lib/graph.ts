@@ -1,35 +1,10 @@
+import { NODE_TERMS } from "../content/terms.ts"
 import type { GraphShape, Step } from "./types"
 
-/** Human labels and one-line jobs for the graph's nodes (Phase 1 graph). */
-export const NODE_INFO: Record<string, { label: string; job: string }> = {
-  __start__: { label: "Start", job: "An inspection event arrives." },
-  __end__: { label: "End", job: "The run is over." },
-  intake: { label: "Intake", job: "Validates the event against the schema." },
-  classify_defect: { label: "Classify image", job: "The vision model labels the event's image; unsure answers go to a person." },
-  label_image: { label: "Label image", job: "Pauses until a person labels the image (labelling queue)." },
-  record_no_defect: { label: "Record no defect", job: "Ends a run whose image shows no defect." },
-  triage: { label: "Triage", job: "Counts recent defects at the booth (recurrence)." },
-  record_invalid: { label: "Record invalid", job: "Ends a run whose event failed validation." },
-  recall_memory: { label: "Recall memory", job: "Finds similar past cases and the booth's known issues." },
-  plan_investigation: { label: "Plan", job: "Fixed map per defect; may add specialists or a second round, never remove." },
-  environment_agent: { label: "Environment", job: "Compares booth telemetry with its baseline." },
-  equipment_agent: { label: "Equipment", job: "Checks maintenance history and the booth's defect mix." },
-  process_agent: { label: "Process", job: "Finds SOPs and checks the active material batch." },
-  history_agent: { label: "History", job: "Recurrence across booths and shifts; similar past cases." },
-  synthesise: { label: "Synthesise", job: "Merges findings; severity stays deterministic." },
-  critique: { label: "Critic", job: "Challenges the analysis; lowers confidence or sends back once." },
-  route_decision: { label: "Route", job: "Deterministic policy: observe, or act." },
-  record_observation: { label: "Record observation", job: "Monitor only, no ticket." },
-  draft_ticket: { label: "Draft ticket", job: "Writes the maintenance ticket draft." },
-  human_review: { label: "Human review", job: "Pauses until a reviewer decides." },
-  create_ticket: { label: "Create ticket", job: "Approved: creates exactly one ticket." },
-  record_rejection: { label: "Record rejection", job: "Rejected: no ticket." },
-  notify: { label: "Notify", job: "Queues a notification in the outbox." },
-  // Inside a specialist subgraph.
-  agent: { label: "Agent", job: "The model decides which tool to call next." },
-  tools: { label: "Tools", job: "Runs the requested tool against the synthetic plant." },
-  report: { label: "Report", job: "Turns the evidence into a Finding." },
-}
+/** Human labels and one-line jobs for the graph's nodes. The words live in content/terms.ts, with every other explanation. */
+export const NODE_INFO: Record<string, { label: string; job: string }> = Object.fromEntries(
+  Object.entries(NODE_TERMS).map(([id, t]) => [id, { label: t.label, job: t.explain }]),
+)
 
 export const nodeLabel = (id: string) => NODE_INFO[id]?.label ?? id.replaceAll("_", " ")
 export const isTerminal = (id: string) => id === "__start__" || id === "__end__"

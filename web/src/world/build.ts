@@ -4,7 +4,7 @@ import {
 } from "three/tsl"
 import {
   AdditiveBlending, BoxGeometry, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, BufferAttribute, BufferGeometry, CanvasTexture, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry,
-  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, LinearFilter, Object3D, RingGeometry, Matrix4, Mesh, MeshBasicNodeMaterial, MeshSSSNodeMaterial, MeshStandardNodeMaterial,
+  Group, InstancedMesh, LineBasicNodeMaterial, LineSegments, Object3D, RingGeometry, Matrix4, Mesh, MeshBasicNodeMaterial, MeshSSSNodeMaterial, MeshStandardNodeMaterial,
   PlaneGeometry, PointLight, RepeatWrapping, SpotLight, SRGBColorSpace, Vector3, HemisphereLight, type Material, type Node,
 } from "three/webgpu"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -13,19 +13,17 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 import { NUMBERS } from "@/content/story"
 import { currentLook } from "@/lib/look"
 import { P, phaseRate, stroke01 } from "../../sims/booth/kin.js"
-import { BAY, carPaint, colors, GUN_X, HALF_W, LINE_Z, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
+import { BAY, carPaint, colors, GUN_X, HALF_W, pitLight, rimLight, solidMask, SPOT, stripLight, u, v3, type F, type V3 } from "./paint"
 import { caustics, detail, fresnel, makeSurfaces, softShadow, surfaceMap, toView } from "./surface"
 import { buildMist, pointCloud } from "./air"
 import { armPose, pillarHeight, ROBOT, type RobotShape } from "./robot"
-import { layers, type State } from "./stations"
+import { BOOTH_X, layers, LINE_Z, LINES, type State } from "./stations"
 
 // Builds the plant once: the clearcoat booth of the middle line in detail, its two neighbours and the other six booths
 // simply, the inspection tunnel and the rework bay. pose() moves it to a state; nothing here reads the page.
 
 const X0 = -5
 const X1 = 7
-const BOOTH_X = [-31, -15, 1] // primer, base, clearcoat
-const LINES = [LINE_Z, 0, -LINE_Z] // PAINT-LINE-01 is nearest the high camera
 const LINE_START = -40
 const LINE_END = 26
 const PITCH = P.pitch
@@ -87,10 +85,8 @@ export async function loadModels(level: Level, onShare: (share: number) => void)
   const own = level === "low" ? far : NAMES.map((n) => load(`models/world/${n}-${level}`))
   const front = load(`models/world/aisle-${level === "low" ? "low" : "medium"}`) // the finest version looks the same from the aisle
   const surfaces = makeSurfaces()
-  const lettering = document.fonts.load(LETTERING).catch(() => null) // the light bars' values are drawn in the display face
   const [booth, robot, car, boothFar, robotFar, carFar] = await Promise.all([...own, ...far])
   const aisle = await front
-  await lettering
   await surfaces
   return { booth, robot, car, aisle, boothFar, robotFar, carFar, level }
 }
@@ -109,7 +105,6 @@ function canvasTexture(size: [number, number], draw: (x: CanvasRenderingContext2
   return t
 }
 
-const LETTERING = "750 72px 'Anybody Variable'"
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 const smooth = (x: number) => clamp01(x) ** 2 * (3 - 2 * clamp01(x))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -524,7 +519,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // ------------------------------------------------------------------ the stop: gate and beacon at the booth's exit
   const wait = uniform(0)
   const ok = uniform(0)
-  const signal = v3(c.wait).mul(wait).add(v3(c.ok).mul(ok))
+  const fail = uniform(0)
+  const signal = v3(c.wait).mul(wait).add(v3(c.ok).mul(ok)).add(v3(c.fail).mul(fail))
   const gate = new Group()
   gate.position.set(5.75, 0, 0)
   root.add(gate)
@@ -533,7 +529,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   const signalled = (dark: number, strength: number) => {
     const m = glow(signal.add(vec3(dark)), strength)
     m.transparent = true
-    m.opacityNode = max(max(wait, ok), u.xray.oneMinus())
+    m.opacityNode = max(max(max(wait, ok), fail), u.xray.oneMinus())
     return m
   }
   const barrier = mesh(box(0.07, 0.1, 2.7, 0, 0, 1.35), signalled(0.03, 1.9), gate)
@@ -560,59 +556,16 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   // (RAIL is 100 %). All eight start at the same line.
   const RAIL = 5
   const RAIL_X = 12.2
-  const uChart = uniform(0)
-  // all the lettering is one picture on one mesh: a material for each word would cost a second of shader compiling
-  const LINE = 96
-  const rowCount = NUMBERS.rows.length * 5
-  const page = document.createElement("canvas")
-  page.width = 1536
-  page.height = rowCount * LINE
-  const pen = page.getContext("2d")!
-  pen.textBaseline = "alphabetic"
-  const words: BufferGeometry[] = []
-  const written: (() => void)[] = [] // to write it again in another theme's colours
-  /** Writes one line and returns its width in metres; `height` is that of its capitals. */
-  const letter = (text: string, height: number, color: Color, font: string, x: number, y: number) => {
-    const row = words.length
-    const write = () => {
-      pen.font = font
-      pen.fontStretch = font === LETTERING ? "expanded" : "normal"
-      pen.fillStyle = `#${color.getHexString()}`
-      pen.fillText(text, 8, row * LINE + 73)
-    }
-    write()
-    written.push(write)
-    const w = Math.min(page.width, Math.ceil(pen.measureText(text).width) + 16)
-    const k = height / 51 // the capitals are about 51 of the 96 pixels
-    const g = new PlaneGeometry(w * k, LINE * k).translate(x + (w / 2 - 8) * k, y, -1.6)
-    const uv = g.getAttribute("uv")
-    for (let n = 0; n < uv.count; n++) uv.setXY(n, (uv.getX(n) * w) / page.width, 1 - (row + 1 - uv.getY(n)) / rowCount)
-    words.push(g)
-    return (w - 16) * k
-  }
-  const TEXT = "'Geist Variable'"
-  const barColor = [vec3(0.075, 0.08, 0.085) as unknown as V3, v3(c.flop).mul(1.7) as unknown as V3]
+  let written = 0 // how far the page has laid its own sharp bars and words over these (Results in Home.tsx)
   const uLaid = uniform(0)
+  const barColor = [vec3(0.075, 0.08, 0.085) as unknown as V3, v3(c.ink) as unknown as V3] // as the page draws them
   const barMat = barColor.map((color) => glow(mix(vec3(1, 0.985, 0.97).mul(u.tunnel.mul(0.92).add(0.02)), color, uLaid) as unknown as V3, 1))
   const bars = NUMBERS.rows.flatMap((r, row) => {
-    letter(r.label, 0.115, c.ground, `600 72px ${TEXT}`, RAIL_X, 4.62 - row * 0.72 + 0.2)
     return [r.before, r.after].map((v, k) => {
       const y = 4.62 - row * 0.72 - k * 0.2
-      const x = RAIL_X + RAIL * v.share + 0.12
-      const width = letter(v.text, k ? 0.17 : 0.13, k ? c.flop : c.ground, LETTERING, x, y)
-      letter(v.note, 0.092, c.ground, `500 72px ${TEXT}`, x + width + 0.12, y)
       return { o: mesh(box(1, 1, 0.05), barMat[k], tunnel), share: v.share, y, from: ARCHES[row * 2 + k], order: row * 2 + k }
     })
   })
-  const script = own(new CanvasTexture(page))
-  script.colorSpace = SRGBColorSpace
-  script.generateMipmaps = false
-  script.minFilter = LinearFilter
-  script.anisotropy = 8
-  const scriptMat = own(new MeshBasicNodeMaterial({ transparent: true, depthWrite: false }))
-  scriptMat.colorNode = texture(script).rgb
-  scriptMat.opacityNode = texture(script).a.mul(uChart)
-  const lettering = mesh(mergeGeometries(words), scriptMat, tunnel)
 
   // ------------------------------------------------------------------ rework bay: a hood, sanded and half resprayed
   const rework = new Group()
@@ -949,6 +902,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     u.calm.value = Math.max(s.hist, s.wait * 0.85)
     wait.value = s.wait
     ok.value = s.ok
+    fail.value = s.fail
 
     // a whole lap looks like none (the row repeats), so only its fraction moves the cars
     // In the last chapter the lines run by themselves. On the way back they stop at a whole number of places, which looks the
@@ -1043,8 +997,8 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     air.visible = s.plant < 0.6 && s.tunnel < 0.6
 
     barrier.rotation.x = (s.wait - 1) * 0.95 // up unless a person is needed; under the ceiling
-    beacon.color.lerpColors(c.wait, c.ok, s.ok / Math.max(s.wait + s.ok, 1e-3))
-    beacon.intensity = Math.max(s.wait, s.ok) * 26
+    beacon.color.lerpColors(c.wait, c.ok, s.ok / Math.max(s.wait + s.ok, 1e-3)).lerp(c.fail, s.fail)
+    beacon.intensity = Math.max(s.wait, s.ok, s.fail) * 26
     uKey.value = 1.3 * s.key * (1 - 0.75 * s.xray)
     uPlant.value = 0.35 * s.plant
     uCar.value = STORY_CAR + line
@@ -1056,8 +1010,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     // the tunnel opens: posts sink, tops rise, and each back tube lies down as a bar
     posts.position.y = smooth(s.chart * 1.6) * -3.3
     tops.position.y = smooth(s.chart * 1.6) * 5
-    uChart.value = narrow ? 0 : smooth((s.chart - 0.82) / 0.18) // too small to read on a phone; the table there says it
-    lettering.visible = uChart.value > 0.01
+    written = narrow ? 0 : smooth((s.chart - 0.82) / 0.18) // too small to read on a phone; the table there says it
     uLaid.value = smooth((s.chart - 0.35) / 0.4)
     for (const b of bars) {
       const t = smooth((s.chart - 0.1 - b.order * 0.045) / 0.45)
@@ -1065,6 +1018,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
       b.o.position.set(lerp(b.from, RAIL_X + len / 2, t), lerp(1.6, b.y, t), lerp(-2.05, -1.6, t))
       b.o.rotation.z = (t * Math.PI) / 2
       b.o.scale.set(lerp(0.36, 0.13, t), lerp(2.7, len, t), 1)
+      b.o.visible = written < 1
     }
     plant.visible = showLines
     nextCeiling.visible = ceiling.visible
@@ -1096,6 +1050,14 @@ export function buildWorld(models: Models, opt: BuildOptions) {
   ]
   const tagAt = (i: number, out: Vector3) => out.copy(tags[i][0].position).add(tags[i][1])
 
+  /** For the page's sharp copy of the results: how visible it is, a bar's corners, and where the text of a row or a bar starts. */
+  const chart = {
+    shown: () => written,
+    corner: (bar: number, i: number, out: Vector3) => bars[bar].o.localToWorld(out.set(i === 0 || i === 3 ? -0.5 : 0.5, i < 2 ? -0.5 : 0.5, 0.025)),
+    label: (row: number, out: Vector3) => out.set(RAIL_X, 4.62 - row * 0.72 + 0.2, -1.6),
+    value: (bar: number, out: Vector3) => out.set(RAIL_X + RAIL * bars[bar].share + 0.12, bars[bar].y, -1.6),
+  }
+
   /**
    * Shows everything at once, wherever the camera looks, and returns how to undo it. Drawn once behind the still, this
    * prepares every shader; otherwise the first scroll freezes each time a new part of the plant comes into view.
@@ -1111,13 +1073,10 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     return () => undo.forEach((f) => f())
   }
 
-  /** The theme has changed. The shaders follow by themselves (v3 in paint.ts); lamps and lettering hold copies. */
+  /** The theme has changed. The shaders follow by themselves (v3 in paint.ts); lamps and drawn pictures hold copies. */
   const retint = () => {
     magenta.color.copy(c.face)
     violet.color.copy(c.glow)
-    pen.clearRect(0, 0, page.width, page.height)
-    for (const write of written) write()
-    script.needsUpdate = true
     redraw()
   }
 
@@ -1128,6 +1087,7 @@ export function buildWorld(models: Models, opt: BuildOptions) {
     haze: grain,
     pose,
     tagAt,
+    chart,
     showAll,
     reflection,
     dispose() {
