@@ -14,8 +14,8 @@ built, decisions, measurements, known gaps, and "Next phase: start here".
 | U4 | The home journey | merged | [36](https://github.com/Chinmoy-04/paintops/pull/36) |
 | U5 | Demo and live investigation | merged | [38](https://github.com/Chinmoy-04/paintops/pull/38) |
 | U6 | Control room, review and tickets | merged | [39](https://github.com/Chinmoy-04/paintops/pull/39) |
-| U7 | Under the hood | PR open | [40](https://github.com/Chinmoy-04/paintops/pull/40) |
-| U8 | Final polish and release | not started | |
+| U7 | Under the hood | merged | [40](https://github.com/Chinmoy-04/paintops/pull/40) |
+| U8 | Final polish and release | PR open | [41](https://github.com/Chinmoy-04/paintops/pull/41) |
 
 ## Decisions
 
@@ -503,6 +503,49 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - Checked by script in the browser: scenario, live graph, revise, approve, ticket, next stop; menu by keyboard; reload in the
   middle of the story; reduced motion; WebGL off; API stopped; old 3D floor and Demo view. Python suite: 210 passed, 2 skipped.
 
+## U8: what was built
+
+- **Pace of the 3D** (`pacer` in `tier.ts`, `invalidate()` in `World.tsx`): at most 60 pictures a second on any screen, 30 after 1.5 s without
+  input. Every picture goes through this one place; Fiber's own loop would draw as often as the screen refreshes.
+- **Quality steps down sooner** (typical frame over 21 ms, before 24) and gives up 15 % of the resolution before any effect (`lowerQuality`).
+- **Files:** `scripts/compress.mjs` writes Brotli and gzip copies in the Docker build and nginx sends the right one. `asset()` puts a hash of
+  the file in its address, so models, stills and recorded runs are kept by the browser for a year and still change at once. The loading
+  screen's progress now uses the real file sizes, not the compressed ones.
+- **Smoke test** (`npm run smoke`, CI job "every page in a browser"): eleven pages on a wide screen and a phone, and one case from report to ticket.
+- **Errors and waiting:** one box that says what happened, with *Try again*; what was sent and failed has its own title. The first search after
+  a server start says why it takes half a minute. Placeholders can be seen on the light ground.
+- **Every page has its own title;** share picture, touch icon. `VITE_SITE_URL` (build time) makes the share picture's address complete.
+- **Consistency:** "Booth 3" on every page (raw codes only where code is shown), one size for the sentence under a title, larger touch areas for
+  the links back, a name for the sliders. On phones the haze of the last chapter goes up with its text, which used to lie on the booths.
+- **README** rewritten at the user's request: short, with GIFs, a chart and tables. Its details moved to `HOW_IT_WORKS.md`, `MODELS.md` and
+  `RUNNING.md`. New recordings: `demo.gif` and `media/`.
+- Pictures: [`ui/u8-pages.webp`](ui/u8-pages.webp), [`ui/u8-phone.webp`](ui/u8-phone.webp).
+
+### U8: decisions
+
+- 2026-12-26, the user approved the removal of: `sims/booth.html` with its sources and models (only `kin.js` stays), `cars.glb`, `prepare.mjs`,
+  the unused `number-ticker.tsx`. All are in git history.
+- 2026-12-26, the user chose "Booth 3" on the investigation page, a silent GIF for the demo clip, and no public address yet.
+- After that the user was away and asked for no more questions. Claude chose: the pictures and texts of the README; ffmpeg instead of
+  HyperFrames for the clip, since it is a plain recording of the site.
+
+### U8: measurements
+
+Same laptop (RTX 5060, 165 Hz), production build, picture 2538x1238, high:
+
+| Home | Before | After |
+|---|---|---|
+| At rest, top | 96 % of the graphics card, 72 W, 100 pictures a second | 21 to 26 %, 37 W, 30 |
+| Scrolling through the story | 94 %, 66 W, 116 | 40 to 44 %, 51 W, 60 |
+| At rest, last chapter | 99 %, 74 W, 112 | 30 to 35 %, 34 to 42 W, 36 |
+| Tickets, at rest | nothing drawn | nothing drawn |
+
+- Compression: everything that can be compressed is 10.5 MB, 5.2 with gzip, 4.6 with Brotli. The main script 1,250 to 344 KB, the car on high 1,259 to 850 KB.
+- Phone on 1.6 Mbit/s: text after 2.7 s, *Skip* after 5.8 s, story open after 13.3 s.
+- With 24 ms of extra work in every frame, quality went down in the planned order to the lowest step, without an error.
+- Contrast: 0 misses at 1440x900 (1,111 lines), 768x1024 (926), 390x844 (686). Memory: 121 geometries and 41 textures after each of three tours.
+- Web tests 59, Python 211 passed and 2 skipped, smoke 23 of 23, also against the Docker images.
+
 ## U7: what was built
 
 - **Knowledge graph** (`pages/KnowledgeGraph.tsx`): asks "Has this happened before?" for one defect in one booth. The answer is the
@@ -540,6 +583,9 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 
 ## Known gaps
 
+- **U8 was not checked** on a real phone or a weak laptop, with the real model, or by a newcomer. The new CI job first runs on its pull request.
+- The chart columns in Observability are 19 px wide on phones; the table below has the same links.
+
 - **U7 was not checked** in Docker, with the real model (so the token chart was not seen with data), on a real phone, or in the five
   other colours. The console still shows Fiber's `THREE.Clock` warning.
 - The trails open with fisheye craters for every booth; not every booth has a report about them, and then the page says so.
@@ -549,8 +595,6 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   (its row in the inbox was built but not seen with data).
 - The latest reading is one value, while the agents compare the mean of the last hour. Near a limit the two can disagree.
 - The close-up always shows the same booth model. Its car, coat, speed and numbers belong to the chosen booth; the defect is not shown there.
-- The close-up draws at the full frame rate for as long as it is open (U8, optimisation).
-- `web/public/models/cars.glb` is no longer used by the site (U8 removes unused files, after asking).
 
 - **U5's main test is still open: a newcomer has not tried it.** The plan asks the user to do this, ideally with somebody new.
 - U5 was not checked with the real model, in Docker, or against a server that is really read-only (the same path as with the
@@ -559,7 +603,6 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
   decision. Orange peel is the one that always asks.
 - Uneven coverage has no shape in the paint, so the car shows no defect for it.
 - Headless Chrome with `UNCAPPED=1` never finishes a view transition and then stops drawing: measure before the approval.
-- `docs/DEMO.md` still describes the old tabs of the investigation page (U8 updates it).
 
 - **Not tried on a real phone or a weak laptop.** The low tier ran on this laptop's GPU at phone size.
 - `THREE.Clock` deprecation warning in the console: it comes from Fiber 9.8.2, not from our code.
@@ -574,13 +617,15 @@ Production build, headless Chrome, RTX 5060 laptop, 165 Hz display.
 - All frame times are from one fast laptop; a weaker GPU will be lowered to medium by itself.
 - GSAP uses its own free "no charge" licence, not MIT.
 
-## Next phase: start here (U8)
+## After U8
 
-- Every page has its final layout. The plan's U8 section is the list of what is left, optimisation last.
-- To ask the user before removing: `sims/booth.html`, `web/public/models/cars.glb`.
+U8 is the last phase of the plan. What is left is for the user: try the site on a real phone, let somebody new try the Demo, and set
+`VITE_SITE_URL` when the site goes online.
+
+### Notes from U7
+
 - `lib/use-picture.ts` says whether a page may draw over the live world. The control room has the same logic of its own; they can be joined.
 - `components/graph/FlowGraph.tsx` (React Flow) is now used by the investigation page only.
-- `docs/DEMO.md`, README and the demo GIF still show the old pages.
 
 ### Notes from U6
 

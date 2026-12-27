@@ -5,6 +5,7 @@ import { ErrorNote } from "@/components/page"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api"
+import { boothName, COATS } from "@/lib/plant"
 import { navigate } from "@/lib/router"
 
 const MAX_BYTES = 5_000_000 // the vision service's limit
@@ -92,7 +93,7 @@ export function ImageUpload() {
             >
               {(booths.data ?? []).map((b) => (
                 <option key={b.booth_id} value={b.booth_id}>
-                  {b.booth_id} ({b.booth_type})
+                  {boothName(b.booth_id)}, {COATS[b.booth_type]?.label ?? b.booth_type}
                 </option>
               ))}
             </select>
@@ -104,7 +105,7 @@ export function ImageUpload() {
         {send.isPending ? <Spinner data-icon="inline-start" /> : <ImageUpIcon data-icon="inline-start" />}
         {send.isPending ? "Sending" : "Classify and investigate"}
       </Button>
-      {send.isError && <ErrorNote error={send.error} />}
+      {send.isError && <ErrorNote title="The photo was not sent" error={send.error} />}
     </form>
   )
 }

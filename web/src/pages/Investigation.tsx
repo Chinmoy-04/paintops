@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { isTerm, TERMS } from "@/content/terms"
 import { defectOf, endOfStage, readCase, sayNow, stagesOf, viewOf } from "@/lib/case"
 import { words } from "@/lib/format"
+import { boothName } from "@/lib/plant"
 import { usePlayback } from "@/lib/playback"
 import { useLiveRun, useRecordedRun, type RunSource } from "@/lib/run-source"
 import { cn } from "@/lib/utils"
@@ -66,6 +67,7 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
   if (run.error)
     return (
       <div className="flex max-w-2xl flex-col gap-5 px-5 pt-32 pb-10 lg:px-8">
+        <h1 className="display text-[clamp(1.9rem,3.4vw,3.25rem)] text-paint">Investigation</h1>
         <Alert variant="destructive" className="panel">
           <AlertTitle>This investigation could not be loaded</AlertTitle>
           <AlertDescription className="text-foreground">{run.error instanceof Error ? run.error.message : String(run.error)} You can still watch a recorded run.</AlertDescription>
@@ -101,7 +103,7 @@ function CasePage({ run, name }: { run: RunSource; name: string }) {
           <h1 ref={title} tabIndex={-1} className="display outline-none text-[clamp(1.9rem,3.4vw,3.25rem)] text-paint">
             {event ? (
               <>
-                {term ? TERMS[term].label : words(defect).replace(/^./, (x) => x.toUpperCase()) || "New report"} at {event.booth_id}
+                {term ? TERMS[term].label : words(defect).replace(/^./, (x) => x.toUpperCase()) || "New report"} at {boothName(event.booth_id)}
               </>
             ) : (
               "Investigation"

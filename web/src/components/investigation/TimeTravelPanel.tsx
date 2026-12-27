@@ -108,7 +108,7 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
             </Button>
           </div>
           {!beforeSpecialists && checkpoints.data && <p className="text-muted-foreground">No checkpoint before the specialists.</p>}
-          {ab.isError && <ErrorNote error={ab.error} />}
+          {ab.isError && <ErrorNote title="The copy did not start" error={ab.error} />}
         </Row>
       )}
 
@@ -182,7 +182,7 @@ export function TimeTravelPanel({ detail, running }: { detail: InvestigationDeta
               {fork.isPending ? <Spinner data-icon="inline-start" /> : <GitForkIcon data-icon="inline-start" />}
               Fork and compare
             </Button>
-            {fork.isError && <ErrorNote error={fork.error} />}
+            {fork.isError && <ErrorNote title="The copy did not start" error={fork.error} />}
           </form>
           </Row>
         </>

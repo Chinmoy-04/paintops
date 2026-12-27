@@ -8,6 +8,7 @@ import { Toggle } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { api, apiUrl } from "@/lib/api"
 import { ago, words } from "@/lib/format"
+import { boothName } from "@/lib/plant"
 import type { ImageInfo } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { LabelForm } from "./LabelForm"
@@ -104,7 +105,7 @@ function GalleryItem({ img, heat, onLabelled }: { img: ImageInfo; heat: boolean;
             {st.text}
             {img.status === "labelled" && img.labelled_by ? ` by ${img.labelled_by}` : ""}
           </span>
-          <span>{img.booth_id ?? ""}</span>
+          <span>{boothName(img.booth_id)}</span>
         </div>
         <span className="text-muted-foreground">{ago(img.created_at)}</span>
         {img.status === "needs_label" && img.investigation_id && img.investigation_status === "awaiting_label" && (

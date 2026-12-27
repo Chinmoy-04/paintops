@@ -52,12 +52,14 @@ gather evidence. A human approves every ticket.
 - No login or roles (out of scope). Creating work needs the `X-PaintOps-Key` header.
 - Everything is synthetic and must be labelled as such; no real plant data.
 - Stack for the UI is fixed by the master plan: Vite, React, TypeScript, Tailwind,
-  shadcn/ui, `@xyflow/react`, TanStack Query, Motion. Dark control room, animated 2D.
+  shadcn/ui, `@xyflow/react`, TanStack Query, Motion; the UI plan (`docs/UI_PLAN.md`) added React Three Fiber on
+  WebGPU, GSAP and Lenis.
 
 ## Brand Commitments
 
 - Name: PaintOps.
-- Dark control-room UI with an animated 2D graph (binding, from the master plan).
+- One 3D paint shop behind every page, daylit in production and dark while agents investigate (`DESIGN.md`). It replaced the
+  master plan's dark 2D control room; everything also works without the 3D.
 - "SYNTHETIC" labelling stays visible wherever tickets or data could be mistaken for real.
 
 ## Evidence on Hand

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react"
+import { asset } from "@/lib/asset"
 import { currentLook } from "@/lib/look"
 
 // Home's loading screen (components/site/Loading.tsx): a car is painted as the 3D world gets ready behind it, then drives off
@@ -49,7 +50,7 @@ export function letIn(early = false) {
 
 /** The car's pictures: from the side, or from above on an upright screen. Asked for before anything else on the page. */
 export const upright = matchMedia("(max-aspect-ratio: 1/1)").matches
-const picture = (name: string) => `${import.meta.env.BASE_URL}world/load/${upright ? "top" : "side"}-${name}.webp`
+const picture = (name: string) => asset(`world/load/${upright ? "top" : "side"}-${name}.webp`)
 export const CAR = { line: picture("line"), fill: picture("fill"), primer: picture("primer"), paint: picture(currentLook()) }
 /** The pictures and the display face are there, or failed. False: without the car, and the number tells it alone. */
 export const carReady = wanted

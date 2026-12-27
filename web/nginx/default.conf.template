@@ -1,13 +1,50 @@
 # nginx config for the web UI. The nginx image fills in ${PAINTOPS_API_KEY} from the
 # container's environment at start (templates in /etc/nginx/templates/).
+
+# How long a browser may keep a file. What has a hash in its name (assets/) or in its address (?v=, src/lib/asset.ts)
+# never changes, so it is kept for good; everything else is asked for again, and answered "not modified" if it is.
+map "$uri?v=$arg_v" $paintops_cache {
+    default             "no-cache";
+    "~^/assets/"        "public, max-age=31536000, immutable";
+    "~\?v=[0-9a-f]{8}$" "public, max-age=31536000, immutable";
+}
+# This nginx has no Brotli module: scripts/compress.mjs wrote the copies, and the type belongs to the name without .br.
+map $uri $paintops_type {
+    default        "application/octet-stream";
+    "~\.js\.br$"   "text/javascript";
+    "~\.css\.br$"  "text/css";
+    "~\.html\.br$" "text/html; charset=utf-8";
+    "~\.json\.br$" "application/json";
+    "~\.svg\.br$"  "image/svg+xml";
+    "~\.glb\.br$"  "model/gltf-binary";
+}
+
 server {
     listen       80;
     listen  [::]:80;
     server_name  localhost;
 
-    location / {
-        root   /usr/share/nginx/html;
-        index  index.html index.htm;
+    root   /usr/share/nginx/html;
+    index  index.html;
+    gzip_vary on;
+    add_header Cache-Control $paintops_cache;
+
+    location ~ \.(js|css|html|json|svg|glb)$ {
+        # Brotli if the browser reads it, else gzip, else the file itself
+        set $paintops_br "";
+        if ($http_accept_encoding ~ "\bbr\b") { set $paintops_br "br"; }
+        if (-f $request_filename.br) { set $paintops_br "${paintops_br}+file"; }
+        if ($paintops_br = "br+file") { rewrite ^(.*)$ $1.br last; }
+        gzip_static on;
+    }
+    location ~ \.br$ {
+        internal;
+        types { }
+        default_type "";
+        add_header Content-Type $paintops_type;
+        add_header Content-Encoding br;
+        add_header Vary Accept-Encoding;
+        add_header Cache-Control $paintops_cache;
     }
 
     # The Demo view's scenario buttons call this, on the page's own origin. nginx adds
@@ -28,7 +65,4 @@ server {
     }
 
     error_page   500 502 503 504  /50x.html;
-    location = /50x.html {
-        root   /usr/share/nginx/html;
-    }
 }

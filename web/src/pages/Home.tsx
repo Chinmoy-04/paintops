@@ -247,6 +247,8 @@ function place(root: HTMLElement, tops: number[]): number {
   let now = 0
   while (now < LAST && y >= tops[now + 1] - vh / 2) now++
   if (still.matches) return now
+  // a phone's last chapter is longer than the screen: its haze goes up with its text
+  root.style.setProperty("--lift", `${Math.max(0, y - tops[LAST]).toFixed(0)}px`)
   const haze = { left: 0, right: 0, slim: 0 }
   sections.forEach((s, i) => {
     const text = s.querySelector<HTMLElement>("[data-text]")!

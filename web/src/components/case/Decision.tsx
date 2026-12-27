@@ -9,14 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { likelyReason, type Case } from "@/lib/case"
-import { clean, words } from "@/lib/format"
+import { clean } from "@/lib/format"
+import { ticketTitle } from "@/lib/plant"
 import type { RunSource } from "@/lib/run-source"
 import type { Decision as Choice, TicketDraft, TicketDraftEdit } from "@/lib/types"
 
 const MAX_REVISIONS = 2 // app/graph/routing.py
-
-/** "[SYNTHETIC] Inspect orange_peel at BOOTH-03" as a person would write it. */
-export const readable = (title: string) => words(clean(title)).replace(/^\[SYNTHETIC\]\s*/, "").replace(/ \(rev (\d)\)$/, ", revision $1")
 
 type Props = { c: Case; recorded: boolean; onDecide: RunSource["decide"] }
 
@@ -90,7 +88,7 @@ export function Decision({ c, recorded, onDecide }: Props) {
           Your decision
         </h2>
         <p className="text-sm">
-          The agents propose a ticket: <strong className="font-semibold">{readable(draft.title)}</strong>, {draft.priority} priority.
+          The agents propose a ticket: <strong className="font-semibold">{ticketTitle(draft.title)}</strong>, {draft.priority} priority.
         </p>
         {!reason && <p className="text-sm">No specialist found a clear cause, so the ticket asks for a check at the booth.</p>}
         {reason && (

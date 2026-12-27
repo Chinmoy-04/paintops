@@ -104,6 +104,40 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  smoke:
+    name: every page in a browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install (both at the same time)
+        run: |
+          (cd web && npm ci && npm run build) & web=$!
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+          wait $web
+      - name: A synthetic plant and its procedures
+        run: python scripts/seed_db.py && python scripts/build_sop_index.py
+      - name: Start the API and the site, open every page, and take one case from report to ticket
+        env:
+          CHROME: google-chrome
+        run: |
+          python -m uvicorn app.main:app --port 8000 > api.log 2>&1 &
+          (cd web && npx vite preview --port 5173 --strictPort > ../site.log 2>&1) &
+          timeout 90 sh -c 'until curl -sf localhost:8000/health && curl -sf localhost:5173 > /dev/null; do sleep 1; done'
+          npm --prefix web run -s smoke
+      - name: Logs
+        if: failure()
+        run: tail -50 api.log site.log
+
   deploy-files:
     name: Helm and Compose files
     runs-on: ubuntu-latest
@@ -131,7 +165,7 @@ jobs:
 
   images:
     name: image ${{ matrix.image }} (${{ matrix.arch }})
-    needs: [lint, pytest, evaluation, web, deploy-files]
+    needs: [lint, pytest, evaluation, web, smoke, deploy-files]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     permissions:
       contents: read

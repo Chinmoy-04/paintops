@@ -19,10 +19,10 @@ export const SETTINGS = {
 const LOWER: Record<Exclude<Tier, "still">, Exclude<Tier, "still"> | null> = { high: "medium", medium: "low", low: null }
 
 /**
- * Watches frame times. After each window of frames it says "lower" when the typical frame was slower than the limit;
- * a single long frame (a shader compiling, a tab switch) does not count.
+ * Watches frame times. After each window of frames it says "lower" when the typical frame was slower than the limit (below
+ * about 48 a second, where 60 are asked for); a single long frame (a shader compiling, a tab switch) does not count.
  */
-export function governor(limitMs = 24, window = 90) {
+export function governor(limitMs = 21, window = 60) {
   let times: number[] = []
   return {
     push(ms: number): "ok" | "lower" {
@@ -35,7 +35,28 @@ export function governor(limitMs = 24, window = 90) {
     },
   }
 }
-export const lowerTier = (t: Exclude<Tier, "still">) => LOWER[t]
+
+/** How much is drawn: a tier's effects, at its resolution or a little below it. */
+export type Quality = { tier: Exclude<Tier, "still">; scale: number }
+/** One step down: first a little resolution, then the next tier's effects at its full resolution. `null`: nothing is left to save. */
+export function lowerQuality({ tier, scale }: Quality): Quality | null {
+  if (scale === 1) return { tier, scale: 0.85 }
+  const next = LOWER[tier]
+  return next && { tier: next, scale: 1 }
+}
+
+/** Milliseconds between two pictures while the reader does something, and while the scene only lives by itself. */
+export const BRISK = 1000 / 60
+export const CALM = 1000 / 30
+/** Lets a picture through when it is due, so that a fast screen does not draw more of them. Keeps the average on a screen it does not divide. */
+export function pacer() {
+  let last = -Infinity
+  return (now: number, gap: number) => {
+    if (now < last + gap - 1) return false
+    last = now - last < 2 * gap ? last + gap : now
+    return true
+  }
+}
 
 /** Reads the device. `?tier=low` (or high, medium, still) forces one, for testing. */
 export async function detectTier(): Promise<Tier> {

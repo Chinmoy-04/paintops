@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
+import { asset } from "@/lib/asset"
 import { DEFAULT_LOOK, useLook } from "@/lib/look"
 import { cn } from "@/lib/utils"
 import { letIn } from "./loading"
@@ -76,8 +77,8 @@ export function WorldLayer({ work, tone }: { work: boolean; tone: "light" | "dar
     <div className="world-layer pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-background" data-tone={plan ? "light" : undefined} aria-hidden>
       {!(live && covered) && (
         <picture key={file} className={cn(look !== DEFAULT_LOOK && "grayscale")}>
-          <source media="(max-width: 1023px)" srcSet={`${import.meta.env.BASE_URL}world/${file}-m.webp`} />
-          <img src={`${import.meta.env.BASE_URL}world/${file}.webp`} alt="" className="absolute inset-0 size-full object-cover" />
+          <source media="(max-width: 1023px)" srcSet={asset(`world/${file}-m.webp`)} />
+          <img src={asset(`world/${file}.webp`)} alt="" className="absolute inset-0 size-full object-cover" />
         </picture>
       )}
       {live && (

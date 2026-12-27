@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "node --test \"tests/*.test.ts\"",
+    "smoke": "node scripts/smoke.mjs",
     "stills": "node scripts/stills.mjs",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",

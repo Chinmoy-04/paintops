@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { CheckIcon, RotateCcwIcon, SearchIcon, SkipForwardIcon, XIcon } from "lucide-react"
-import { useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { ErrorNote, PageHeader } from "@/components/page"
 import { SearchFlow, LAST_STAGE, useStages } from "@/components/search/SearchFlow"
 import { Term } from "@/components/Term"
@@ -93,6 +93,21 @@ function Cited({ d }: { d: RagSearch }) {
 }
 
 /** How a search finds the documents a ticket cites: question, two searches, one list, a second reading, a check. */
+/** The first search after the server's start loads the search models. Whoever meets it is told so. */
+function Waiting() {
+  const [long, setLong] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setLong(true), 3000)
+    return () => window.clearTimeout(id)
+  }, [])
+  return (
+    <div className="flex flex-col gap-3">
+      <p role="status" className="min-h-6">{long && "The server is loading its search models. That happens once after it starts and can take half a minute."}</p>
+      <Skeleton className="h-[34rem]" />
+    </div>
+  )
+}
+
 export function Retrieval({ investigation }: { investigation?: string }) {
   const booths = useQuery({ queryKey: ["booths"], queryFn: api.booths, staleTime: 60_000 })
   const [query, setQuery] = useState(investigation ? "" : EXAMPLE.q)
@@ -173,7 +188,7 @@ export function Retrieval({ investigation }: { investigation?: string }) {
         {q.isError ? (
           <ErrorNote error={q.error} />
         ) : !d ? (
-          <Skeleton className="h-[34rem]" />
+          <Waiting />
         ) : (
           <>
             <section aria-label="The search, step by step" className="flex flex-col gap-6">

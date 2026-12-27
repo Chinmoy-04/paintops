@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { boothPlace, CHANNELS, CHAPTERS, closeUp, controlState, damp, flightState, flown, LAST, layerNow, layers, placeState, PLACES, progressAt, storyState, SWAP } from "../src/world/stations.ts"
-import { governor, lowerTier, pickTier } from "../src/world/tier.ts"
+import { BRISK, CALM, governor, lowerQuality, pacer, pickTier, type Quality } from "../src/world/tier.ts"
 
 const tops = [0, 1000, 2500, 5000, 6000, 7000, 8000, 9000, 10000]
 
@@ -147,8 +147,28 @@ test("the governor lowers quality for steady slowness, not for one long frame", 
   assert.equal(g.push(200), "ok")
   for (let i = 0; i < 9; i++) g.push(40)
   assert.equal(g.push(40), "lower")
-  assert.equal(lowerTier("high"), "medium")
-  assert.equal(lowerTier("low"), null)
+})
+
+test("quality gives up a little resolution before any effect, and ends at the lowest", () => {
+  const steps: Quality[] = []
+  for (let q: Quality | null = { tier: "high", scale: 1 }; q; q = lowerQuality(q)) steps.push(q)
+  assert.deepEqual(steps.map((q) => q.tier), ["high", "high", "medium", "medium", "low", "low"])
+  assert.ok(steps.every((q, i) => (i % 2 ? q.scale < 1 && q.scale > 0.8 : q.scale === 1)))
+})
+
+test("no screen draws more than 60 pictures a second, or 30 at the calm pace, and the brisk pace returns at once", () => {
+  for (const hertz of [60, 75, 90, 120, 144, 165, 240]) {
+    for (const [gap, most] of [[BRISK, 60], [CALM, 30]]) {
+      const due = pacer()
+      let drawn = 0
+      for (let i = 0; i < hertz * 10; i++) if (due((i * 1000) / hertz, gap)) drawn++
+      assert.ok(drawn <= most * 10 + 1 && drawn >= most * 10 - 2, `${hertz} Hz: ${drawn / 10} a second`)
+    }
+  }
+  const due = pacer()
+  assert.ok(due(0, CALM))
+  assert.ok(!due(12, CALM))
+  assert.ok(due(17, BRISK))
 })
 
 test("the inspection tunnel is in the picture from the last window of chapter 4 until its lights become the results", () => {

@@ -75,7 +75,7 @@ export function LabelForm({
         {save.isPending ? <Spinner data-icon="inline-start" /> : <TagIcon data-icon="inline-start" />}
         {save.isPending ? "Saving" : "Save label"}
       </Button>
-      {save.isError && <ErrorNote error={save.error} />}
+      {save.isError && <ErrorNote title="The label was not saved" error={save.error} />}
     </form>
   )
 }
