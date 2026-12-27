@@ -12,17 +12,10 @@ PaintOps does the first hour of looking things up, then stops and asks.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["Defect report<br/>or panel photo"] --> B["Four specialists<br/>investigate at once"]
-    B --> C["A critic checks<br/>their claims"]
-    C --> D{"A fixed rule:<br/>does it matter?"}
-    D -->|no| E["Recorded"]
-    D -->|yes| F["A person<br/>decides"]
-    F --> G["One ticket"]
-    classDef person fill:#f0c23c,stroke:#8a6d10,color:#1b1b1b
-    class F person
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/graph-dark.svg">
+  <img alt="The agent graph. A report is taken in; a photo is classified, and a person names it when it is unclear. Triage, memory and a plan come next. Four specialists work at once, their findings are joined, and a critic can send agents back once. A fixed rule records the case or drafts a ticket. A person approves, rejects or asks for a change. Approval creates one ticket." src="docs/media/graph-light.svg">
+</picture>
 
 | Who | What they do |
 |---|---|
