@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 1182" width="880" height="1182" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-label="The agent graph from report to ticket">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#818b98"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1b7f98"/></marker><marker id="c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a57a00"/></marker></defs>
+<rect x="8" y="8" width="15" height="15" rx="4" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="30" y="20" font-size="13.5" fill="#1f2328">Agents</text>
+<rect x="112" y="8" width="15" height="15" rx="4" fill="#ffd84d" stroke="#a57a00" stroke-width="1.5"/><text x="134" y="20" font-size="13.5" fill="#1f2328">A person</text>
+<rect x="216" y="8" width="15" height="15" rx="4" fill="#fbeadf" stroke="#b5622d" stroke-width="1.5"/><text x="238" y="20" font-size="13.5" fill="#1f2328">The result</text>
+<path d="M440 96V128" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 186V218" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 276V308" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 366V398" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 636V668" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 726V758" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 816V848" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 906V938" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 996V1028" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 1086V1118" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M440 456V473" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M118 473H763" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M118 473V488" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M333 473V488" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M548 473V488" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M763 473V488" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M118 546V563" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M333 546V563" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M548 546V563" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M763 546V563" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M118 563H763" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end=""/>
+<path d="M440 563V578" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M325 158H227" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M555 158H653" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M120 186V248H323" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M120 130V113H760V128" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M325 698H8V473H112" fill="none" stroke="#1b7f98" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M555 788H653" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M555 968H653" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M760 996V1148H557" fill="none" stroke="#818b98" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#a)"/>
+<path d="M325 968H275V878H323" fill="none" stroke="#a57a00" stroke-width="1.6" stroke-dasharray="5 4" stroke-linejoin="round" marker-end="url(#c)"/>
+<text x="276" y="151" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">unsure</text>
+<text x="604" y="151" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">nothing to do</text>
+<text x="222" y="241" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">named</text>
+<text x="200" y="118" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">no defect after all</text>
+<text x="166" y="691" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">sends agents back, once</text>
+<text x="604" y="781" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">no</text>
+<text x="452" y="838" text-anchor="start" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">yes</text>
+<text x="604" y="961" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">reject</text>
+<text x="452" y="1018" text-anchor="start" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">approve</text>
+<text x="265" y="916" text-anchor="end" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">ask for a change,</text>
+<text x="265" y="934" text-anchor="end" font-size="13.5" font-weight="600" fill="#1f2328" stroke="#ffffff" stroke-width="5" paint-order="stroke">at most twice</text>
+<rect x="325" y="40" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="64" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Intake</text><text x="440" y="83" text-anchor="middle" font-size="13" fill="#59636e">a defect report, or only a photo</text>
+<rect x="325" y="130" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="154" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Classify image</text><text x="440" y="173" text-anchor="middle" font-size="13" fill="#59636e">vision model, for photos</text>
+<rect x="15" y="130" width="210" height="56" rx="10" fill="#ffd84d" stroke="#a57a00" stroke-width="1.5"/><text x="120" y="154" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">A person names it</text><text x="120" y="173" text-anchor="middle" font-size="13" fill="#1f2328">when the photo is unclear</text>
+<rect x="655" y="130" width="210" height="56" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/><text x="760" y="154" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Recorded</text><text x="760" y="173" text-anchor="middle" font-size="13" fill="#59636e">no defect, or a broken report</text>
+<rect x="325" y="220" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="244" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Triage</text><text x="440" y="263" text-anchor="middle" font-size="13" fill="#59636e">how often did it come back?</text>
+<rect x="325" y="310" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="334" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Recall memory</text><text x="440" y="353" text-anchor="middle" font-size="13" fill="#59636e">similar past cases</text>
+<rect x="325" y="400" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="424" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Plan</text><text x="440" y="443" text-anchor="middle" font-size="13" fill="#59636e">which specialists to ask</text>
+<rect x="22" y="490" width="192" height="56" rx="10" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="118" y="514" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Environment</text><text x="118" y="533" text-anchor="middle" font-size="13" fill="#59636e">the booth's air</text>
+<rect x="237" y="490" width="192" height="56" rx="10" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="333" y="514" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Equipment</text><text x="333" y="533" text-anchor="middle" font-size="13" fill="#59636e">its maintenance</text>
+<rect x="452" y="490" width="192" height="56" rx="10" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="548" y="514" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Process</text><text x="548" y="533" text-anchor="middle" font-size="13" fill="#59636e">paint and procedures</text>
+<rect x="667" y="490" width="192" height="56" rx="10" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="763" y="514" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">History</text><text x="763" y="533" text-anchor="middle" font-size="13" fill="#59636e">earlier cases</text>
+<rect x="325" y="580" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="604" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Synthesise</text><text x="440" y="623" text-anchor="middle" font-size="13" fill="#59636e">joins the findings, sets severity</text>
+<rect x="325" y="670" width="230" height="56" rx="10" fill="#dff3f8" stroke="#1b7f98" stroke-width="1.5"/><text x="440" y="694" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Critic</text><text x="440" y="713" text-anchor="middle" font-size="13" fill="#59636e">checks claims against the tools</text>
+<rect x="325" y="760" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="784" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Route</text><text x="440" y="803" text-anchor="middle" font-size="13" fill="#59636e">a fixed rule: does it matter?</text>
+<rect x="655" y="760" width="210" height="56" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/><text x="760" y="784" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Recorded</text><text x="760" y="803" text-anchor="middle" font-size="13" fill="#59636e">only watched, no ticket</text>
+<rect x="325" y="850" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="874" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Draft ticket</text><text x="440" y="893" text-anchor="middle" font-size="13" fill="#59636e">cites the procedures</text>
+<rect x="325" y="940" width="230" height="56" rx="10" fill="#ffd84d" stroke="#a57a00" stroke-width="1.5"/><text x="440" y="964" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Human review</text><text x="440" y="983" text-anchor="middle" font-size="13" fill="#1f2328">the run stops and waits for you</text>
+<rect x="655" y="940" width="210" height="56" rx="10" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.5"/><text x="760" y="964" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Rejection recorded</text><text x="760" y="983" text-anchor="middle" font-size="13" fill="#59636e">no ticket</text>
+<rect x="325" y="1030" width="230" height="56" rx="10" fill="#fbeadf" stroke="#b5622d" stroke-width="1.5"/><text x="440" y="1054" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Create ticket</text><text x="440" y="1073" text-anchor="middle" font-size="13" fill="#59636e">exactly one, after approval</text>
+<rect x="325" y="1120" width="230" height="56" rx="10" fill="#f6f8fa" stroke="#d1d9e0" stroke-width="1.5"/><text x="440" y="1144" text-anchor="middle" font-size="16" font-weight="650" fill="#1f2328">Notify</text><text x="440" y="1163" text-anchor="middle" font-size="13" fill="#59636e">sends the email, remembers the case</text>
+</svg>
