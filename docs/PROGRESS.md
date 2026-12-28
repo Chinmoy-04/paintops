@@ -1338,6 +1338,27 @@ Decisions:
 - Deploying is one command on the VM, not a pipeline job: GitHub then holds no key to it.
 - ruff checks for real errors only (`E4`, `E7`, `E9`, `F`), so no code was reformatted.
 
+### The fallback: Vercel, Render and Neon (2026-12-28)
+
+Branch `deploy/render-neon-vercel`. Your choice, because Oracle has no free capacity. It needs your
+accounts; steps: `deploy/render/README.md`.
+
+- **Render** (`render.yaml`, `deploy/render/Dockerfile`): the read-only API in 512 MB. The search models
+  run as the authors' 8-bit ONNX files (`app/rag/onnx_models.py`, `ONNX_DIR`), without PyTorch. Every
+  library is pinned (`constraints.txt`): tokenizers 1.0 broke the first build. The full stack is unchanged.
+- **Demo data** (`.github/workflows/demo-data.yml`, `refresh-demo.sh`): once a day the runner starts the API, the
+  equipment agent (A2A) and the vision service against Neon and runs the existing reset job.
+- **Neon**: accepts its `postgresql://` address; pools check a connection before use, because Neon drops them.
+- **UI** (`web/vercel.json`, `VITE_PUBLIC_DEMO`): says when the free server is waking up, plays recorded runs
+  meanwhile, and asks again for what failed.
+
+Measured here, image limited to 512 MB without swap and 0.1 CPU, Postgres 17 beside it: ready after 26 s; 333 MB
+at most; first search 16 s, then under 2 s; a live run with the key 19 s; reads work after all database connections
+were cut. Retrieval, ONNX against PyTorch: recall@5 0.92 and 0.92, recall@3 0.79 and 0.82, MRR 0.94 and 0.95,
+context recall 0.80 and 0.90. The data job: 71 s after its installation.
+
+Not verified: anything on the real Render, Neon and Vercel, and the workflow on GitHub.
+
 ## Phase 15 — Capstone ✅
 
 Branch `v3/15-capstone` · no lab (none planned) · learning index `learn/00-index.md` (local)
@@ -1469,7 +1490,7 @@ pushing the same layers at once).
 | ~~No `helm lint` or chart render in CI yet~~ | done in Phase 14 |
 | `paintops_runs_total` per worker Pod starts at its first run, so `increase()` misses that first run after a Pod is replaced | Keep as is |
 | On Windows, the API tests against Postgres fail (async psycopg cannot use the `ProactorEventLoop`); the same on `main`. CI runs them on Linux | Keep as is (or a selector event loop for local Windows runs) |
-| The public URL is not live: on 2026-12-22 Oracle Frankfurt had no free A1 capacity in any of its 3 domains (retry with the saved stack), so there is no VM yet. The images are published (green `main`, 2026-12-22) | You, with `deploy/oracle/README.md` |
+| The public URL is not live: Oracle Frankfurt had no free A1 capacity on 2026-12-22, so there is no VM. Vercel + Render + Neon is ready instead (2026-12-28) | You, with `deploy/render/README.md` |
 | On a first install the API and the worker can both create the pgvector extension; the loser restarts once and recovers | Later phase if needed |
 | An update can fail a request or two while the old API Pod stops (no `preStop` delay) | Later phase if needed |
 | Two n8n workflows failing in the same second can each send one extra error email (static data has no lock) | Keep as is |

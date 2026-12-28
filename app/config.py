@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -60,6 +61,8 @@ class Settings(BaseSettings):
     # cross-encoder that reranks the fused list.
     sop_candidates: int = 20
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    # Where the small ONNX copies of both models are (app/rag/onnx_models.py). Empty: PyTorch.
+    onnx_dir: str = ""
 
     paintops_api_base: str = "http://localhost:8000"
     # Where people open the web UI; notification emails link to investigations there.
@@ -99,6 +102,13 @@ class Settings(BaseSettings):
     grafana_url: str = "http://localhost:3001"
     # The local model costs nothing per token; set a price to estimate a hosted one.
     llm_cost_per_1k_tokens: float = 0.0
+
+    @field_validator("database_url")
+    @classmethod
+    def _name_the_driver(cls, url: str) -> str:
+        """Hosted Postgres (Neon) gives `postgresql://...`; SQLAlchemy should use psycopg 3."""
+        scheme, sep, rest = url.partition("://")
+        return f"postgresql+psycopg://{rest}" if sep and scheme in ("postgres", "postgresql") else url
 
     @property
     def database_path(self) -> Path:

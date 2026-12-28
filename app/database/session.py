@@ -33,7 +33,8 @@ def get_engine(database_url: str | None = None) -> Engine:
     if _engine is None or (database_url and str(_engine.url) != url):
         _ensure_parent_dir(url)
         connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-        engine = create_engine(url, connect_args=connect_args, future=True)
+        # pre_ping: a hosted database (Neon) sleeps when idle and drops its connections.
+        engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, future=True)
 
         @event.listens_for(engine, "connect")
         def _set_sqlite_pragma(dbapi_connection, connection_record):  # type: ignore[no-untyped-def]

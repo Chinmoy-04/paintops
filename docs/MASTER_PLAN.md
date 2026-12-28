@@ -293,6 +293,8 @@ Branch `v3/14-cicd-deploy`.
   12 GB; halved in 2026) with **k3s and the Helm chart**. The API gets HTTPS on a free DuckDNS
   name. The demo is strictly read-only. Fallback if Oracle has no capacity: a slim read-only
   API on Render with Neon Postgres.
+- *Decided 2026-12-28 (your choice):* use that fallback for now: **Vercel + Render + Neon**
+  (`deploy/render/README.md`). The Oracle files stay for later.
 
 ### Phase 15 — Capstone
 Branch `v3/15-capstone`.

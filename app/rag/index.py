@@ -28,6 +28,12 @@ _lock = threading.Lock()
 
 @lru_cache(maxsize=2)
 def embed_model(model_name: str) -> Any:
+    onnx_dir = get_settings().onnx_dir
+    if onnx_dir:
+        from app.rag.onnx_models import OnnxEmbedding
+
+        return OnnxEmbedding(Path(onnx_dir) / "embedder")
+
     from huggingface_hub import constants
     from llama_index.embeddings.huggingface import HuggingFaceEmbedding
 

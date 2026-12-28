@@ -89,6 +89,8 @@ Every pull request runs the lint, the tests (SQLite and Postgres), the web build
 
 The public demo is designed for free hosting: the UI on Vercel, and the rest on one Oracle Always Free VM with k3s and the same Helm chart. It uses the scripted model, is read-only (`PUBLIC_READ_ONLY=true`: the API refuses writes without the key), is rate limited per visitor, and a job resets it every 6 hours. Setup and secrets checklist: [`deploy/oracle/README.md`](../deploy/oracle/README.md).
 
+While Oracle has no free capacity, the demo runs on Vercel, Render and Neon instead ([`render.yaml`](../render.yaml)). The API there has 512 MB, so its search models run on ONNX Runtime instead of PyTorch (`ONNX_DIR`), and a daily GitHub Actions job runs the full stack to fill the database. Steps: [`deploy/render/README.md`](../deploy/render/README.md).
+
 ## Example requests
 
 Direct FastAPI:

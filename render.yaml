@@ -1,0 +1,33 @@
+# Render Blueprint: the API of the public demo (New > Blueprint in Render's dashboard).
+# The UI is on Vercel (web/vercel.json) and the database on Neon. Steps: deploy/render/README.md
+services:
+  - type: web
+    name: paintops-api
+    runtime: docker
+    plan: free
+    region: frankfurt # the same place as the Neon project; it cannot be changed later
+    branch: main
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [app/**, scripts/**, data/sops/**, pyproject.toml, deploy/render/**, render.yaml]
+    # Not /health: that asks the database, and would keep Neon awake for as long as this runs.
+    healthCheckPath: /docs
+    envVars:
+      # Neon's connection string. Render asks for it when the Blueprint is created.
+      - key: DATABASE_URL
+        sync: false
+      # Only a request with this key can change anything. Read it under Environment.
+      - key: PAINTOPS_API_KEY
+        generateValue: true
+      - key: PUBLIC_READ_ONLY
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"
+      # Any site may read: there is no login and no cookie, and writes need the key.
+      - key: CORS_ORIGINS
+        value: '["*"]'
+      # No Grafana here, so no link to it.
+      - key: GRAFANA_URL
+        value: ""

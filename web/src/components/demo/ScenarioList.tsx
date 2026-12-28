@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { ArrowRightIcon, PlayIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { useReadOnly } from "@/components/read-only"
+import { useHealth, useReadOnly } from "@/components/read-only"
 import { Explained } from "@/components/Term"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -24,7 +24,7 @@ const FLIGHT = 1100
 export function ScenarioList({ className, inPlant = false }: { className?: string; inPlant?: boolean }) {
   const qc = useQueryClient()
   const [chosen, setChosen] = useState<Scenario>(SCENARIOS[0])
-  const health = useQuery({ queryKey: ["api-health"], queryFn: api.health, staleTime: 60_000, retry: 1 })
+  const health = useHealth()
   const readOnly = useReadOnly()
   const recordedOnly = health.isError || readOnly
   const fly = async (booth: string, work: Promise<unknown>) => {
@@ -92,7 +92,7 @@ export function ScenarioList({ className, inPlant = false }: { className?: strin
       </p>
 
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-        <Button size="xl" disabled={pending || (health.isPending && health.fetchStatus !== "idle")} onClick={() => (recordedOnly ? recorded.mutate(chosen) : run.mutate(chosen))}>
+        <Button size="xl" disabled={pending || (!recordedOnly && health.isPending && health.fetchStatus !== "idle")} onClick={() => (recordedOnly ? recorded.mutate(chosen) : run.mutate(chosen))}>
           {pending ? <Spinner data-icon="inline-start" /> : <PlayIcon data-icon="inline-start" />}
           {pending ? "Starting" : recordedOnly ? "Play the recorded run" : "Start the investigation"}
         </Button>
