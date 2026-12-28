@@ -149,3 +149,6 @@ flowchart LR
     PR -->|"main"| V["Vercel: UI"]
     V -->|"HTTPS, read-only"| VM
 ```
+
+While Oracle has no free capacity, the public demo is smaller: the API on Render, the data on Neon, and a daily GitHub
+Actions job that runs the full stack against Neon ([`deploy/render/README.md`](../deploy/render/README.md)).

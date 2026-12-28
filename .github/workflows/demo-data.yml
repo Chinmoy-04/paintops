@@ -1,0 +1,51 @@
+# Fills the public demo's database (Neon) with fresh runs of the whole agent stack:
+# by hand (Actions > Demo data > Run workflow) and once a day. deploy/render/README.md
+# Needs one repository secret, NEON_DATABASE_URL; without it the daily run does nothing.
+name: Demo data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-data
+
+jobs:
+  configured:
+    runs-on: ubuntu-latest
+    outputs:
+      database: ${{ steps.look.outputs.database }}
+    steps:
+      - id: look
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then echo "database=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "::warning::The secret NEON_DATABASE_URL is not set, so there is nothing to fill."
+          [ "$GITHUB_EVENT_NAME" = schedule ]
+
+  refresh:
+    needs: configured
+    if: needs.configured.outputs.database == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e .
+          pip install -r agents/equipment_maf/requirements.txt
+          pip install -r vision/requirements.txt
+      - name: Empty the demo, then run the agents again
+        env:
+          DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: sh deploy/render/refresh-demo.sh

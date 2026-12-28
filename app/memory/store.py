@@ -52,6 +52,7 @@ async def open_store(conninfo: str | None) -> AsyncIterator[BaseStore]:
     async with AsyncConnectionPool(
         conninfo,
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        check=AsyncConnectionPool.check_connection,  # replaces one the server has dropped
         open=False,
     ) as pool:
         store = AsyncPostgresStore(pool, index=index_config())  # type: ignore[arg-type]

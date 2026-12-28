@@ -19,7 +19,9 @@ const files = Object.fromEntries(
   ),
 )
 // The site's public address, for the picture that chats and social sites show (index.html). They want it in full.
-process.env.VITE_SITE_URL ??= ""
+// Vercel says it in VERCEL_PROJECT_PRODUCTION_URL, without https://.
+const { VERCEL_PROJECT_PRODUCTION_URL: vercel } = process.env
+process.env.VITE_SITE_URL ??= vercel ? `https://${vercel}` : ""
 
 // https://vite.dev/config/
 export default defineConfig({

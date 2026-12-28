@@ -157,7 +157,7 @@ jobs:
         run: |
           ! helm template paintops deploy/helm/paintops -f deploy/oracle/values-public.yaml \
             --set public.uiOrigin=https://ui.example.com --set public.apiHost=api.example.com
-      - run: shellcheck deploy/oracle/*.sh
+      - run: shellcheck deploy/oracle/*.sh deploy/render/*.sh
       - name: Compose files
         run: |
           docker compose config --quiet

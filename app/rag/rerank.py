@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 from app.config import get_settings
@@ -17,6 +18,12 @@ logger = logging.getLogger(__name__)
 
 @lru_cache(maxsize=2)
 def _model(name: str) -> Any:
+    onnx_dir = get_settings().onnx_dir
+    if onnx_dir:
+        from app.rag.onnx_models import OnnxCrossEncoder
+
+        return OnnxCrossEncoder(Path(onnx_dir) / "reranker")
+
     from sentence_transformers import CrossEncoder
 
     return CrossEncoder(name)
